@@ -25,6 +25,7 @@
       noriskclient-launcher
       obs-studio
       onlyoffice-desktopeditors
+      pkgsUnstable.openlogi
       pavucontrol
       postman
       rose-pine-cursor
