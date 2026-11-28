@@ -1,4 +1,9 @@
-{ foundrixModules, pkgs, ... }:
+{
+  foundrixModules,
+  pkgs,
+  pkgsUnstable,
+  ...
+}:
 
 {
   imports = [
@@ -23,6 +28,7 @@
       vitals
       window-is-ready-remover
       hide-top-bar
+      pkgsUnstable.gnomeExtensions.openlogi-companion
     ];
   };
 }

@@ -44,6 +44,7 @@
           "windowIsReady_Remover@nunofarruca@gmail.com"
           "hidetopbar@mathieu.bidon.ca"
           "ding@rastersoft.com"
+          "openlogi-companion@giaffa86"
         ];
         disabled-extensions = [
           "auto-move-windows@gnome-shell-extensions.gcampax.github.com"
