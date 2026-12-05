@@ -108,7 +108,7 @@
     # directory server with no authentication, and the machines on the tailnet
     # are already ones this host trusts. Nothing on the local network - or on a
     # network it is merely visiting - gets to see it.
-    firewall.interfaces."tailscale0".allowedTCPPorts = [ 8000 ];
+    firewall.interfaces."tailscale0".allowedTCPPorts = [ 8000 8787];
   };
 
   # The GoXLR's lighting and its routing sinks - Game, Chat, Music, System, Sample -
