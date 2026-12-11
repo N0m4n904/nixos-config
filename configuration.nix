@@ -82,7 +82,7 @@ in
     };
   };
 
-  home-manager.users.${userName}.home.stateVersion = "26.05";
+  home-manager.users.${userName}.home.stateVersion = "26.11";
 
   security.sudo = {
     enable = true;
@@ -92,7 +92,7 @@ in
 
   nix.settings.auto-optimise-store = true;
 
-  system.stateVersion = "26.05";
+  system.stateVersion = "26.11";
 
   # Configure your users here
   users.groups.${userName}.gid = config.users.users.${userName}.uid;
