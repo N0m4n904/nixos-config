@@ -26,6 +26,14 @@ let
   # /run because it describes what the server is offering right now, and a stale
   # answer surviving a reboot would be worse than no answer.
   availableFile = "/run/game-console-update-available";
+
+  # Everything about where an update lands - the data device and the store
+  # partitions - is declared by the device configuration, which this module
+  # deliberately does not belong to. foundrix evaluates this system a second
+  # time without that configuration to build the QEMU launcher, and there those
+  # options do not exist at all. The two settings that read them are the only
+  # part of the transfer configuration that has nothing to say in that case.
+  targetsAnImage = config.image ? repart && cfg ? image;
 in
 {
   imports = [
@@ -130,8 +138,8 @@ in
     # which nothing here knows for certain because the installer asks at the
     # time. On a console with one drive that is the same disk the runtime
     # partitions go on, which is the case worth supporting.
-    systemd.sysupdate.transfers."20-store-remote".Target.Path = lib.mkForce (
-      config.gameConsole.image.dataDevice
+    systemd.sysupdate.transfers."20-store-remote".Target.Path = lib.mkIf targetsAnImage (
+      lib.mkForce cfg.image.dataDevice
     );
 
     # sysupdate verifies the manifest's detached GPG signature by default,
@@ -160,8 +168,9 @@ in
       #
       # Read back from the partition that defines it rather than written out
       # again, so the two cannot drift apart.
-      "20-store-remote".Target.MatchPartitionType =
-        config.image.repart.partitions.${config.foundrix.config.image.partition-ids.store}.repartConfig.Type;
+      "20-store-remote".Target.MatchPartitionType = lib.mkIf targetsAnImage (
+        config.image.repart.partitions.${config.foundrix.config.image.partition-ids.store}.repartConfig.Type
+      );
     };
 
     systemd.sysupdate = {
