@@ -89,7 +89,7 @@
     fwupd.enable = true;
     openssh.enable = true;
     xos-buildkite = {
-      ccache =  {
+      ccache = {
         enable = true;
         maxSize = "80G";
       };

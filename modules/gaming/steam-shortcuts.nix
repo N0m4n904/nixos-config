@@ -17,7 +17,6 @@ let
   cfg = config.steamShortcuts;
   shortcuts = cfg.entries;
 
-
   declared = (pkgs.formats.json { }).generate "steam-shortcuts.json" (
     lib.mapAttrs (_: entry: {
       inherit (entry)

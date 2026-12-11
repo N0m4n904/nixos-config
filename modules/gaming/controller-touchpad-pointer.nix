@@ -103,7 +103,7 @@ let
       inherit (lib) elemAt splitString;
       parts = splitString ":" id;
     in
-    ''# ${touchpadControllers.${id}}''
+    "# ${touchpadControllers.${id}}"
     + "\n"
     + lib.concatStringsSep ", " [
       ''ACTION=="add"''

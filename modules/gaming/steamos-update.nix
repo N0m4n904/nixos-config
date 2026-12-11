@@ -34,35 +34,35 @@ let
   bridge = writeShellApplication {
     name = "steamos-update";
 
-  text = ''
-    systemctl=${lib.escapeShellArg (lib.getExe' systemd "systemctl")}
+    text = ''
+      systemctl=${lib.escapeShellArg (lib.getExe' systemd "systemctl")}
 
-    case "''${1:-}" in
-      check)
-        # Refresh before answering rather than reporting whatever the hourly
-        # timer last saw, so the button reflects the server as it is now. This
-        # blocks until the unit finishes, which is the point - the answer is
-        # only worth reading afterwards.
-        "$systemctl" start console-update-check.service >/dev/null 2>&1 || true
+      case "''${1:-}" in
+        check)
+          # Refresh before answering rather than reporting whatever the hourly
+          # timer last saw, so the button reflects the server as it is now. This
+          # blocks until the unit finishes, which is the point - the answer is
+          # only worth reading afterwards.
+          "$systemctl" start console-update-check.service >/dev/null 2>&1 || true
 
-        # The unit writes the version on offer, or nothing at all. Anything
-        # there means an update is waiting; an unreadable or empty file means
-        # the check could not run, which is reported as "nothing pending"
-        # rather than as an update Steam would then fail to apply.
-        version=""
-        [ -r ${availableFile} ] && read -r version < ${availableFile} || true
+          # The unit writes the version on offer, or nothing at all. Anything
+          # there means an update is waiting; an unreadable or empty file means
+          # the check could not run, which is reported as "nothing pending"
+          # rather than as an update Steam would then fail to apply.
+          version=""
+          [ -r ${availableFile} ] && read -r version < ${availableFile} || true
 
-        [ -n "$version" ] && exit 0
-        exit 7
-        ;;
+          [ -n "$version" ] && exit 0
+          exit 7
+          ;;
 
-      *)
-        # Applying writes a partition, so it goes through the system unit too -
-        # see console-ota.nix for the polkit rule that lets game mode start it.
-        exec "$systemctl" start systemd-sysupdate.service
-        ;;
-    esac
-  '';
+        *)
+          # Applying writes a partition, so it goes through the system unit too -
+          # see console-ota.nix for the polkit rule that lets game mode start it.
+          exec "$systemctl" start systemd-sysupdate.service
+          ;;
+      esac
+    '';
 
     runtimeInputs = [ coreutils ];
   };

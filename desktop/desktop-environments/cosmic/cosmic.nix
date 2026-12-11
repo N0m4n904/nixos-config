@@ -1,4 +1,9 @@
-{ foundrixModules, applyHomeManagerShared, pkgs, ... }:
+{
+  foundrixModules,
+  applyHomeManagerShared,
+  pkgs,
+  ...
+}:
 {
   imports = [
     foundrixModules.components.desktop-environments.cosmic
@@ -13,7 +18,7 @@
     ];
   };
 
-  services.system76-scheduler.enable =  true;
+  services.system76-scheduler.enable = true;
 
   environment.cosmic.excludePackages = with pkgs; [
     cosmic-edit

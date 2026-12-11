@@ -6,23 +6,22 @@
 let
   mkPluginUrl = id: "https://addons.mozilla.org/firefox/downloads/latest/${id}/latest.xpi";
 
-  mkExtensionEntry = {
-    id,
-    pinned ? false,
-  }: let
-    base = {
-      install_url = mkPluginUrl id;
-      installation_mode = "force_installed";
-    };
-  in
-    if pinned
-    then base // {default_area = "navbar";}
-    else base;
+  mkExtensionEntry =
+    {
+      id,
+      pinned ? false,
+    }:
+    let
+      base = {
+        install_url = mkPluginUrl id;
+        installation_mode = "force_installed";
+      };
+    in
+    if pinned then base // { default_area = "navbar"; } else base;
 
-  mkExtensionSettings = builtins.mapAttrs (_: entry:
-    if builtins.isAttrs entry
-    then entry
-    else mkExtensionEntry {id = entry;});
+  mkExtensionSettings = builtins.mapAttrs (
+    _: entry: if builtins.isAttrs entry then entry else mkExtensionEntry { id = entry; }
+  );
 in
 {
   home-manager = applyHomeManagerShared {
@@ -32,51 +31,55 @@ in
     programs = {
       zen-browser = {
         enable = true;
-        policies = let
-            mLockedAttrs = builtins.mapAttrs (_: value: {
-              Value = value;
-              Status = "locked";
-            });
-          in {
-          EnableTrackingProtection = {
-            Value = true;
-            Locked = true;
-            Cryptomining = true;
-            Fingerprinting = true;
+        policies =
+          let
+            mLockedAttrs = builtins.mapAttrs (
+              _: value: {
+                Value = value;
+                Status = "locked";
+              }
+            );
+          in
+          {
+            EnableTrackingProtection = {
+              Value = true;
+              Locked = true;
+              Cryptomining = true;
+              Fingerprinting = true;
+            };
+            Preferences = mLockedAttrs {
+            };
+            ExtensionSettings = mkExtensionSettings {
+              "uBlock0@raymondhill.net" = mkExtensionEntry {
+                id = "ublock-origin";
+                pinned = true;
+              };
+              "{446900e4-71c2-419f-a6a7-df9c091e268b}" = mkExtensionEntry {
+                id = "bitwarden-password-manager";
+                pinned = true;
+              };
+              "sponsorBlocker@ajay.app" = mkExtensionEntry {
+                id = "sponsorblock";
+                pinned = false;
+              };
+              "{762f9885-5a13-4abd-9c77-433dcd38b8fd}" = mkExtensionEntry {
+                id = "return-youtube-dislikes";
+                pinned = false;
+              };
+              "{34daeb50-c2d2-4f14-886a-7160b24d66a4}" = mkExtensionEntry {
+                id = "youtube-shorts-block";
+                pinned = false;
+              };
+              "{9a3104a2-02c2-464c-b069-82344e5ed4ec}" = mkExtensionEntry {
+                id = "youtube-no-translation";
+                pinned = false;
+              };
+              "moz-addon-prod@7tv.app" = mkExtensionEntry {
+                id = "7tv-extension";
+                pinned = false;
+              };
+            };
           };
-          Preferences = mLockedAttrs {
-          };
-          ExtensionSettings = mkExtensionSettings {
-            "uBlock0@raymondhill.net" = mkExtensionEntry {
-              id = "ublock-origin";
-              pinned = true;
-            };
-            "{446900e4-71c2-419f-a6a7-df9c091e268b}" = mkExtensionEntry {
-              id = "bitwarden-password-manager";
-              pinned = true;
-            };
-            "sponsorBlocker@ajay.app" = mkExtensionEntry {
-              id = "sponsorblock";
-              pinned = false;
-            };
-            "{762f9885-5a13-4abd-9c77-433dcd38b8fd}" = mkExtensionEntry {
-              id = "return-youtube-dislikes";
-              pinned = false;
-            };
-            "{34daeb50-c2d2-4f14-886a-7160b24d66a4}" = mkExtensionEntry {
-              id = "youtube-shorts-block";
-              pinned = false;
-            };
-            "{9a3104a2-02c2-464c-b069-82344e5ed4ec}" = mkExtensionEntry {
-              id = "youtube-no-translation";
-              pinned = false;
-            };
-            "moz-addon-prod@7tv.app" = mkExtensionEntry {
-              id = "7tv-extension";
-              pinned = false;
-            };
-          };
-        };
         profiles.default = rec {
           containersForce = true;
           containers = {
@@ -87,43 +90,43 @@ in
           };
           spacesForce = true;
           spaces = {
-              "Default" = {
-                id = "1a03eb2f-7d2d-41d4-a527-9abcc75f46b8";
-                position = 1000;
-                container = containers.Default.id;
-              };
+            "Default" = {
+              id = "1a03eb2f-7d2d-41d4-a527-9abcc75f46b8";
+              position = 1000;
+              container = containers.Default.id;
             };
+          };
           pinsForce = true;
           pins = {
-              "GitHub" = {
-                id = "7c3743cd-fd67-4e93-8d58-52a1c50f7fa4";
-                container = containers.Default.id;
-                url = "https://github.com";
-                isEssential = true;
-                position = 101;
-              };
-              "YouTube" = {
-                id = "eb7870a6-ca65-4341-bc7f-a2bb0214041f";
-                container = containers.Default.id;
-                url = "https://www.youtube.com";
-                isEssential = true;
-                position = 102;
-              };
-              "Twitch" = {
-                id = "e93b112c-67af-44ce-b781-c3ca1d41191c";
-                container = containers.Default.id;
-                url = "https://www.twitch.tv/mahluna";
-                isEssential = true;
-                position = 103;
-              };
-              "Netflix" = {
-                id = "e23da431-de69-4ef0-8a45-af4787bc20f0";
-                container = containers.Default.id;
-                url = "https://www.netflix.com";
-                isEssential = true;
-                position = 104;
-              };
+            "GitHub" = {
+              id = "7c3743cd-fd67-4e93-8d58-52a1c50f7fa4";
+              container = containers.Default.id;
+              url = "https://github.com";
+              isEssential = true;
+              position = 101;
             };
+            "YouTube" = {
+              id = "eb7870a6-ca65-4341-bc7f-a2bb0214041f";
+              container = containers.Default.id;
+              url = "https://www.youtube.com";
+              isEssential = true;
+              position = 102;
+            };
+            "Twitch" = {
+              id = "e93b112c-67af-44ce-b781-c3ca1d41191c";
+              container = containers.Default.id;
+              url = "https://www.twitch.tv/mahluna";
+              isEssential = true;
+              position = 103;
+            };
+            "Netflix" = {
+              id = "e23da431-de69-4ef0-8a45-af4787bc20f0";
+              container = containers.Default.id;
+              url = "https://www.netflix.com";
+              isEssential = true;
+              position = 104;
+            };
+          };
           isDefault = true;
           settings = {
             "zen.window-sync.enabled" = true;
@@ -139,7 +142,7 @@ in
             "zen.view.window.scheme" = 0;
             "zen.workspace.separate-essentials" = false;
             "zen.welcome-screen.seen" = true;
-            "media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled"= true;
+            "media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled" = true;
             "media.peerconnection.ice.proxy_only" = false;
             "media.webrtc.hw.h264.enabled" = true;
             "media.peerconnection.ice.obfuscate_host_addresses" = false;
@@ -166,13 +169,21 @@ in
             default = "Startpage";
             engines = {
               "Startpage" = {
-                urls = [{
-                  template = "https://www.startpage.com/sp/search";
-                  params = [
-                    { name = "query"; value = "{searchTerms}"; }
-                  ];
-                }];
-                definedAliases = [ "@sp" "@startpage" ];
+                urls = [
+                  {
+                    template = "https://www.startpage.com/sp/search";
+                    params = [
+                      {
+                        name = "query";
+                        value = "{searchTerms}";
+                      }
+                    ];
+                  }
+                ];
+                definedAliases = [
+                  "@sp"
+                  "@startpage"
+                ];
               };
             };
           };

@@ -7,7 +7,7 @@
     "via"
   ];
 
-  home-manager = applyHomeManagerShared  {
+  home-manager = applyHomeManagerShared {
     home.packages = with pkgs; [
       via
     ];
