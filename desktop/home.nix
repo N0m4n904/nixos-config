@@ -64,11 +64,11 @@
           "text/plain" = "org.gnome.gedit.desktop";
           "text/x-log" = "org.gnome.gedit.desktop";
           "x-scheme-handler/about" = "zen-beta.desktop";
+          "x-scheme-handler/discord" = "vesktop.desktop";
           "x-scheme-handler/http" = "zen-beta.desktop";
           "x-scheme-handler/https" = "zen-beta.desktop";
           "x-scheme-handler/tg" = "org.telegram.desktop.desktop";
           "x-scheme-handler/tonsite" = "org.telegram.desktop.desktop";
-          "x-sheme-handler/discord" = "vesktop.desktop";
         };
       };
       mimeApps.defaultApplications = xdg.mimeApps.associations.added;
