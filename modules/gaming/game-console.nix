@@ -74,12 +74,19 @@ let
   # rebuilt above. systemd-cat execs rather than forks, so the process that ends
   # up running is still gamescope with the same PID - which the session script
   # writes to its pidfile, and the watchdog below reads.
-  loggedGamescope = pkgs.writeShellScript "gamescope-logged" ''
-    exec ${lib.getExe' pkgs.systemd "systemd-cat"} \
-      --identifier=gamescope \
-      --stderr-priority=warning \
-      ${lib.getExe config.programs.gamescope.package} "$@"
-  '';
+  #
+  # Compiled rather than written as a shell script because a security wrapper
+  # refuses any source that is not an ELF executable: it clears the loader's
+  # unsecure environment variables and then hands over, which an interpreter
+  # reading its own variables again would undo. This is the same wrapper
+  # mechanism nixpkgs builds the capability-carrying gamescope with.
+  loggedGamescope =
+    pkgs.runCommand "gamescope-logged" { nativeBuildInputs = [ pkgs.makeBinaryWrapper ]; }
+      ''
+        mkdir -p $out/bin
+        makeWrapper ${lib.getExe' pkgs.systemd "systemd-cat"} $out/bin/gamescope \
+          --add-flags "--identifier=gamescope --stderr-priority=warning ${lib.getExe config.programs.gamescope.package}"
+      '';
 
   # How the console notices that game mode is not coming up at all.
   #
@@ -219,7 +226,7 @@ in
       gamescope = {
         owner = "root";
         group = "root";
-        source = loggedGamescope;
+        source = lib.getExe' loggedGamescope "gamescope";
       };
     };
 
