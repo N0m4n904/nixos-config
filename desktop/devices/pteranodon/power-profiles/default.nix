@@ -224,7 +224,7 @@ in
 
   # Register the DEV/GAMING fan strategies and make DEV the boot default
   # (foundrix's laptop-16-7040 module sets defaultStrategy = "custom").
-  hardware.fw-fanctrl.config = {
+  hardware.fw-fanctrl.settings = {
     defaultStrategy = lib.mkForce "dev";
     strategies = {
       dev = profiles.dev.fan;

@@ -8,7 +8,7 @@
   "dev.anleitner.nebula.desktop"
   "codium.desktop"
   "zen-beta.desktop"
-  "idea.desktop"
+  "intellij-idea.desktop"
   "steam.desktop"
   "spotify.desktop"
 ]

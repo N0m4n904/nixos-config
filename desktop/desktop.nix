@@ -51,6 +51,7 @@
       "android-studio"
       "discord"
       "discord-ptb"
+      "discord-ptb-unwrapped"
       "makemkv"
       "postman"
       "spotify"

@@ -37,7 +37,7 @@
       thunderbird
       vlc
       pkgsUnstable.android-studio
-      jetbrains.idea
+      intellij-idea
       pkgsUnstable.spotify
       (vesktop.override { withSystemVencord = true; })
     ];
@@ -77,7 +77,7 @@
 
   foundrix = {
     nixpkgs.allowedUnfreePackageNames = [
-      "idea"
+      "intellij-idea"
     ];
   };
 }
