@@ -828,11 +828,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797014991,
-        "narHash": "sha256-WONe4JVmwoNIcfHAmTPXETvxI7WWxLJST4XDHxhTq68=",
+        "lastModified": 1797078516,
+        "narHash": "sha256-WAEix7AeZPamkSa5w+yTTsLk6gju9Z0MpqK8+v7snxo=",
         "ref": "refs/heads/main",
-        "rev": "2ce2f4545b2ebab2d757c17244491d00dc44560a",
-        "revCount": 1002,
+        "rev": "69287198bb405f0e46cc82ef6835b4384c8ddfb1",
+        "revCount": 1004,
         "type": "git",
         "url": "ssh://git@github.com/N0m4n904/nebula.git"
       },
