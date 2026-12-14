@@ -220,11 +220,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796779137,
-        "narHash": "sha256-032A6JwWwnwrSf91GhpBUiNJ8/wzUcLaKdowMxl/vRY=",
+        "lastModified": 1797200293,
+        "narHash": "sha256-YJglbwnze8287vBqdFqJvHX6VIDWlzmhOdc/gJCR/Iw=",
         "ref": "refs/heads/main",
-        "rev": "37bf8bdf585b27f30f7055f2669d3a1ef08a7cd2",
-        "revCount": 536,
+        "rev": "870980bb9978c9f53bf8caed163789ebdc74b98a",
+        "revCount": 537,
         "type": "git",
         "url": "https://codeberg.org/xdevs23/foundrix"
       },
@@ -828,11 +828,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797187926,
-        "narHash": "sha256-Ael6atk31CbwaGr+UGLwymszHbw+oZzyWuSs0j+RPrY=",
+        "lastModified": 1797279118,
+        "narHash": "sha256-13yLu/bP+xLYfYzKlvGNECKm6o3CM1enXhX5EAwYwT4=",
         "ref": "refs/heads/main",
-        "rev": "94debf2f5874a6d2cef45438b4fe38575977081c",
-        "revCount": 1050,
+        "rev": "de08778dd9f04e15041e67be1af031b3f4c89b3e",
+        "revCount": 1051,
         "type": "git",
         "url": "ssh://git@github.com/N0m4n904/nebula.git"
       },
@@ -1262,11 +1262,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797092632,
-        "narHash": "sha256-TJn1e2YbbJACwGizeRBbq3oA4fA+bli5r1lDPoY1jzo=",
+        "lastModified": 1797277442,
+        "narHash": "sha256-AWqiesJh/vePhIlYgV4LX7BWBlTGJBlAa3lkW5yZyjU=",
         "owner": "xdevs23",
         "repo": "voidport",
-        "rev": "8c70781fd4803bc75ce8c72e68ba144f59e2c99d",
+        "rev": "57d5d4d1faf62750690353adeda345340aea61ba",
         "type": "github"
       },
       "original": {
