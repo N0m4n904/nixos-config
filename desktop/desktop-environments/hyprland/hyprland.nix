@@ -6,7 +6,6 @@
   inputs,
   lib,
   pkgs,
-  pkgsUnstable,
   ...
 }:
 
@@ -20,8 +19,6 @@ let
 
   hyprlandCfg = config.foundrix.components.desktop-environments.hyprland;
   toLua = lib.generators.toLua { };
-  toLuaInline = lib.generators.toLua { multiline = false; };
-  dispatch = expression: "hyprctl dispatch ${lib.escapeShellArg expression}";
 
   # Mirrors the $mainMod SHIFT+V binding foundrix installs, so the bar's clipboard
   # button and the keybinding open the same picker.
@@ -44,37 +41,6 @@ let
   # $mainMod+N binding below there would be no way back to it.
   minimizedWorkspace = "minimized";
 
-  maximizeToggle = ''hl.dsp.window.fullscreen({ mode = "maximized" })'';
-
-  # Buttons are laid out right to left, so declaring close first puts the row in
-  # GNOME's order: minimise, maximise, close. "size" is the button's diameter in
-  # pixels, centred vertically in the bar, so it has to grow with bar_height rather
-  # than staying fixed.
-  barButton =
-    { icon, action }:
-    {
-      inherit icon action;
-      bg_color = "rgb(4d4d4d)";
-      fg_color = "rgb(ffffff)";
-      size = 20;
-    };
-  barButtons = map barButton [
-    {
-      icon = "✕";
-      action = dispatch "hl.dsp.window.close()";
-    }
-    {
-      icon = "□";
-      action = dispatch maximizeToggle;
-    }
-    {
-      icon = "−";
-      action = dispatch ''hl.dsp.window.move({ workspace = "special:${minimizedWorkspace}", follow = false })'';
-    }
-  ];
-  addBarButtonCalls = lib.concatMapStrings (
-    button: "  hl.plugin.hyprbars.add_button(${toLuaInline button})\n"
-  ) barButtons;
 in
 {
   imports = [
@@ -170,11 +136,6 @@ in
         -- redundant. Resize stays: window edges are draggable too, but the shortcut
         -- is far easier to hit on a floating layout.
         hl.unbind(${toLua "${hyprlandCfg.mainMod} + mouse:272"})
-
-        -- Plugins load after the first pass over this file, which hyprbars then
-        -- reloads, so its functions only exist from the second pass on.
-        if hl.plugin.hyprbars then
-        ${addBarButtonCalls}end
       '';
     };
 
@@ -209,10 +170,7 @@ in
     wayland.windowManager.hyprland = {
       # Plugins link against Hyprland's internals, so this one comes from the same
       # nixpkgs as the compositor foundrix runs.
-      plugins = [
-        pkgsUnstable.hyprlandPlugins.hyprbars
-        hyprland-frame-plugin
-      ];
+      plugins = [ hyprland-frame-plugin ];
 
       settings = {
         config = {
@@ -231,24 +189,6 @@ in
           # greeter left on it stays frozen on screen for the whole session. The lag
           # turned out not to need this.
           cursor.no_hardware_cursors = false;
-
-          # Hyprland itself draws no decorations, so the title bar every window is
-          # dragged by comes from hyprbars.
-          plugin.hyprbars = {
-            bar_height = 40;
-            bar_color = "rgb(303030)";
-            col.text = "rgb(ffffff)";
-            bar_text_size = 12;
-            bar_text_font = "Adwaita Sans";
-            bar_text_align = "center";
-            bar_buttons_alignment = "right";
-            bar_padding = 12;
-            bar_button_padding = 10;
-            bar_part_of_window = true;
-            bar_precedence_over_border = true;
-            inactive_button_color = "rgb(3d3d3d)";
-            on_double_click = dispatch maximizeToggle;
-          };
         };
 
         # Restated for two reasons. xray off, because with it on the blur samples only
@@ -301,28 +241,6 @@ in
             match.class = ".*";
             float = true;
           }
-
-          # Only windows that genuinely draw their own header are excluded. Being a
-          # Wayland client is not enough to tell: GTK4/libadwaita apps draw a header
-          # bar, but GTK3 ones like gnome-terminal ask the compositor for decorations
-          # instead and end up bare if hyprbars skips them. There is no rule matcher
-          # for "client requested server-side decorations", so this stays an explicit
-          # list.
-          #
-          # Zen deliberately keeps its hyprbars bar. It draws window buttons of its
-          # own, but they are not a working substitute: minimise is a concept Hyprland
-          # does not have, and Zen exposes no draggable title bar region even with
-          # browser.tabs.inTitlebar forced on - verified by it staying put while
-          # "hyprctl dispatch moveactive" moved it fine. With the modifier drag shortcut
-          # gone, a bar is the only thing left that can move the window.
-          {
-            match.class = "^(wofi)$";
-            "hyprbars:no_bar" = true;
-          }
-          {
-            match.title = "^(Picture-in-Picture)$";
-            "hyprbars:no_bar" = true;
-          }
         ];
       };
     };
@@ -350,6 +268,7 @@ in
           };
           Service = {
             ExecStart = lib.getExe' hyprland-lavashell "hyprland-frame";
+            Environment = [ "HYPRLAND_FRAME_MINIMIZED_WORKSPACE=${minimizedWorkspace}" ];
             Restart = "on-failure";
           };
         };
