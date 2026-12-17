@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use crate::{Client, EventRefusal, InstanceError, RequestError, WindowAddress, WindowEvent};
+use crate::integer_option::IntegerOption;
+use crate::{
+    Client, EventRefusal, InstanceError, RequestError, SpecialWorkspace, WindowAddress, WindowEvent,
+};
 use std::env;
 use std::io::{self, BufRead, BufReader, Write};
 use std::net::Shutdown;
@@ -40,11 +43,36 @@ impl Instance {
         Client::list_from_json(&self.request("j/clients")?)
     }
 
+    pub fn window_rounding(&self) -> Result<u32, RequestError> {
+        let rounding = self.integer_option(IntegerOption::WindowRounding)?;
+        u32::try_from(rounding).map_err(|source| RequestError::WindowRounding { rounding, source })
+    }
+
     pub fn close_window(&self, address: WindowAddress) -> Result<(), RequestError> {
-        let answer = self.request(&format!(
-            "/dispatch hl.dsp.window.close({{ window = \"{}\" }})",
+        self.dispatch(&format!(
+            "hl.dsp.window.close({{ window = \"{}\" }})",
             address.selector()
-        ))?;
+        ))
+    }
+
+    pub fn move_window_to_special_workspace(
+        &self,
+        address: WindowAddress,
+        workspace: &SpecialWorkspace,
+    ) -> Result<(), RequestError> {
+        self.dispatch(&format!(
+            "hl.dsp.window.move({{ window = \"{}\", workspace = \"{}\", follow = false }})",
+            address.selector(),
+            workspace.selector()
+        ))
+    }
+
+    fn integer_option(&self, option: IntegerOption) -> Result<i64, RequestError> {
+        option.value_from_json(&self.request(&format!("j/getoption {}", option.name()))?)
+    }
+
+    fn dispatch(&self, expression: &str) -> Result<(), RequestError> {
+        let answer = self.request(&format!("/dispatch {expression}"))?;
         if answer.starts_with(REFUSAL_PREFIX) {
             return Err(RequestError::Refused(answer));
         }

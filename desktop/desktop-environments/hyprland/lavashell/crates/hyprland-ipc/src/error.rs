@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use std::io;
-use std::num::ParseIntError;
+use std::num::{ParseIntError, TryFromIntError};
 use std::path::PathBuf;
 
 #[derive(Debug, thiserror::Error)]
@@ -13,6 +13,16 @@ pub enum WindowAddressRefusal {
         #[source]
         source: ParseIntError,
     },
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum SpecialWorkspaceRefusal {
+    #[error("a special workspace needs a name")]
+    Unnamed,
+    #[error(
+        "the special workspace name {name:?} contains {character:?}, but only letters, digits, - and _"
+    )]
+    Character { name: String, character: char },
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -55,6 +65,18 @@ pub enum RequestError {
     Refused(String),
     #[error("the window list of Hyprland could not be read")]
     Clients(#[source] serde_json::Error),
+    #[error("the option {option} of Hyprland could not be read")]
+    Option {
+        option: &'static str,
+        #[source]
+        source: serde_json::Error,
+    },
+    #[error("the window rounding of Hyprland is {rounding}, which no window can have")]
+    WindowRounding {
+        rounding: i64,
+        #[source]
+        source: TryFromIntError,
+    },
     #[error("the event stream of Hyprland could not be read")]
     Events(#[source] io::Error),
     #[error("the event stream of Hyprland could not be stopped")]
