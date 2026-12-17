@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: GPL-3.0-only
+use lavashell::prelude::Color;
+
+pub const TEXT: Color = Color::WHITE;
+pub const SECONDARY: Color = Color::rgba(0xff_ff_ff, 0x90);
+pub const MUTED: Color = Color::rgba(0xff_ff_ff, 0x50);
+pub const FAINT: Color = Color::rgba(0xff_ff_ff, 0x40);
+pub const ACCENT: Color = Color::rgb(0x5e_b6_f7);
+pub const BLUE: Color = Color::rgb(0x34_98_db);
+pub const AMBER: Color = Color::rgb(0xff_c1_07);
+pub const RED: Color = Color::rgb(0xf4_43_36);

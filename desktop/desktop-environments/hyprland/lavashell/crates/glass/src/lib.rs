@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #![forbid(unsafe_code)]
+pub mod tint;
+pub mod type_size;
+
 use lavashell::prelude::*;
 use std::time::Duration;
 
