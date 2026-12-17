@@ -1,0 +1,113 @@
+# SPDX-License-Identifier: GPL-3.0-only
+{
+  lib,
+  pkgs,
+  craneLib,
+  lavashellSource,
+  formats,
+  runCommandLocal,
+  pkg-config,
+  fontconfig,
+  wayland,
+  libxkbcommon,
+  vulkan-loader,
+  hyprland-protocols,
+}:
+
+let
+  cargoToml = lib.importTOML ./Cargo.toml;
+  cargoLock = lib.importTOML ./Cargo.lock;
+  lavashellDependency = cargoToml.workspace.dependencies.lavashell;
+
+  # Cargo and Nix have to build against the same lavashell: Cargo resolves the
+  # crates from the revision in Cargo.toml, Nix supplies their sources and
+  # build-time assets from the flake input.
+  sameLavashell = lib.assertMsg (lavashellSource.rev == lavashellDependency.rev) ''
+    Cargo.toml pins lavashell ${lavashellDependency.rev}, the flake input is at ${lavashellSource.rev}.
+  '';
+
+  lockedSource = "git+${lavashellDependency.git}?rev=${lavashellDependency.rev}#${lavashellDependency.rev}";
+  fromLavashell = locked: locked.source or null == lockedSource;
+
+  # lavashell's build scripts read the crates beside their own through the
+  # workspace above them (Workspace::find_above in its lavashell-build-script),
+  # which crane's per-crate git vendoring would take away. Its crates are handed
+  # to Cargo as one directory source instead, still inside their workspace;
+  # Cargo reads such a crate only with a .cargo-checksum.json, and an empty one
+  # makes it use the files as they are.
+  lavashellWorkspace = runCommandLocal "lavashell-workspace" { } ''
+    cp -r --no-preserve=mode ${lavashellSource} $out
+    for crate in $out/crates/*/; do
+      echo '{"files":{},"package":null}' > "$crate.cargo-checksum.json"
+    done
+  '';
+  lavashellSourceReplacement = (formats.toml { }).generate "lavashell-source.toml" {
+    source.lavashell = {
+      inherit (lavashellDependency) git rev;
+      replace-with = "lavashell-workspace";
+    };
+    source.lavashell-workspace.directory = "${lavashellWorkspace}/crates";
+  };
+  registryVendor = craneLib.vendorCargoDeps {
+    cargoLockParsed = cargoLock // {
+      package = lib.filter (locked: !fromLavashell locked) cargoLock.package;
+    };
+  };
+  # Both are tables of `source` with different keys. They are joined as text,
+  # because reading crane's generated file back into Nix would import from a
+  # derivation.
+  cargoVendorDir = runCommandLocal "hyprland-lavashell-vendor" { } ''
+    mkdir $out
+    cat ${registryVendor}/config.toml ${lavashellSourceReplacement} > $out/config.toml
+  '';
+
+  lavashellAssets = import "${lavashellSource}/nix/assets.nix" { inherit pkgs; };
+
+  common = {
+    pname = "hyprland-lavashell";
+    inherit (cargoToml.workspace.package) version;
+    src = lib.fileset.toSource {
+      root = ./.;
+      fileset = lib.fileset.unions [
+        ./Cargo.toml
+        ./Cargo.lock
+        ./crates
+      ];
+    };
+    inherit cargoVendorDir;
+    strictDeps = true;
+    nativeBuildInputs = [ pkg-config ];
+    buildInputs = [
+      fontconfig
+      wayland
+      libxkbcommon
+      vulkan-loader
+    ];
+    env = removeAttrs lavashellAssets.environment [ "LAVASHELL_EXAMPLE_NODE_MODULES" ] // {
+      LAVASHELL_HYPRLAND_PROTOCOLS = "${hyprland-protocols}";
+    };
+  };
+
+  cargoArtifacts = craneLib.buildDepsOnly common;
+in
+assert sameLavashell;
+craneLib.buildPackage (
+  common
+  // {
+    inherit cargoArtifacts;
+    doCheck = false;
+    passthru.buildEnvironment = common.env;
+    passthru.clippy = craneLib.cargoClippy (
+      common
+      // {
+        inherit cargoArtifacts;
+        cargoClippyExtraArgs = "--all-targets -- --deny warnings";
+      }
+    );
+    meta = {
+      description = "Window frames and shell of the Hyprland session, drawn with lavashell";
+      license = lib.licenses.gpl3Only;
+      platforms = [ "x86_64-linux" ];
+    };
+  }
+)

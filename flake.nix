@@ -55,6 +55,18 @@
       url = "github:xdevs23/voidport";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # The Hyprland session's frames and shell are built on it. Only its sources and
+    # build-time assets are used, so its own flake outputs are not evaluated. The
+    # revision must match the one desktop/desktop-environments/hyprland/lavashell
+    # pins in Cargo.toml. Reviewed at ff741040e2102401797e1401239d51a6905bdace on
+    # 2026-12-17: every commit is by one author, with no third-party contributors.
+    lavashell = {
+      url = "github:xdevs23/lavashell/ff741040e2102401797e1401239d51a6905bdace";
+      flake = false;
+    };
+    # Checked on 2026-12-17: v0.24.0 is the newest release, with no known
+    # security advisory.
+    crane.url = "github:ipetkov/crane/v0.24.0";
   };
 
   outputs =
@@ -106,6 +118,10 @@
       # the console, whose store is read-only and sized in advance - says so by
       # omission, in the same place its desktop environment is chosen.
       generalHome = ./home.nix;
+
+      # The lavashell programs of the Hyprland session need a newer rustc than the
+      # stable channel has.
+      pkgsUnstable = flakeArgs.nixpkgs-unstable.legacyPackages.x86_64-linux;
     in
     rec {
       nixosConfigurations = {
@@ -224,6 +240,33 @@
           # commands this configuration is maintained with.
           inherit update-proton-cachyos;
           update = pkgs.callPackage ./update.nix { inherit update-proton-cachyos; };
+
+          hyprland-lavashell =
+            pkgsUnstable.callPackage ./desktop/desktop-environments/hyprland/lavashell/package.nix
+              {
+                craneLib = flakeArgs.crane.mkLib pkgsUnstable;
+                lavashellSource = flakeArgs.lavashell;
+              };
+        };
+
+      devShells.x86_64-linux.hyprland-lavashell =
+        let
+          package = self.packages.x86_64-linux.hyprland-lavashell;
+        in
+        pkgsUnstable.mkShell {
+          inputsFrom = [ package ];
+          packages = with pkgsUnstable; [
+            cargo
+            rustc
+            clippy
+            rustfmt
+            rust-analyzer
+          ];
+          env = package.buildEnvironment // {
+            # Vulkan and Wayland are loaded at runtime, which a cargo build outside
+            # Nix does not link in.
+            LD_LIBRARY_PATH = lib.makeLibraryPath package.buildInputs;
+          };
         };
 
       formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt);
