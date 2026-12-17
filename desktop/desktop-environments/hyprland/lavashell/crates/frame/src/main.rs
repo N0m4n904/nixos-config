@@ -98,9 +98,14 @@ fn apply_report(
     lost: State<Option<HyprlandLost>>,
 ) -> impl FnMut(HyprlandReport) {
     move |report| match report {
-        HyprlandReport::Listed(clients) => windows.set(FramedWindows::listed(clients)),
+        HyprlandReport::Listed { clients, modes } => {
+            windows.set(FramedWindows::listed(clients, modes));
+        }
         HyprlandReport::Retitled { address, title } => {
             windows.update(|framed| framed.retitle(address, title));
+        }
+        HyprlandReport::Reframed { address, mode } => {
+            windows.update(|framed| framed.reframe(address, mode));
         }
         HyprlandReport::Lost(error) => lost.set(Some(error)),
     }

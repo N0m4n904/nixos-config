@@ -1,14 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use hyprland_ipc::{Client, Events, Instance, RequestError, WindowAddress, WindowEvent};
+use hyprland_ipc::{
+    Client, Events, FrameMode, Instance, RequestError, WindowAddress, WindowEvent, WindowFrameMode,
+};
 use lavashell::errors::message_chain;
 use lavashell::prelude::{MessageError, MessageSender};
 use std::convert::Infallible;
 
 pub enum HyprlandReport {
-    Listed(Vec<Client>),
+    Listed {
+        clients: Vec<Client>,
+        modes: Vec<WindowFrameMode>,
+    },
     Retitled {
         address: WindowAddress,
         title: String,
+    },
+    Reframed {
+        address: WindowAddress,
+        mode: FrameMode,
     },
     Lost(HyprlandLost),
 }
@@ -39,7 +48,9 @@ fn report_changes(
     reports: &MessageSender<HyprlandReport>,
 ) -> Result<Infallible, FollowStop> {
     let report_list = || -> Result<(), FollowStop> {
-        Ok(reports.send(HyprlandReport::Listed(instance.clients()?))?)
+        let clients = instance.clients()?;
+        let modes = instance.frame_modes()?;
+        Ok(reports.send(HyprlandReport::Listed { clients, modes })?)
     };
     report_list()?;
     for event in events {
@@ -47,6 +58,9 @@ fn report_changes(
             Ok(WindowEvent::Opened(_) | WindowEvent::Closed(_)) => report_list()?,
             Ok(WindowEvent::Retitled { address, title }) => {
                 reports.send(HyprlandReport::Retitled { address, title })?;
+            }
+            Ok(WindowEvent::Reframed { address, mode }) => {
+                reports.send(HyprlandReport::Reframed { address, mode })?;
             }
             Err(refusal) => log::warn!("{}", message_chain(refusal)),
         }

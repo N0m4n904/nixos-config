@@ -16,6 +16,10 @@ pub enum WindowAddressRefusal {
 }
 
 #[derive(Debug, thiserror::Error)]
+#[error("{0:?} names no frame mode, only lens, grip or none")]
+pub struct FrameModeRefusal(pub String);
+
+#[derive(Debug, thiserror::Error)]
 pub enum SpecialWorkspaceRefusal {
     #[error("a special workspace needs a name")]
     Unnamed,
@@ -41,6 +45,12 @@ pub enum EventRefusal {
         #[source]
         source: WindowAddressRefusal,
     },
+    #[error("the {event} event names a frame mode that is not valid")]
+    FrameMode {
+        event: &'static str,
+        #[source]
+        source: FrameModeRefusal,
+    },
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -65,6 +75,8 @@ pub enum RequestError {
     Refused(String),
     #[error("the window list of Hyprland could not be read")]
     Clients(#[source] serde_json::Error),
+    #[error("the frame modes of hyprland-frame could not be read")]
+    FrameModes(#[source] serde_json::Error),
     #[error("the option {option} of Hyprland could not be read")]
     Option {
         option: &'static str,

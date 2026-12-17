@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::integer_option::IntegerOption;
 use crate::{
-    Client, EventRefusal, InstanceError, RequestError, SpecialWorkspace, WindowAddress, WindowEvent,
+    Client, EventRefusal, InstanceError, RequestError, SpecialWorkspace, WindowAddress,
+    WindowEvent, WindowFrameMode,
 };
 use std::env;
 use std::io::{self, BufRead, BufReader, Write};
@@ -41,6 +42,10 @@ impl Instance {
 
     pub fn clients(&self) -> Result<Vec<Client>, RequestError> {
         Client::list_from_json(&self.request("j/clients")?)
+    }
+
+    pub fn frame_modes(&self) -> Result<Vec<WindowFrameMode>, RequestError> {
+        WindowFrameMode::list_from_json(&self.request("j/framemodes")?)
     }
 
     pub fn window_rounding(&self) -> Result<u32, RequestError> {

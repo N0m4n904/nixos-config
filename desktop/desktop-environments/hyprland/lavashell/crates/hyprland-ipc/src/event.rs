@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use crate::{EventRefusal, WindowAddress};
+use crate::{EventRefusal, FrameMode, WindowAddress};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum WindowEvent {
@@ -9,11 +9,16 @@ pub enum WindowEvent {
         address: WindowAddress,
         title: String,
     },
+    Reframed {
+        address: WindowAddress,
+        mode: FrameMode,
+    },
 }
 
 const OPENED: &str = "openwindow";
 const CLOSED: &str = "closewindow";
 const RETITLED: &str = "windowtitlev2";
+const REFRAMED: &str = "framemode";
 
 impl WindowEvent {
     pub(crate) fn parse(line: &str) -> Result<Option<Self>, EventRefusal> {
@@ -28,6 +33,16 @@ impl WindowEvent {
                 Self::Retitled {
                     address,
                     title: title.to_owned(),
+                }
+            }
+            REFRAMED => {
+                let (address, mode) = split_address(REFRAMED, data)?;
+                Self::Reframed {
+                    address,
+                    mode: mode.parse().map_err(|source| EventRefusal::FrameMode {
+                        event: REFRAMED,
+                        source,
+                    })?,
                 }
             }
             _ => return Ok(None),

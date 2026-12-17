@@ -3,7 +3,7 @@ use crate::frame_geometry::{BAR_HEIGHT, LENS_HEIGHT};
 use crate::framed_windows::{FRAME_APP_ID, FramedWindows};
 use crate::glass;
 use crate::window_commands::WindowCommand;
-use hyprland_ipc::WindowAddress;
+use hyprland_ipc::{FrameMode, WindowAddress};
 use lavashell::prelude::*;
 use std::sync::mpsc::SyncSender;
 
@@ -30,8 +30,9 @@ impl TitleBars {
     pub fn window_for(&self, address: WindowAddress) -> (Window, impl FnMut(&mut Ui) + use<>) {
         let pointer = State::new(InteractionState::default());
         let reach = pointer.clone();
+        let windows = self.windows.clone();
         let input = WindowShape::rounded_rect(move |size| {
-            let height = if is_open(&reach) {
+            let height = if is_open(&windows, address, &reach) {
                 BAR_HEIGHT
             } else {
                 LENS_HEIGHT
@@ -56,7 +57,7 @@ impl TitleBars {
         };
         let window = ui.local(&WINDOW);
         let state = window.as_ref().map(WindowHandle::state).unwrap_or_default();
-        let open = is_open(pointer);
+        let open = is_open(&self.windows, address, pointer);
         let top = if state.maximized {
             Dp::ZERO
         } else {
@@ -157,8 +158,13 @@ impl TitleBars {
     }
 }
 
-fn is_open(pointer: &State<InteractionState>) -> bool {
-    pointer.with(|interaction| interaction.pointer.is_hovered_within())
+fn is_open(
+    windows: &State<FramedWindows>,
+    address: WindowAddress,
+    pointer: &State<InteractionState>,
+) -> bool {
+    windows.with(|windows| windows.mode(address)) == Some(FrameMode::Lens)
+        && pointer.with(|interaction| interaction.pointer.is_hovered_within())
 }
 
 fn compose_grip(ui: &mut Ui, activation: WindowActivation) {

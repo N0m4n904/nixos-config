@@ -70,3 +70,26 @@ fn a_line_that_breaks_the_event_format_is_refused() {
         Err(EventRefusal::Address { event: CLOSED, .. })
     ));
 }
+
+#[test]
+fn a_new_frame_mode_is_read_with_the_window_it_belongs_to() -> Result<(), EventTestFailure> {
+    assert_eq!(
+        WindowEvent::parse("framemode>>5d9cc9cf1200,grip")?,
+        Some(WindowEvent::Reframed {
+            address: terminal()?,
+            mode: FrameMode::Grip,
+        })
+    );
+    Ok(())
+}
+
+#[test]
+fn a_frame_mode_the_plugin_does_not_know_is_refused() {
+    assert!(matches!(
+        WindowEvent::parse("framemode>>5d9cc9cf1200,glass"),
+        Err(EventRefusal::FrameMode {
+            event: REFRAMED,
+            ..
+        })
+    ));
+}
