@@ -216,7 +216,13 @@ in
         # dropped. That rule makes Hyprland ignore every client's own maximize request,
         # which is right for a tiling layout but means the maximize button a GTK app
         # draws in its own header does nothing, and double-clicking a header to
-        # maximise does nothing either. The first three are foundrix's, verbatim.
+        # maximise does nothing either. The first three are foundrix's; the
+        # Picture-in-Picture and wofi ones also take away the frame and border, since
+        # each is just content: a video, a list to pick from.
+        #
+        # "frame:mode" is the key hyprland-frame-plugin registers. Without it a window
+        # gets the frame its app asked for: the lens for a server-side decoration,
+        # nothing for an app that draws its own.
         window_rule = lib.mkForce [
           {
             match.title = "^(Picture-in-Picture)$";
@@ -225,6 +231,8 @@ in
               640
               360
             ];
+            "frame:mode" = "none";
+            border_size = 0;
           }
           {
             match.xwayland = true;
@@ -233,6 +241,15 @@ in
           {
             match.class = "^(wofi)$";
             stay_focused = true;
+            "frame:mode" = "none";
+            border_size = 0;
+          }
+
+          # Zen draws its tabs where a title bar would be, so the lens keeps only its
+          # grip: something to drag the window by that never opens over the tabs.
+          {
+            match.class = "^(zen-beta)$";
+            "frame:mode" = "grip";
           }
 
           # GNOME-like windowing: nothing is tiled. Every window opens floating and is
