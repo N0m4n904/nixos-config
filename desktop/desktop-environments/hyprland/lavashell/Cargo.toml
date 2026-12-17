@@ -10,7 +10,7 @@ license = "GPL-3.0-only"
 publish = false
 
 [workspace.dependencies]
-lavashell = { git = "https://github.com/xdevs23/lavashell", rev = "ff741040e2102401797e1401239d51a6905bdace" }
+lavashell = { git = "https://github.com/N0m4n904/lavashell", rev = "1a43d6f42b1864ef0a9408676dca8087ef8ae837" }
 thiserror = "=2.0.21"
 
 [workspace.lints.rust]

@@ -343,17 +343,17 @@
     "lavashell_2": {
       "flake": false,
       "locked": {
-        "lastModified": 1797357825,
-        "narHash": "sha256-BZFq3aUFYUW/FKmWYk4bx6x+Eii1+vXY+TbQDi+qzeY=",
-        "owner": "xdevs23",
+        "lastModified": 1797510888,
+        "narHash": "sha256-SIe4u62AUBo0yHGa28ZvmxeWZvXyfLFsQjJmQ7cmO3s=",
+        "owner": "N0m4n904",
         "repo": "lavashell",
-        "rev": "ff741040e2102401797e1401239d51a6905bdace",
+        "rev": "1a43d6f42b1864ef0a9408676dca8087ef8ae837",
         "type": "github"
       },
       "original": {
-        "owner": "xdevs23",
+        "owner": "N0m4n904",
         "repo": "lavashell",
-        "rev": "ff741040e2102401797e1401239d51a6905bdace",
+        "rev": "1a43d6f42b1864ef0a9408676dca8087ef8ae837",
         "type": "github"
       }
     },
