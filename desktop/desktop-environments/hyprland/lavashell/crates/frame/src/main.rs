@@ -2,7 +2,6 @@
 #![forbid(unsafe_code)]
 mod frame_geometry;
 mod framed_windows;
-mod glass;
 mod hyprland_watch;
 mod title_bar;
 mod window_commands;

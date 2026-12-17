@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use crate::frame_geometry::BAR_HEIGHT;
+#![forbid(unsafe_code)]
 use lavashell::prelude::*;
 use std::time::Duration;
-
-pub const GRIP_SIZE: Size = Size::new(Dp::new(56.0), Dp::new(4.0));
-pub const BUTTON_DIAMETER: Dp = Dp::new(24.0);
-pub const BUTTON_ICON_SIZE: Dp = Dp::new(12.0);
 
 const HAIRLINE: NonNegativeDp = constant!(NonNegativeDp::try_new(Dp::new(1.0)));
 const SHADOW_BLACK: Color = Color::rgb(0x00_00_00);
@@ -33,6 +29,7 @@ const BACKDROP: Backdrop = Backdrop {
     glass: None,
 };
 
+#[must_use]
 pub fn ink(activation: WindowActivation) -> Color {
     match activation {
         WindowActivation::Active => Color::WHITE,
@@ -40,16 +37,18 @@ pub fn ink(activation: WindowActivation) -> Color {
     }
 }
 
+#[must_use]
 pub fn opening_motion() -> Spring {
     spring!(Duration::from_millis(280), 0.86)
 }
 
-pub fn bar(activation: WindowActivation) -> Material {
+#[must_use]
+pub fn bar(activation: WindowActivation, height: Dp) -> Material {
     match activation {
         WindowActivation::Active => Material::new(Color::rgba(0x16_18_20, 0x61))
             .backdrop(BACKDROP)
             .shading(vertical_shading(
-                BAR_HEIGHT,
+                height,
                 &[
                     ColorStop::new(0.0, Color::WHITE.with_alpha(0.20)),
                     ColorStop::new(0.6, Color::WHITE.with_alpha(0.06)),
@@ -61,7 +60,7 @@ pub fn bar(activation: WindowActivation) -> Material {
         WindowActivation::Inactive => Material::new(Color::rgba(0x16_18_20, 0x7a))
             .backdrop(BACKDROP)
             .shading(vertical_shading(
-                BAR_HEIGHT,
+                height,
                 &[
                     ColorStop::new(0.0, Color::WHITE.with_alpha(0.10)),
                     ColorStop::new(1.0, Color::WHITE.with_alpha(0.03)),
@@ -72,6 +71,7 @@ pub fn bar(activation: WindowActivation) -> Material {
     }
 }
 
+#[must_use]
 pub fn grip(activation: WindowActivation) -> Material {
     let glow = match activation {
         WindowActivation::Active => constant!(Shadow::new(
@@ -92,10 +92,11 @@ pub fn grip(activation: WindowActivation) -> Material {
     Material::new(fill).shadow(glow)
 }
 
-pub fn button() -> Material {
+#[must_use]
+pub fn button(diameter: Dp) -> Material {
     Material::new(Color::WHITE.with_alpha(0.08))
         .shading(vertical_shading(
-            BUTTON_DIAMETER,
+            diameter,
             &[
                 ColorStop::new(0.0, Color::WHITE.with_alpha(0.28)),
                 ColorStop::new(1.0, Color::WHITE.with_alpha(0.08)),
@@ -110,10 +111,11 @@ pub fn button() -> Material {
         )))
 }
 
-pub fn hovered_close_button() -> Material {
+#[must_use]
+pub fn hovered_close_button(diameter: Dp) -> Material {
     Material::new(Color::rgb(0xe0_44_3e))
         .shading(vertical_shading(
-            BUTTON_DIAMETER,
+            diameter,
             &[
                 ColorStop::new(0.0, Color::rgb(0xff_7a_7a)),
                 ColorStop::new(1.0, Color::rgb(0xe0_44_3e)),

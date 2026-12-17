@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::frame_geometry::{BAR_HEIGHT, LENS_HEIGHT};
 use crate::framed_windows::{FRAME_APP_ID, FramedWindows};
-use crate::glass;
 use crate::window_commands::WindowCommand;
+use hyprland_glass as glass;
 use hyprland_ipc::{FrameMode, WindowAddress};
 use lavashell::prelude::*;
 use std::sync::mpsc::SyncSender;
 
 const OPENING_WIDTH: Dp = Dp::new(640.0);
 const BUTTON_GAP: Dp = Dp::new(7.0);
+const GRIP_SIZE: Size = Size::new(Dp::new(56.0), Dp::new(4.0));
+const BUTTON_DIAMETER: Dp = Dp::new(24.0);
+const BUTTON_ICON_SIZE: Dp = Dp::new(12.0);
 
 #[derive(Clone)]
 pub struct TitleBars {
@@ -70,7 +73,7 @@ impl TitleBars {
             .height(if open { BAR_HEIGHT } else { LENS_HEIGHT })
             .transition(Transition::new(glass::opening_motion()))
             .material(
-                glass::bar(state.activation),
+                glass::bar(state.activation, BAR_HEIGHT),
                 Corners::new(top, top, Dp::ZERO, Dp::ZERO),
             )
             .align_items(Align::Center)
@@ -94,7 +97,7 @@ impl TitleBars {
     ) {
         let activation = state.activation;
         let buttons = self.buttons(address, window, state);
-        let buttons_width = (buttons.iter().map(|_| glass::BUTTON_DIAMETER))
+        let buttons_width = (buttons.iter().map(|_| BUTTON_DIAMETER))
             .reduce(|width, next| width + BUTTON_GAP + next)
             .unwrap_or(Dp::ZERO);
         ui.space(Modifier::new().width(buttons_width));
@@ -149,7 +152,7 @@ impl TitleBars {
                 icon: self.icons.close,
                 name: "Close",
                 look: ButtonLook {
-                    hovered: glass::hovered_close_button(),
+                    hovered: glass::hovered_close_button(BUTTON_DIAMETER),
                     ink: glass::ink(activation),
                 },
                 action: Box::new(move || send(&close, WindowCommand::Close(address))),
@@ -170,10 +173,10 @@ fn is_open(
 fn compose_grip(ui: &mut Ui, activation: WindowActivation) {
     ui.space(Modifier::new().weight(1.0));
     let grip = Modifier::new()
-        .size(glass::GRIP_SIZE.width, glass::GRIP_SIZE.height)
+        .size(GRIP_SIZE.width, GRIP_SIZE.height)
         .material(
             glass::grip(activation),
-            Corners::all(glass::GRIP_SIZE.height / 2.0),
+            Corners::all(GRIP_SIZE.height / 2.0),
         );
     ui.space(grip);
     ui.space(Modifier::new().weight(1.0));
@@ -194,7 +197,7 @@ struct ButtonLook {
 impl ButtonLook {
     fn plain(activation: WindowActivation) -> Self {
         Self {
-            hovered: glass::button(),
+            hovered: glass::button(BUTTON_DIAMETER),
             ink: glass::ink(activation),
         }
     }
@@ -207,24 +210,24 @@ fn compose_button(ui: &mut Ui, button: TitleBarButton) {
         look,
         action,
     } = button;
-    let round = Corners::all(glass::BUTTON_DIAMETER / 2.0);
+    let round = Corners::all(BUTTON_DIAMETER / 2.0);
     let ButtonLook { hovered, ink } = look;
     let looks = StateStyles::new(move |state| {
         let material = if state.pointer.is_hovered() {
             hovered.clone()
         } else {
-            glass::button()
+            glass::button(BUTTON_DIAMETER)
         };
         InteractionAppearance::default().material(material, round)
     })
     .motion(glass::opening_motion());
     let control = Modifier::new()
-        .padding((glass::BUTTON_DIAMETER - glass::BUTTON_ICON_SIZE) / 2.0)
+        .padding((BUTTON_DIAMETER - BUTTON_ICON_SIZE) / 2.0)
         .state_styles(looks)
         .accessible_name(name)
         .color(ink);
     let options = IconOptions {
-        size: Some(glass::BUTTON_ICON_SIZE),
+        size: Some(BUTTON_ICON_SIZE),
         ..IconOptions::default()
     };
     ui.icon_button(icon, options, control, action);

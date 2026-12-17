@@ -11,6 +11,7 @@ workspace = true
 
 [dependencies]
 env_logger.workspace = true
+hyprland-glass.workspace = true
 hyprland-ipc.workspace = true
 lavashell.workspace = true
 lavashell-lucide.workspace = true

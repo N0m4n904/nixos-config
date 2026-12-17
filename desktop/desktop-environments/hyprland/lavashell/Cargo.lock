@@ -812,11 +812,19 @@ name = "hyprland-frame"
 version = "0.1.0"
 dependencies = [
  "env_logger",
+ "hyprland-glass",
  "hyprland-ipc",
  "lavashell",
  "lavashell-lucide",
  "log",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "hyprland-glass"
+version = "0.1.0"
+dependencies = [
+ "lavashell",
 ]
 
 [[package]]
