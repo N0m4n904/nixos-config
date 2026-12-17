@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 [workspace]
 resolver = "3"
-members = ["crates/frame"]
+members = ["crates/frame", "crates/hyprland-ipc"]
 
 [workspace.package]
 version = "0.1.0"
@@ -12,6 +12,12 @@ publish = false
 [workspace.dependencies]
 lavashell = { git = "https://github.com/N0m4n904/lavashell", rev = "1a43d6f42b1864ef0a9408676dca8087ef8ae837" }
 thiserror = "=2.0.21"
+hyprland-ipc = { path = "crates/hyprland-ipc" }
+lavashell-lucide = { git = "https://github.com/N0m4n904/lavashell", rev = "1a43d6f42b1864ef0a9408676dca8087ef8ae837" }
+log = "=0.4.34"
+env_logger = { version = "=0.11.11", default-features = false }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.151"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

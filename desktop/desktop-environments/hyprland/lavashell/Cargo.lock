@@ -811,7 +811,20 @@ checksum = "dfa686283ad6dd069f105e5ab091b04c62850d3e4cf5d67debad1933f55023df"
 name = "hyprland-frame"
 version = "0.1.0"
 dependencies = [
+ "env_logger",
+ "hyprland-ipc",
  "lavashell",
+ "lavashell-lucide",
+ "log",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "hyprland-ipc"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
  "thiserror 2.0.21",
 ]
 
@@ -1682,6 +1695,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "lavashell-lucide"
+version = "0.1.0"
+source = "git+https://github.com/N0m4n904/lavashell?rev=1a43d6f42b1864ef0a9408676dca8087ef8ae837#1a43d6f42b1864ef0a9408676dca8087ef8ae837"
+dependencies = [
+ "lavashell-build-script",
+ "lavashell-core",
+ "lavashell-lucide-generator",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "lavashell-lucide-generator"
+version = "0.1.0"
+source = "git+https://github.com/N0m4n904/lavashell?rev=1a43d6f42b1864ef0a9408676dca8087ef8ae837#1a43d6f42b1864ef0a9408676dca8087ef8ae837"
+dependencies = [
+ "kurbo",
+ "lavashell-build-script",
+ "lavashell-enum-values",
+ "proc-macro2",
+ "quote",
+ "roxmltree",
+ "svgtypes",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "lavashell-materials"
 version = "0.1.0"
 source = "git+https://github.com/N0m4n904/lavashell?rev=1a43d6f42b1864ef0a9408676dca8087ef8ae837#1a43d6f42b1864ef0a9408676dca8087ef8ae837"
@@ -2479,6 +2518,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "serde_json"
+version = "1.0.151"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c841b55ecdae098c80dcae9cf767f6f8a0c2cdb3416bbef72181df4d0fe73f14"
+dependencies = [
+ "itoa",
+ "memchr",
+ "serde",
+ "serde_core",
+ "zmij",
+]
+
+[[package]]
 name = "serde_repr"
 version = "0.1.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2624,6 +2676,16 @@ name = "static_assertions"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
+
+[[package]]
+name = "svgtypes"
+version = "0.16.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "695b5790b3131dafa99b3bbfd25a216edb3d216dad9ca208d4657bfb8f2abc3d"
+dependencies = [
+ "kurbo",
+ "siphasher",
+]
 
 [[package]]
 name = "syn"
@@ -3369,6 +3431,12 @@ name = "zlib-rs"
 version = "0.6.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b268e58e7c693d7c271f93ffc4ba3b380412554231c85bf61ca7af91042a4112"
+
+[[package]]
+name = "zmij"
+version = "1.0.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
 
 [[package]]
 name = "zune-core"

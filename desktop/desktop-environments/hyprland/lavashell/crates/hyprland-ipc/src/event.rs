@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: GPL-3.0-only
+use crate::{EventRefusal, WindowAddress};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum WindowEvent {
+    Opened(WindowAddress),
+    Closed(WindowAddress),
+    Retitled {
+        address: WindowAddress,
+        title: String,
+    },
+}
+
+const OPENED: &str = "openwindow";
+const CLOSED: &str = "closewindow";
+const RETITLED: &str = "windowtitlev2";
+
+impl WindowEvent {
+    pub(crate) fn parse(line: &str) -> Result<Option<Self>, EventRefusal> {
+        let (name, data) = line
+            .split_once(">>")
+            .ok_or_else(|| EventRefusal::NoSeparator(line.to_owned()))?;
+        let event = match name {
+            OPENED => Self::Opened(split_address(OPENED, data)?.0),
+            CLOSED => Self::Closed(address(CLOSED, data)?),
+            RETITLED => {
+                let (address, title) = split_address(RETITLED, data)?;
+                Self::Retitled {
+                    address,
+                    title: title.to_owned(),
+                }
+            }
+            _ => return Ok(None),
+        };
+        Ok(Some(event))
+    }
+}
+
+fn split_address<'a>(
+    event: &'static str,
+    data: &'a str,
+) -> Result<(WindowAddress, &'a str), EventRefusal> {
+    let (digits, rest) = data
+        .split_once(',')
+        .ok_or_else(|| EventRefusal::MissingField {
+            event,
+            field: "after the address",
+            data: data.to_owned(),
+        })?;
+    Ok((address(event, digits)?, rest))
+}
+
+fn address(event: &'static str, digits: &str) -> Result<WindowAddress, EventRefusal> {
+    WindowAddress::from_event_field(digits)
+        .map_err(|source| EventRefusal::Address { event, source })
+}
+
+#[cfg(test)]
+mod tests;

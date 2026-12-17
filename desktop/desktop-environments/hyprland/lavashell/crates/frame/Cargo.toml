@@ -10,5 +10,9 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+env_logger.workspace = true
+hyprland-ipc.workspace = true
 lavashell.workspace = true
+lavashell-lucide.workspace = true
+log.workspace = true
 thiserror.workspace = true

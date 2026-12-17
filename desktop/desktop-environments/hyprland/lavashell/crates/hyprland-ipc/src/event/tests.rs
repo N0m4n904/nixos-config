@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: GPL-3.0-only
+use super::*;
+use crate::WindowAddressRefusal;
+
+#[derive(Debug, thiserror::Error)]
+enum EventTestFailure {
+    #[error(transparent)]
+    Event(#[from] EventRefusal),
+    #[error(transparent)]
+    Address(#[from] WindowAddressRefusal),
+}
+
+fn terminal() -> Result<WindowAddress, WindowAddressRefusal> {
+    "0x5d9cc9cf1200".parse()
+}
+
+#[test]
+fn an_opened_window_is_read_by_its_address_alone() -> Result<(), EventTestFailure> {
+    let line = "openwindow>>5d9cc9cf1200,2,org.gnome.Terminal,noah@triceratops: ~/Documents, NIX";
+    assert_eq!(
+        WindowEvent::parse(line)?,
+        Some(WindowEvent::Opened(terminal()?))
+    );
+    Ok(())
+}
+
+#[test]
+fn a_closed_window_is_read_by_its_address() -> Result<(), EventTestFailure> {
+    assert_eq!(
+        WindowEvent::parse("closewindow>>5d9cc9cf1200")?,
+        Some(WindowEvent::Closed(terminal()?))
+    );
+    Ok(())
+}
+
+#[test]
+fn a_new_title_keeps_every_comma_after_the_address() -> Result<(), EventTestFailure> {
+    assert_eq!(
+        WindowEvent::parse("windowtitlev2>>5d9cc9cf1200,vim: a, b, c")?,
+        Some(WindowEvent::Retitled {
+            address: terminal()?,
+            title: "vim: a, b, c".to_owned(),
+        })
+    );
+    Ok(())
+}
+
+#[test]
+fn events_about_other_things_are_skipped() -> Result<(), EventRefusal> {
+    assert_eq!(WindowEvent::parse("workspacev2>>2,2")?, None);
+    assert_eq!(WindowEvent::parse("activewindowv2>>5d9cc9cf1200")?, None);
+    Ok(())
+}
+
+#[test]
+fn a_line_that_breaks_the_event_format_is_refused() {
+    assert!(matches!(
+        WindowEvent::parse("closewindow 5d9cc9cf1200"),
+        Err(EventRefusal::NoSeparator(_))
+    ));
+    assert!(matches!(
+        WindowEvent::parse("windowtitlev2>>5d9cc9cf1200"),
+        Err(EventRefusal::MissingField {
+            event: RETITLED,
+            ..
+        })
+    ));
+    assert!(matches!(
+        WindowEvent::parse("closewindow>>0x5d9cc9cf1200"),
+        Err(EventRefusal::Address { event: CLOSED, .. })
+    ));
+}
