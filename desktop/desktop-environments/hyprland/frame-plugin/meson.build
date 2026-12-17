@@ -16,6 +16,17 @@ frame_app_id_header = configure_file(
   configuration: {'FRAME_APP_ID': frame_app_id},
 )
 
+lens_height = get_option('lens_height')
+bar_height = get_option('bar_height')
+assert(lens_height > 0, 'lens_height sizes the lens above every window and has no default')
+assert(bar_height > lens_height, 'bar_height must exceed lens_height, since the bar opens out of the lens')
+
+frame_geometry_header = configure_file(
+  input: 'src/FrameGeometry.hpp.in',
+  output: 'FrameGeometry.hpp',
+  configuration: {'LENS_HEIGHT': lens_height, 'BAR_HEIGHT': bar_height},
+)
+
 hyprland = dependency('hyprland').as_system()
 
 window_address = static_library('window-address', 'src/WindowAddress.cpp')
@@ -28,6 +39,7 @@ shared_module(
   'src/TitleBarPassElement.cpp',
   'src/TitleBars.cpp',
   frame_app_id_header,
+  frame_geometry_header,
   link_with: window_address,
   dependencies: [
     hyprland,

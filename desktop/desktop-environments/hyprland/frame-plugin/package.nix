@@ -25,7 +25,15 @@ hyprlandPlugins.mkHyprlandPlugin {
     ninja
   ];
 
-  mesonFlags = [ (lib.mesonOption "frame_app_id" (import ../frame-app-id.nix)) ];
+  mesonFlags =
+    let
+      geometry = import ../frame-geometry.nix;
+    in
+    [
+      (lib.mesonOption "frame_app_id" (import ../frame-app-id.nix))
+      (lib.mesonOption "lens_height" (toString geometry.lensHeight))
+      (lib.mesonOption "bar_height" (toString geometry.barHeight))
+    ];
 
   doCheck = true;
 

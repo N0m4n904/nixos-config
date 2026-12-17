@@ -6,6 +6,8 @@
 #include <hyprland/src/helpers/signal/Signal.hpp>
 #include <hyprland/src/render/decorations/IHyprWindowDecoration.hpp>
 
+class CXDGToplevelResource;
+
 namespace Frame {
     class CTitleBar : public IHyprWindowDecoration {
       public:
@@ -26,15 +28,17 @@ namespace Frame {
         PHLWINDOW                  bar() const;
         bool                       covers(const Vector2D& coordinates);
         void                       pointAt(const Vector2D& coordinates);
+        void                       reflectTargetMaximized();
         void                       renderOnMonitor(Render::CRenderContext& ctx, float alpha);
         CBox                       boxOnMonitor(PHLMONITOR monitor) const;
 
       private:
+        CBox                   reservedBox() const;
         CBox                   globalBox() const;
         SP<CWLSurfaceResource> barSurface() const;
+        SP<CXDGToplevelResource> barToplevel() const;
         Vector2D               surfaceLocal(const Vector2D& coordinates) const;
-        void                   configureBarWidth();
-        void                   followBarGeometry();
+        void                   configureBar();
         void                   showOnMonitor(PHLMONITOR monitor);
         void                   moveTarget();
         void                   requestTargetState(const Desktop::View::SBackendStateRequest& request);
@@ -45,9 +49,7 @@ namespace Frame {
         PHLWINDOWREF           m_bar;
         PHLMONITORREF          m_shownOn;
         CBox                   m_assigned;
-        double                 m_barHeight = 0;
 
-        CHyprSignalListener    m_barGeometry;
         CHyprSignalListener    m_barCommit;
         CHyprSignalListener    m_barMove;
         CHyprSignalListener    m_barState;

@@ -15,8 +15,10 @@ namespace Frame {
 
       private:
         void                       reflectActive(PHLWINDOW active);
+        void                       reflectMaximized(PHLWINDOW window);
 
         std::vector<WP<CTitleBar>> m_adopted;
         CHyprSignalListener        m_activation;
+        CHyprSignalListener        m_fullscreen;
     };
 }

@@ -1,20 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #![forbid(unsafe_code)]
+mod frame_geometry;
 mod framed_windows;
+mod glass;
 mod hyprland_watch;
 mod title_bar;
-mod window_closer;
+mod window_commands;
 
 use framed_windows::FramedWindows;
-use hyprland_ipc::{Instance, InstanceError, RequestError};
+use hyprland_ipc::{
+    Instance, InstanceError, RequestError, SpecialWorkspace, SpecialWorkspaceRefusal,
+};
 use hyprland_watch::{HyprlandLost, HyprlandReport};
 use lavashell::errors::message_chain;
 use lavashell::prelude::*;
+use std::env::{self, VarError};
 use std::io;
 use std::process::ExitCode;
 use std::sync::mpsc;
 use std::thread::{self, Scope};
-use title_bar::TitleBars;
+use title_bar::{TitleBars, WindowButtonIcons};
 
 fn main() -> ExitCode {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).init();
@@ -27,8 +32,12 @@ fn main() -> ExitCode {
     }
 }
 
+const MINIMIZED_WORKSPACE: &str = "HYPRLAND_FRAME_MINIMIZED_WORKSPACE";
+
 fn draw_title_bars() -> Result<(), FrameError> {
+    let minimized = minimized_workspace()?;
     let instance = Instance::from_environment()?;
+    let window_rounding = Dp::new(f64::from(instance.window_rounding()?));
     let events = instance.events()?;
     let stopper = events.stopper()?;
     let lost = State::new(None);
@@ -40,15 +49,16 @@ fn draw_title_bars() -> Result<(), FrameError> {
         spawn(scope, "hyprland-watch", move || {
             hyprland_watch::follow(instance, events, &reports);
         })?;
-        let (closes, requests) = mpsc::sync_channel(0);
-        spawn(scope, "window-closer", move || {
-            window_closer::close_requested(instance, requests);
+        let (commands, requested) = mpsc::sync_channel(0);
+        let minimized = &minimized;
+        spawn(scope, "window-commands", move || {
+            window_commands::carry_out_requested(instance, minimized, requested);
         })?;
-        let Ok(close_icon) = lavashell_lucide::X.icon();
         let bars = TitleBars {
             windows: windows.clone(),
-            closes,
-            close_icon,
+            commands,
+            icons: window_button_icons(),
+            window_rounding,
         };
         app.windows_for(
             move || windows.peek_with(FramedWindows::addresses),
@@ -62,6 +72,24 @@ fn draw_title_bars() -> Result<(), FrameError> {
     match lost.update(Option::take) {
         Some(lost) => Err(FrameError::HyprlandLost(lost)),
         None => Ok(run?),
+    }
+}
+
+fn minimized_workspace() -> Result<SpecialWorkspace, FrameError> {
+    let name = env::var(MINIMIZED_WORKSPACE).map_err(FrameError::MinimizedWorkspaceUnset)?;
+    name.parse().map_err(FrameError::MinimizedWorkspace)
+}
+
+fn window_button_icons() -> WindowButtonIcons {
+    let Ok(minimize) = lavashell_lucide::MINUS.icon();
+    let Ok(maximize) = lavashell_lucide::SQUARE.icon();
+    let Ok(restore) = lavashell_lucide::COPY.icon();
+    let Ok(close) = lavashell_lucide::X.icon();
+    WindowButtonIcons {
+        minimize,
+        maximize,
+        restore,
+        close,
     }
 }
 
@@ -91,6 +119,10 @@ fn spawn<'scope>(
 
 #[derive(Debug, thiserror::Error)]
 enum FrameError {
+    #[error("{MINIMIZED_WORKSPACE} names the workspace minimized windows go to and must be set")]
+    MinimizedWorkspaceUnset(#[source] VarError),
+    #[error("{MINIMIZED_WORKSPACE} names no special workspace")]
+    MinimizedWorkspace(#[source] SpecialWorkspaceRefusal),
     #[error(transparent)]
     Instance(#[from] InstanceError),
     #[error(transparent)]

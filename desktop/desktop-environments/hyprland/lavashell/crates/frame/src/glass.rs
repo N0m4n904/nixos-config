@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: GPL-3.0-only
+use crate::frame_geometry::BAR_HEIGHT;
+use lavashell::prelude::*;
+use std::time::Duration;
+
+pub const INK: Color = Color::rgb(0xff_ff_ff);
+pub const GRIP_SIZE: Size = Size::new(Dp::new(56.0), Dp::new(4.0));
+pub const BUTTON_DIAMETER: Dp = Dp::new(24.0);
+pub const BUTTON_ICON_SIZE: Dp = Dp::new(12.0);
+
+const HAIRLINE: NonNegativeDp = constant!(NonNegativeDp::try_new(Dp::new(1.0)));
+const SHADOW_BLACK: Color = Color::rgb(0x00_00_00);
+const RIM_OFFSET: Point = Point::new(Dp::ZERO, Dp::new(1.0));
+const BAR_RIM: Shadow = constant!(Shadow::new(
+    Color::WHITE.with_alpha(0.6),
+    Dp::ZERO,
+    RIM_OFFSET
+))
+.inset(true);
+const BUTTON_RIM: Shadow = constant!(Shadow::new(
+    Color::WHITE.with_alpha(0.55),
+    Dp::ZERO,
+    RIM_OFFSET
+))
+.inset(true);
+const BACKDROP: Backdrop = Backdrop {
+    blur: constant!(NonNegativeDp::try_new(Dp::new(20.0))),
+    glass: None,
+};
+
+pub fn opening_motion() -> Spring {
+    spring!(Duration::from_millis(280), 0.86)
+}
+
+pub fn bar() -> Material {
+    Material::new(Color::rgba(0x16_18_20, 0x61))
+        .backdrop(BACKDROP)
+        .shading(vertical_shading(
+            BAR_HEIGHT,
+            &[
+                ColorStop::new(0.0, Color::WHITE.with_alpha(0.20)),
+                ColorStop::new(0.6, Color::WHITE.with_alpha(0.06)),
+                ColorStop::new(1.0, Color::WHITE.with_alpha(0.10)),
+            ],
+        ))
+        .border(Stroke::solid(Color::WHITE.with_alpha(0.14), HAIRLINE))
+        .shadow(BAR_RIM)
+}
+
+pub fn grip() -> Material {
+    Material::new(Color::WHITE.with_alpha(0.7)).shadow(constant!(Shadow::new(
+        Color::WHITE.with_alpha(0.6),
+        Dp::new(6.0),
+        Point::new(Dp::ZERO, Dp::ZERO),
+    )))
+}
+
+pub fn button() -> Material {
+    Material::new(Color::WHITE.with_alpha(0.08))
+        .shading(vertical_shading(
+            BUTTON_DIAMETER,
+            &[
+                ColorStop::new(0.0, Color::WHITE.with_alpha(0.28)),
+                ColorStop::new(1.0, Color::WHITE.with_alpha(0.08)),
+            ],
+        ))
+        .border(Stroke::solid(Color::WHITE.with_alpha(0.16), HAIRLINE))
+        .shadow(BUTTON_RIM)
+        .shadow(constant!(Shadow::new(
+            SHADOW_BLACK.with_alpha(0.25),
+            Dp::new(3.0),
+            Point::new(Dp::ZERO, Dp::new(1.0)),
+        )))
+}
+
+pub fn hovered_close_button() -> Material {
+    Material::new(Color::rgb(0xe0_44_3e))
+        .shading(vertical_shading(
+            BUTTON_DIAMETER,
+            &[
+                ColorStop::new(0.0, Color::rgb(0xff_7a_7a)),
+                ColorStop::new(1.0, Color::rgb(0xe0_44_3e)),
+            ],
+        ))
+        .shadow(BAR_RIM)
+        .shadow(constant!(Shadow::new(
+            Color::rgba(0xff_50_50, 0x8c),
+            Dp::new(14.0),
+            Point::new(Dp::ZERO, Dp::ZERO),
+        )))
+}
+
+fn vertical_shading(height: Dp, stops: &[ColorStop]) -> Gradient {
+    let kind = GradientKind::Linear {
+        from: Point::new(Dp::ZERO, Dp::ZERO),
+        to: Point::new(Dp::ZERO, height),
+    };
+    Gradient::new(kind, stops)
+}

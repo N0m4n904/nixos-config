@@ -1,2 +1,4 @@
 # SPDX-License-Identifier: GPL-3.0-only
 option('frame_app_id', type: 'string', value: '', description: 'App id of the title bar windows opened by hyprland-frame')
+option('lens_height', type: 'integer', min: 0, value: 0, description: 'Height of the lens kept free above every window, in logical pixels')
+option('bar_height', type: 'integer', min: 0, value: 0, description: 'Height of the bar a lens opens into, in logical pixels')

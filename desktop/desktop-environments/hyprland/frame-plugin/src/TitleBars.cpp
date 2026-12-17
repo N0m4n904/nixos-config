@@ -40,7 +40,8 @@ namespace Frame {
     }
 
     CTitleBars::CTitleBars() :
-        m_activation(Event::bus()->m_events.window.active.listen([this](PHLWINDOW active, Desktop::eFocusReason) { reflectActive(active); })) {}
+        m_activation(Event::bus()->m_events.window.active.listen([this](PHLWINDOW active, Desktop::eFocusReason) { reflectActive(active); })),
+        m_fullscreen(Event::bus()->m_events.window.fullscreen.listen([this](PHLWINDOW window) { reflectMaximized(window); })) {}
 
     void CTitleBars::adopt(PHLWINDOW bar) {
         const auto TITLE   = bar->backend().metadata().title;
@@ -55,6 +56,7 @@ namespace Frame {
         std::erase_if(m_adopted, [](const WP<CTitleBar>& adopted) { return adopted.expired(); });
         m_adopted.emplace_back(titleBar);
         bar->backend().setActive(Desktop::focusState()->window() == TARGET);
+        titleBar->reflectTargetMaximized();
         HyprlandAPI::addWindowDecoration(g_handle, TARGET, std::move(titleBar));
     }
 
@@ -77,6 +79,13 @@ namespace Frame {
             const auto BAR       = TITLE_BAR ? TITLE_BAR->bar() : nullptr;
             if (BAR)
                 BAR->backend().setActive(TITLE_BAR->target() == active);
+        }
+    }
+
+    void CTitleBars::reflectMaximized(PHLWINDOW window) {
+        for (const auto& adopted : m_adopted) {
+            if (const auto TITLE_BAR = adopted.lock(); TITLE_BAR && TITLE_BAR->target() == window)
+                TITLE_BAR->reflectTargetMaximized();
         }
     }
 }

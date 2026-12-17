@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "TitleBar.hpp"
 
+#include "FrameGeometry.hpp"
 #include "PluginHandle.hpp"
 #include "TitleBarPassElement.hpp"
 
@@ -16,15 +17,20 @@
 #include <hyprland/src/managers/eventLoop/EventLoopManager.hpp>
 #include <hyprland/src/managers/fullscreen/FullscreenController.hpp>
 #include <hyprland/src/plugins/PluginAPI.hpp>
+#include <hyprland/src/protocols/XDGShell.hpp>
 #include <hyprland/src/protocols/core/Compositor.hpp>
 #include <hyprland/src/render/OpenGL.hpp>
 #include <hyprland/src/render/Renderer.hpp>
 #include <hyprland/src/render/decorations/DecorationPositioner.hpp>
 
 namespace Frame {
-    CTitleBar::CTitleBar(PHLWINDOW target, PHLWINDOW bar) : IHyprWindowDecoration(target), m_target(target), m_bar(bar), m_barHeight(bar->backend().geometry().box.h) {
+    namespace {
+        // Hyprland's border decoration asks for priority 10000 (CHyprBorderDecoration.cpp); placed before it, the border wraps the lens with the window.
+        constexpr uint32_t INSIDE_BORDER_PRIORITY = 10001;
+    }
+
+    CTitleBar::CTitleBar(PHLWINDOW target, PHLWINDOW bar) : IHyprWindowDecoration(target), m_target(target), m_bar(bar) {
         auto& events  = bar->backend().m_events;
-        m_barGeometry = events.geometryChanged.listen([this](const auto&) { followBarGeometry(); });
         m_barMove     = events.moveRequest.listen([this] { moveTarget(); });
         m_barState    = events.stateRequest.listen([this](const auto& request) { requestTargetState(request); });
         m_barUnmap    = events.unmap.listen([this] { removeOnceBarIsGone(); });
@@ -38,15 +44,15 @@ namespace Frame {
         return {
             .policy         = DECORATION_POSITION_STICKY,
             .edges          = DECORATION_EDGE_TOP,
-            .priority       = 5000,
-            .desiredExtents = {Vector2D{0.0, m_barHeight}, Vector2D{}},
+            .priority       = INSIDE_BORDER_PRIORITY,
+            .desiredExtents = {Vector2D{0.0, LENS_HEIGHT}, Vector2D{}},
             .reserved       = true,
         };
     }
 
     void CTitleBar::onPositioningReply(const SDecorationPositioningReply& reply) {
         m_assigned = reply.assignedGeometry;
-        configureBarWidth();
+        configureBar();
     }
 
     void CTitleBar::draw(Render::CRenderContext& ctx, PHLMONITOR, const float& alpha, const Render::SWindowRenderPresentation&) {
@@ -83,7 +89,7 @@ namespace Frame {
     }
 
     eDecorationLayer CTitleBar::getDecorationLayer() {
-        return DECORATION_LAYER_UNDER;
+        return DECORATION_LAYER_OVER;
     }
 
     uint64_t CTitleBar::getDecorationFlags() {
@@ -103,7 +109,8 @@ namespace Frame {
     }
 
     bool CTitleBar::covers(const Vector2D& coordinates) {
-        return g_pDecorationPositioner->getWindowDecorationBox(this).containsPoint(coordinates);
+        const auto SURFACE = barSurface();
+        return SURFACE && globalBox().containsPoint(coordinates) && SURFACE->m_current.input.containsPoint(surfaceLocal(coordinates));
     }
 
     void CTitleBar::pointAt(const Vector2D& coordinates) {
@@ -119,6 +126,15 @@ namespace Frame {
         g_pSeatManager->sendPointerFrame();
     }
 
+    void CTitleBar::reflectTargetMaximized() {
+        const auto TARGET   = m_target.lock();
+        const auto TOPLEVEL = barToplevel();
+        if (!validMapped(TARGET) || !TOPLEVEL)
+            return;
+
+        TOPLEVEL->setMaximized(Fullscreen::controller()->isFullscreen(TARGET, Fullscreen::FSMODE_MAXIMIZED));
+    }
+
     void CTitleBar::renderOnMonitor(Render::CRenderContext& ctx, float alpha) {
         static auto PBLUR   = CConfigValue<Config::BOOL>("decoration:blur:enabled");
         const auto  MONITOR = ctx.m_data.pMonitor.lock();
@@ -132,10 +148,28 @@ namespace Frame {
         surfaceBox.scale(MONITOR->m_scale).round();
 
         Render::GL::CHyprOpenGLImpl::STextureRenderData drawing{};
-        drawing.blur    = *PBLUR;
-        drawing.blurA   = alpha;
         drawing.surface = SURFACE;
         drawing.a       = alpha;
+
+        SP<Render::IFramebuffer> blurredBackdrop;
+        if (const auto TARGET = m_target.lock(); *PBLUR && TARGET) {
+            CRegion backdrop{surfaceBox};
+            ctx.m_data.renderModif.applyToRegion(backdrop);
+            backdrop.intersect(ctx.m_data.damage);
+            blurredBackdrop = g_pHyprRenderer->blurMainFramebuffer(ctx, alpha, backdrop,
+                                                                   {
+                                                                       .patternBox            = surfaceBox,
+                                                                       .owner                 = TARGET,
+                                                                       .shape                 = std::nullopt,
+                                                                       .workspacePresentation = TARGET->presentation().renderPresentation(),
+                                                                   });
+
+            drawing.blur                  = blurredBackdrop != nullptr;
+            drawing.blurA                 = alpha;
+            drawing.blurredBG             = blurredBackdrop ? blurredBackdrop->getTexture() : nullptr;
+            drawing.blockBlurOptimization = true;
+        }
+
         Render::GL::g_pHyprOpenGL->renderTexture(ctx, SURFACE->m_current.texture, surfaceBox, drawing);
 
         const auto NOW = Time::steadyNow();
@@ -152,6 +186,11 @@ namespace Frame {
     }
 
     CBox CTitleBar::globalBox() const {
+        const auto RESERVED = reservedBox();
+        return {RESERVED.pos(), {RESERVED.w, BAR_HEIGHT}};
+    }
+
+    CBox CTitleBar::reservedBox() const {
         const auto TARGET = m_target.lock();
         if (!validMapped(TARGET))
             return {};
@@ -169,33 +208,27 @@ namespace Frame {
         return BAR ? BAR->wlSurface()->resource() : nullptr;
     }
 
+    SP<CXDGToplevelResource> CTitleBar::barToplevel() const {
+        const auto SURFACE = barSurface();
+        if (!SURFACE || !SURFACE->m_role || SURFACE->m_role->role() != SURFACE_ROLE_XDG_SHELL)
+            return nullptr;
+
+        const auto XDG = dynamicPointerCast<CXDGSurfaceRole>(SURFACE->m_role)->m_xdgSurface.lock();
+        return XDG ? XDG->m_toplevel.lock() : nullptr;
+    }
+
     Vector2D CTitleBar::surfaceLocal(const Vector2D& coordinates) const {
         const auto BAR = m_bar.lock();
         return coordinates - globalBox().pos() + (BAR ? BAR->backend().geometry().box.pos() : Vector2D{});
     }
 
-    void CTitleBar::configureBarWidth() {
+    void CTitleBar::configureBar() {
         const auto BAR    = m_bar.lock();
         const auto TARGET = m_target.lock();
         if (!BAR || !TARGET || m_assigned.w <= 0)
             return;
 
-        BAR->backend().configure(CBox{{}, {m_assigned.w, m_barHeight}}, TARGET->m_monitor.lock());
-    }
-
-    void CTitleBar::followBarGeometry() {
-        const auto BAR    = m_bar.lock();
-        const auto TARGET = m_target.lock();
-        if (!BAR || !TARGET)
-            return;
-
-        const auto HEIGHT = BAR->backend().geometry().box.h;
-        if (HEIGHT == m_barHeight)
-            return;
-
-        m_barHeight = HEIGHT;
-        g_pDecorationPositioner->repositionDeco(this);
-        TARGET->layoutTarget()->recalc();
+        BAR->backend().configure(CBox{{}, {m_assigned.w, BAR_HEIGHT}}, TARGET->m_monitor.lock());
     }
 
     void CTitleBar::showOnMonitor(PHLMONITOR monitor) {

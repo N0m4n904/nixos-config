@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+namespace Frame {
+    inline constexpr double LENS_HEIGHT = @LENS_HEIGHT@;
+    inline constexpr double BAR_HEIGHT  = @BAR_HEIGHT@;
+}

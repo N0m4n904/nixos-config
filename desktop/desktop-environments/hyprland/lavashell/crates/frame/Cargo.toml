@@ -16,3 +16,6 @@ lavashell.workspace = true
 lavashell-lucide.workspace = true
 log.workspace = true
 thiserror.workspace = true
+
+[build-dependencies]
+thiserror.workspace = true

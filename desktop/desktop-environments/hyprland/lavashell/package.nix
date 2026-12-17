@@ -83,10 +83,17 @@ let
       libxkbcommon
       vulkan-loader
     ];
-    env = removeAttrs lavashellAssets.environment [ "LAVASHELL_EXAMPLE_NODE_MODULES" ] // {
-      LAVASHELL_HYPRLAND_PROTOCOLS = "${hyprland-protocols}";
-      HYPRLAND_FRAME_APP_ID = import ../frame-app-id.nix;
-    };
+    env =
+      let
+        frameGeometry = import ../frame-geometry.nix;
+      in
+      removeAttrs lavashellAssets.environment [ "LAVASHELL_EXAMPLE_NODE_MODULES" ]
+      // {
+        LAVASHELL_HYPRLAND_PROTOCOLS = "${hyprland-protocols}";
+        HYPRLAND_FRAME_APP_ID = import ../frame-app-id.nix;
+        HYPRLAND_FRAME_LENS_HEIGHT = toString frameGeometry.lensHeight;
+        HYPRLAND_FRAME_BAR_HEIGHT = toString frameGeometry.barHeight;
+      };
   };
 
   cargoArtifacts = craneLib.buildDepsOnly common;
