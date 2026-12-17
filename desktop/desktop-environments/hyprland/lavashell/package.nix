@@ -11,6 +11,7 @@
   wayland,
   libxkbcommon,
   vulkan-loader,
+  libpulseaudio,
   hyprland-protocols,
 }:
 
@@ -82,6 +83,7 @@ let
       wayland
       libxkbcommon
       vulkan-loader
+      libpulseaudio
     ];
     env =
       let

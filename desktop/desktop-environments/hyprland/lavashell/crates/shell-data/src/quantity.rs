@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: GPL-3.0-only
+use std::time::Duration;
+
+const MILLIDEGREES_PER_DEGREE: f64 = 1000.0;
+const PARTS_PER_MILLION: u32 = 1_000_000;
+const MEGAHERTZ_PER_GIGAHERTZ: f64 = 1000.0;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Celsius {
+    millidegrees: i32,
+}
+
+impl Celsius {
+    #[must_use]
+    pub const fn from_millidegrees(millidegrees: i32) -> Self {
+        Self { millidegrees }
+    }
+
+    #[must_use]
+    pub fn degrees(self) -> f64 {
+        f64::from(self.millidegrees) / MILLIDEGREES_PER_DEGREE
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Fraction {
+    parts_per_million: u32,
+}
+
+impl Fraction {
+    #[must_use]
+    pub fn of(part: u64, whole: u64) -> Option<Self> {
+        if whole == 0 || part > whole {
+            return None;
+        }
+        let parts = u128::from(part) * u128::from(PARTS_PER_MILLION) / u128::from(whole);
+        u32::try_from(parts)
+            .ok()
+            .map(|parts_per_million| Self { parts_per_million })
+    }
+
+    #[must_use]
+    pub fn unit(self) -> f64 {
+        f64::from(self.parts_per_million) / f64::from(PARTS_PER_MILLION)
+    }
+
+    #[must_use]
+    pub fn percent(self) -> f64 {
+        self.unit() * 100.0
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
+pub struct Gigahertz(f64);
+
+impl Gigahertz {
+    #[must_use]
+    pub fn from_megahertz(megahertz: f64) -> Self {
+        Self(megahertz / MEGAHERTZ_PER_GIGAHERTZ)
+    }
+
+    #[must_use]
+    pub const fn value(self) -> f64 {
+        self.0
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct BytesPerSecond(u64);
+
+impl BytesPerSecond {
+    #[must_use]
+    pub fn over(bytes: u64, elapsed: Duration) -> Option<Self> {
+        let nanoseconds = elapsed.as_nanos();
+        if nanoseconds == 0 {
+            return None;
+        }
+        let per_second = u128::from(bytes) * Duration::from_secs(1).as_nanos() / nanoseconds;
+        u64::try_from(per_second).ok().map(Self)
+    }
+
+    #[must_use]
+    pub const fn bytes(self) -> u64 {
+        self.0
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
+pub struct Percent(f64);
+
+impl Percent {
+    #[must_use]
+    pub fn new(value: f64) -> Option<Self> {
+        (0.0..=100.0).contains(&value).then_some(Self(value))
+    }
+
+    #[must_use]
+    pub const fn value(self) -> f64 {
+        self.0
+    }
+}
