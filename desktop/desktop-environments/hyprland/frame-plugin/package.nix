@@ -2,6 +2,8 @@
 {
   lib,
   hyprlandPlugins,
+  cmake,
+  glaze,
   meson,
   ninja,
 }:
@@ -21,9 +23,15 @@ hyprlandPlugins.mkHyprlandPlugin {
   };
 
   nativeBuildInputs = [
+    cmake
     meson
     ninja
   ];
+
+  buildInputs = [ glaze ];
+
+  # cmake is here only for meson to find glaze through its CMake package.
+  dontUseCmakeConfigure = true;
 
   mesonFlags =
     let

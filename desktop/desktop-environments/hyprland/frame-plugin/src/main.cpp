@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
+#include "DecorationRequests.hpp"
 #include "FrameAppId.hpp"
+#include "FrameModes.hpp"
 #include "PluginHandle.hpp"
 #include "PointerRouting.hpp"
 #include "TitleBars.hpp"
@@ -8,6 +10,7 @@
 #include <hyprland/src/managers/input/InputManager.hpp>
 #include <hyprland/src/plugins/HookSystem.hpp>
 #include <hyprland/src/plugins/PluginAPI.hpp>
+#include <hyprland/src/protocols/ServerDecorationKDE.hpp>
 #include <hyprland/src/render/Renderer.hpp>
 
 #include <format>
@@ -15,13 +18,19 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace {
     struct SFramePlugin {
-        Frame::CTitleBars      titleBars;
-        Frame::CPointerRouting pointerRouting{titleBars};
-        CFunctionHook*         mapWindowHook = nullptr;
-        CFunctionHook*         mouseMoveHook = nullptr;
+        Frame::CTitleBars           titleBars;
+        Frame::CPointerRouting      pointerRouting{titleBars};
+        Frame::CDecorationRequests  decorationRequests;
+        Frame::CFrameModes          frameModes{decorationRequests};
+        std::vector<CFunctionHook*> hooks;
+        CFunctionHook*              mapWindowHook         = nullptr;
+        CFunctionHook*              mouseMoveHook         = nullptr;
+        CFunctionHook*              xdgDecorationGoneHook = nullptr;
+        CFunctionHook*              kdeDecorationGoneHook = nullptr;
     };
 
     UP<SFramePlugin> g_plugin;
@@ -41,6 +50,38 @@ namespace {
         g_plugin->pointerRouting.moveUnified(ORIGINAL, input, time, refocus, mouse, overridePos, pointerOnly);
     }
 
+    zxdgToplevelDecorationV1Mode answerXdgCreated(CXDGDecoration* decoration) {
+        return g_plugin->decorationRequests.answerXdgCreated(decoration);
+    }
+
+    zxdgToplevelDecorationV1Mode answerXdgRequest(CXDGDecoration* decoration, uint32_t mode) {
+        return g_plugin->decorationRequests.answerXdgRequest(decoration, mode);
+    }
+
+    zxdgToplevelDecorationV1Mode answerXdgRelease(CXDGDecoration* decoration) {
+        return g_plugin->decorationRequests.answerXdgRelease(decoration);
+    }
+
+    void forgetXdgDecoration(CXDGDecorationProtocol* protocol, CXDGDecoration* decoration) {
+        g_plugin->decorationRequests.forgetXdg(decoration);
+        using DestroyDecoration = void (*)(CXDGDecorationProtocol*, CXDGDecoration*);
+        reinterpret_cast<DestroyDecoration>(g_plugin->xdgDecorationGoneHook->m_original)(protocol, decoration);
+    }
+
+    uint32_t answerKdeCreated(CServerDecorationKDE* decoration) {
+        return g_plugin->decorationRequests.answerKdeCreated(decoration);
+    }
+
+    uint32_t answerKdeRequest(CServerDecorationKDE* decoration, uint32_t mode) {
+        return g_plugin->decorationRequests.answerKdeRequest(decoration, mode);
+    }
+
+    void forgetKdeDecoration(CServerDecorationKDEProtocol* protocol, CServerDecorationKDE* decoration) {
+        g_plugin->decorationRequests.forgetKde(decoration);
+        using DestroyResource = void (*)(CServerDecorationKDEProtocol*, CServerDecorationKDE*);
+        reinterpret_cast<DestroyResource>(g_plugin->kdeDecorationGoneHook->m_original)(protocol, decoration);
+    }
+
     CFunctionHook* hookMember(std::string_view member, void* replacement) {
         const auto NAME = std::string{member.substr(member.rfind("::") + 2)};
         for (const auto& match : HyprlandAPI::findFunctionsByName(Frame::g_handle, NAME)) {
@@ -49,7 +90,7 @@ namespace {
 
             const auto HOOK = HyprlandAPI::createFunctionHook(Frame::g_handle, match.address, replacement);
             if (HOOK && HOOK->hook())
-                return HOOK;
+                return g_plugin->hooks.emplace_back(HOOK);
 
             if (HOOK)
                 HyprlandAPI::removeFunctionHook(Frame::g_handle, HOOK);
@@ -59,10 +100,9 @@ namespace {
     }
 
     void removeHooks() {
-        for (const auto HOOK : {g_plugin->mapWindowHook, g_plugin->mouseMoveHook}) {
-            if (HOOK)
-                HyprlandAPI::removeFunctionHook(Frame::g_handle, HOOK);
-        }
+        for (const auto HOOK : g_plugin->hooks)
+            HyprlandAPI::removeFunctionHook(Frame::g_handle, HOOK);
+        g_plugin->hooks.clear();
     }
 }
 
@@ -80,6 +120,13 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     try {
         g_plugin->mapWindowHook = hookMember("Desktop::View::CWindow::mapWindow", reinterpret_cast<void*>(&mapWindowUnlessTitleBar));
         g_plugin->mouseMoveHook = hookMember("CInputManager::mouseMoveUnified", reinterpret_cast<void*>(&moveMouseAroundTitleBars));
+        hookMember("CXDGDecoration::xdgDefaultModeCSD", reinterpret_cast<void*>(&answerXdgCreated));
+        hookMember("CXDGDecoration::xdgModeOnRequestCSD", reinterpret_cast<void*>(&answerXdgRequest));
+        hookMember("CXDGDecoration::xdgModeOnReleaseCSD", reinterpret_cast<void*>(&answerXdgRelease));
+        g_plugin->xdgDecorationGoneHook = hookMember("CXDGDecorationProtocol::destroyDecoration", reinterpret_cast<void*>(&forgetXdgDecoration));
+        hookMember("CServerDecorationKDE::kdeDefaultModeCSD", reinterpret_cast<void*>(&answerKdeCreated));
+        hookMember("CServerDecorationKDE::kdeModeOnRequestCSD", reinterpret_cast<void*>(&answerKdeRequest));
+        g_plugin->kdeDecorationGoneHook = hookMember("CServerDecorationKDEProtocol::destroyResource", reinterpret_cast<void*>(&forgetKdeDecoration));
     } catch (...) {
         removeHooks();
         g_plugin.reset();

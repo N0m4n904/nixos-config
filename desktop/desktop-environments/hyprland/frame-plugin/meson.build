@@ -30,9 +30,13 @@ frame_geometry_header = configure_file(
 hyprland = dependency('hyprland').as_system()
 
 window_address = static_library('window-address', 'src/WindowAddress.cpp')
+frame_mode = static_library('frame-mode', 'src/FrameMode.cpp')
 
 shared_module(
   'hyprland-frame',
+  'src/DecorationObjects.cpp',
+  'src/DecorationRequests.cpp',
+  'src/FrameModes.cpp',
   'src/main.cpp',
   'src/PointerRouting.cpp',
   'src/TitleBar.cpp',
@@ -40,9 +44,10 @@ shared_module(
   'src/TitleBars.cpp',
   frame_app_id_header,
   frame_geometry_header,
-  link_with: window_address,
+  link_with: [window_address, frame_mode],
   dependencies: [
     hyprland,
+    dependency('glaze', method: 'cmake').as_system(),
     dependency('libdrm').as_system(),
     dependency('libinput').as_system(),
     dependency('pixman-1').as_system(),
@@ -54,3 +59,4 @@ shared_module(
 )
 
 test('window address', executable('window-address-test', 'tests/WindowAddressTest.cpp', link_with: window_address))
+test('frame mode', executable('frame-mode-test', 'tests/FrameModeTest.cpp', link_with: frame_mode))
