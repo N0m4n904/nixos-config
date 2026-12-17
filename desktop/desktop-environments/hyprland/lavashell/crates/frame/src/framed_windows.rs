@@ -2,7 +2,7 @@
 use hyprland_ipc::{Client, WindowAddress};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub const FRAME_APP_ID: &str = "dev.anleitner.hyprland-frame";
+pub const FRAME_APP_ID: &str = env!("HYPRLAND_FRAME_APP_ID");
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FramedWindows {

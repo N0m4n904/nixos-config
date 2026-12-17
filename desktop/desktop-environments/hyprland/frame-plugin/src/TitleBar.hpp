@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <hyprland/src/desktop/view/window/Window.hpp>
+#include <hyprland/src/devices/IPointer.hpp>
+#include <hyprland/src/helpers/signal/Signal.hpp>
+#include <hyprland/src/render/decorations/IHyprWindowDecoration.hpp>
+
+namespace Frame {
+    class CTitleBar : public IHyprWindowDecoration {
+      public:
+        CTitleBar(PHLWINDOW target, PHLWINDOW bar);
+
+        SDecorationPositioningInfo getPositioningInfo() override;
+        void                       onPositioningReply(const SDecorationPositioningReply& reply) override;
+        void                       draw(Render::CRenderContext& ctx, PHLMONITOR monitor, const float& alpha, const Render::SWindowRenderPresentation& presentation) override;
+        eDecorationType            getDecorationType() override;
+        void                       updateWindow(PHLWINDOW window) override;
+        void                       damageEntire() override;
+        bool                       onInputOnDeco(eInputType type, const Vector2D& coordinates, std::any data) override;
+        eDecorationLayer           getDecorationLayer() override;
+        uint64_t                   getDecorationFlags() override;
+        std::string                getDisplayName() override;
+
+        PHLWINDOW                  target() const;
+        PHLWINDOW                  bar() const;
+        bool                       covers(const Vector2D& coordinates);
+        void                       pointAt(const Vector2D& coordinates);
+        void                       renderOnMonitor(Render::CRenderContext& ctx, float alpha);
+        CBox                       boxOnMonitor(PHLMONITOR monitor) const;
+
+      private:
+        CBox                   globalBox() const;
+        SP<CWLSurfaceResource> barSurface() const;
+        Vector2D               surfaceLocal(const Vector2D& coordinates) const;
+        void                   configureBarWidth();
+        void                   followBarGeometry();
+        void                   showOnMonitor(PHLMONITOR monitor);
+        void                   moveTarget();
+        void                   requestTargetState(const Desktop::View::SBackendStateRequest& request);
+        void                   forwardButton(const IPointer::SButtonEvent& event, const Vector2D& coordinates);
+        void                   removeOnceBarIsGone();
+
+        PHLWINDOWREF           m_target;
+        PHLWINDOWREF           m_bar;
+        PHLMONITORREF          m_shownOn;
+        CBox                   m_assigned;
+        double                 m_barHeight = 0;
+
+        CHyprSignalListener    m_barGeometry;
+        CHyprSignalListener    m_barCommit;
+        CHyprSignalListener    m_barMove;
+        CHyprSignalListener    m_barState;
+        CHyprSignalListener    m_barUnmap;
+        CHyprSignalListener    m_barDestroy;
+    };
+}

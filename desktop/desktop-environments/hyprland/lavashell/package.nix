@@ -85,6 +85,7 @@ let
     ];
     env = removeAttrs lavashellAssets.environment [ "LAVASHELL_EXAMPLE_NODE_MODULES" ] // {
       LAVASHELL_HYPRLAND_PROTOCOLS = "${hyprland-protocols}";
+      HYPRLAND_FRAME_APP_ID = import ../frame-app-id.nix;
     };
   };
 

@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "TitleBars.hpp"
+
+#include "PluginHandle.hpp"
+#include "WindowAddress.hpp"
+
+#include <hyprland/src/debug/log/Logger.hpp>
+#include <hyprland/src/desktop/state/FocusState.hpp>
+#include <hyprland/src/desktop/state/ViewHitTester.hpp>
+#include <hyprland/src/desktop/state/ViewState.hpp>
+#include <hyprland/src/desktop/state/WindowState.hpp>
+#include <hyprland/src/event/EventBus.hpp>
+#include <hyprland/src/plugins/PluginAPI.hpp>
+#include <hyprland/src/protocols/LayerShell.hpp>
+#include <hyprland/src/state/MonitorState.hpp>
+
+#include <algorithm>
+#include <ranges>
+
+namespace Frame {
+    namespace {
+        PHLWINDOW findOpenWindow(std::uintptr_t address) {
+            const auto& WINDOWS = Desktop::windowState()->windows();
+            const auto  FOUND   = std::ranges::find_if(WINDOWS, [address](const PHLWINDOW& window) { return validMapped(window) && reinterpret_cast<std::uintptr_t>(window.get()) == address; });
+            return FOUND == WINDOWS.end() ? nullptr : *FOUND;
+        }
+
+        bool coveredByLayer(Desktop::CViewHitTester& hitTester, const Vector2D& coordinates) {
+            const auto MONITOR = State::monitorState()->query().vec(coordinates).run();
+            if (!MONITOR)
+                return false;
+
+            return std::ranges::any_of(std::array{ZWLR_LAYER_SHELL_V1_LAYER_TOP, ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY}, [&](auto layer) {
+                Vector2D surfaceCoordinates;
+                PHLLS    found;
+                hitTester.layerSurfaceAt(coordinates, &MONITOR->m_layerSurfaceLayers[layer], &surfaceCoordinates, &found);
+                return found != nullptr;
+            });
+        }
+    }
+
+    CTitleBars::CTitleBars() :
+        m_activation(Event::bus()->m_events.window.active.listen([this](PHLWINDOW active, Desktop::eFocusReason) { reflectActive(active); })) {}
+
+    void CTitleBars::adopt(PHLWINDOW bar) {
+        const auto TITLE   = bar->backend().metadata().title;
+        const auto ADDRESS = parseWindowAddress(TITLE);
+        const auto TARGET  = ADDRESS ? findOpenWindow(*ADDRESS) : nullptr;
+        if (!TARGET) {
+            LOG(Log::WARN, "[hyprland-frame] the title bar {} names no open window", TITLE);
+            return;
+        }
+
+        auto titleBar = makeShared<CTitleBar>(TARGET, bar);
+        std::erase_if(m_adopted, [](const WP<CTitleBar>& adopted) { return adopted.expired(); });
+        m_adopted.emplace_back(titleBar);
+        bar->backend().setActive(Desktop::focusState()->window() == TARGET);
+        HyprlandAPI::addWindowDecoration(g_handle, TARGET, std::move(titleBar));
+    }
+
+    SP<CTitleBar> CTitleBars::barAt(const Vector2D& coordinates) const {
+        auto       hitTester = Desktop::viewState()->hitTest();
+        const auto WINDOW    = hitTester.windowAt(coordinates, Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING);
+        if (!WINDOW || WINDOW->hasPopupAt(coordinates) || coveredByLayer(hitTester, coordinates))
+            return nullptr;
+
+        for (const auto& adopted : m_adopted | std::views::reverse) {
+            if (const auto BAR = adopted.lock(); BAR && BAR->target() == WINDOW && BAR->covers(coordinates))
+                return BAR;
+        }
+        return nullptr;
+    }
+
+    void CTitleBars::reflectActive(PHLWINDOW active) {
+        for (const auto& adopted : m_adopted) {
+            const auto TITLE_BAR = adopted.lock();
+            const auto BAR       = TITLE_BAR ? TITLE_BAR->bar() : nullptr;
+            if (BAR)
+                BAR->backend().setActive(TITLE_BAR->target() == active);
+        }
+    }
+}

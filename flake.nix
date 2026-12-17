@@ -250,6 +250,10 @@
                 craneLib = flakeArgs.crane.mkLib pkgsUnstable;
                 lavashellSource = flakeArgs.lavashell;
               };
+
+          hyprland-frame-plugin =
+            pkgsUnstable.callPackage ./desktop/desktop-environments/hyprland/frame-plugin/package.nix
+              { };
         };
 
       devShells.x86_64-linux.hyprland-lavashell =

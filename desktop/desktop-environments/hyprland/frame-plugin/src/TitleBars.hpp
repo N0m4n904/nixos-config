@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include "TitleBar.hpp"
+
+#include <vector>
+
+namespace Frame {
+    class CTitleBars {
+      public:
+        CTitleBars();
+
+        void          adopt(PHLWINDOW bar);
+        SP<CTitleBar> barAt(const Vector2D& coordinates) const;
+
+      private:
+        void                       reflectActive(PHLWINDOW active);
+
+        std::vector<WP<CTitleBar>> m_adopted;
+        CHyprSignalListener        m_activation;
+    };
+}

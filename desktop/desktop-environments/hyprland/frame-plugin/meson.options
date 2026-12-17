@@ -1,0 +1,2 @@
+# SPDX-License-Identifier: GPL-3.0-only
+option('frame_app_id', type: 'string', value: '', description: 'App id of the title bar windows opened by hyprland-frame')

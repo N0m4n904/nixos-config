@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <string_view>
+
+namespace Frame {
+    inline constexpr std::string_view FRAME_APP_ID = "@FRAME_APP_ID@";
+}
