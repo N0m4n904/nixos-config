@@ -2,14 +2,12 @@ import Quickshell
 import "./components"
 
 ShellRoot {
-    Bar {}
-
     Dock {}
 
     WindowPlacement {}
 
     NotificationOverlay {}
 
-    // Hosts the sliding panels the bar's status buttons open.
+    // Hosts the sliding panels the status buttons of hyprland-shell's bar open.
     PanelContainer {}
 }

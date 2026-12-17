@@ -22,12 +22,21 @@ let
 
   # Mirrors the $mainMod SHIFT+V binding foundrix installs, so the bar's clipboard
   # button and the keybinding open the same picker.
-  clipboardHistoryCommand = lib.concatStringsSep " " [
-    "${cliphist} list |"
-    "wofi --gtk-dark --normal-window -i --dmenu -p 'Search clipboard history…' -M multi-contains -i |"
-    "${cliphist} decode |"
-    wlCopy
-  ];
+  clipboardHistory = pkgs.writeShellScript "clipboard-history" (
+    lib.concatStringsSep " " [
+      "${cliphist} list |"
+      "wofi --gtk-dark --normal-window -i --dmenu -p 'Search clipboard history…' -M multi-contains -i |"
+      "${cliphist} decode |"
+      wlCopy
+    ]
+  );
+
+  # The ultrawide, which carries the bar, the dock and the panels.
+  mainMonitor = "Dell Inc. Dell AW3423DW";
+
+  # hyprland-shell's bar asks quickshell to toggle a panel by writing the panel's
+  # name to this socket in the runtime directory.
+  panelSocketName = "quickshell-panels.sock";
 
   # GNOME also reaches graphical-session.target, so anything hung off it would come
   # up during a GNOME login too - a second polkit agent, a workspace daemon polling a
@@ -94,7 +103,7 @@ in
           vrr = 1;
         }
         {
-          output = "desc:Dell Inc. Dell AW3423DW";
+          output = "desc:${mainMonitor}";
           mode = "3440x1440@175";
           position = "1920x0";
           scale = 1;
@@ -107,8 +116,8 @@ in
         }
       ];
 
-      # The bar reads its workspace state over Hyprland's IPC socket, which changes
-      # identity when the compositor's socket is re-created.
+      # The dock and window placement read their state over Hyprland's IPC socket,
+      # which changes identity when the compositor's socket is re-created.
       hyprWorkspacedOnReconnectRestart = "quickshell-topbar.service";
 
       additionalBinds = [
@@ -146,9 +155,9 @@ in
       # The shell resolves no binaries itself: every action it can trigger arrives as
       # a store path, so a missing tool fails the build instead of a button.
       environment = {
-        # The bar and dock belong on the main screen only, matching Dash to Dock's
-        # multi-monitor being off. Matched on part of the model rather than the
-        # connector, which is not stable across cable moves.
+        # The dock and the panels belong on the main screen only, matching Dash to
+        # Dock's multi-monitor being off. Matched on part of the model rather than
+        # the connector, which is not stable across cable moves.
         QS_BAR_SCREEN = "AW3423DW";
         QS_DOCK_SCREEN = "AW3423DW";
 
@@ -157,7 +166,7 @@ in
 
         QS_LAUNCHER_COMMAND = "wofi --gtk-dark --normal-window -i --show drun -p 'Search applications…' -M multi-contains -i -O alphabetical";
 
-        QS_CLIPBOARD_COMMAND = clipboardHistoryCommand;
+        QS_PANEL_SOCKET_NAME = panelSocketName;
         QS_LOCK_COMMAND = "${loginctl} lock-session";
         QS_LOGOUT_COMMAND = "${uwsm} stop";
         QS_REBOOT_COMMAND = "${systemctl} reboot";
@@ -209,6 +218,8 @@ in
             [
               "topbar"
               "quickshell"
+              "hyprland-shell-bar"
+              "hyprland-shell-menu"
             ]
         );
 
@@ -276,6 +287,24 @@ in
         hyprpolkitagent = boundToSession;
         hypr-workspaced = boundToSession;
         quickshell-topbar = boundToSession;
+
+        hyprland-shell = boundToSession // {
+          Unit = {
+            Description = "Top bar of the Hyprland session";
+            PartOf = [ sessionTarget ];
+            After = [ sessionTarget ];
+          };
+          Service = {
+            ExecStart = lib.getExe' hyprland-lavashell "hyprland-shell";
+            # Quoted, because systemd splits unquoted assignments at spaces.
+            Environment = map (assignment: ''"${assignment}"'') [
+              "HYPRLAND_SHELL_BAR_MONITOR=${mainMonitor}"
+              "HYPRLAND_SHELL_CLIPBOARD_HISTORY=${clipboardHistory}"
+              "HYPRLAND_SHELL_PANEL_SOCKET=%t/${panelSocketName}"
+            ];
+            Restart = "on-failure";
+          };
+        };
 
         hyprland-frame = boundToSession // {
           Unit = {

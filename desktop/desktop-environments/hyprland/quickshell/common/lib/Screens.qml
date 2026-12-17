@@ -4,9 +4,10 @@ import QtQuick
 import Quickshell
 
 Singleton {
-    // Which screen the bar belongs on, injected by the Nix module. Matched against the
-    // connector name or any part of the monitor's model, so it survives the connectors
-    // being renumbered when cables move ports. Empty means every screen.
+    // The screen hyprland-shell draws its bar on, where the panels its buttons open
+    // appear. Injected by the Nix module and matched against the connector name or
+    // any part of the monitor's model, so it survives the connectors being renumbered
+    // when cables move ports. Empty means every screen.
     readonly property string barScreen: Quickshell.env("QS_BAR_SCREEN") ?? ""
 
     readonly property var barScreens: screensMatching(barScreen)

@@ -2,6 +2,8 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
+import qs.common.lib
 
 Singleton {
     id: root
@@ -29,6 +31,33 @@ Singleton {
     readonly property int network: 1
     readonly property int audio: 2
     readonly property int quickSettings: 3
+
+    // The names hyprland-shell writes to the panel socket, one per line.
+    readonly property var namedPanels: ({
+            "bluetooth": bluetooth,
+            "network": network,
+            "audio": audio,
+            "quick-settings": quickSettings
+        })
+
+    SocketServer {
+        active: true
+        path: `${Quickshell.env("XDG_RUNTIME_DIR")}/${Quickshell.env("QS_PANEL_SOCKET_NAME")}`
+        handler: Socket {
+            parser: SplitParser {
+                onRead: name => root.toggleNamed(name)
+            }
+        }
+    }
+
+    function toggleNamed(name) {
+        const index = namedPanels[name];
+        if (index === undefined) {
+            console.warn(`hyprland-shell asked for a panel named ${name}, which does not exist`);
+            return;
+        }
+        toggle(index, Screens.barScreens[0] ?? null);
+    }
 
     function show(index, screen) {
         if (screen) _selectedScreen = screen
