@@ -1,6 +1,7 @@
 {
   applyHomeManagerShared,
   config,
+  currentFlake,
   foundrixModules,
   inputs,
   lib,
@@ -15,6 +16,7 @@ let
   cliphist = lib.getExe pkgs.cliphist;
   wlCopy = lib.getExe' pkgs.wl-clipboard "wl-copy";
   uwsm = lib.getExe pkgs.uwsm;
+  inherit (currentFlake.packages.x86_64-linux) hyprland-frame-plugin hyprland-lavashell;
 
   hyprlandCfg = config.foundrix.components.desktop-environments.hyprland;
   toLua = lib.generators.toLua { };
@@ -207,7 +209,10 @@ in
     wayland.windowManager.hyprland = {
       # Plugins link against Hyprland's internals, so this one comes from the same
       # nixpkgs as the compositor foundrix runs.
-      plugins = [ pkgsUnstable.hyprlandPlugins.hyprbars ];
+      plugins = [
+        pkgsUnstable.hyprlandPlugins.hyprbars
+        hyprland-frame-plugin
+      ];
 
       settings = {
         config = {
@@ -336,6 +341,18 @@ in
         hyprpolkitagent = boundToSession;
         hypr-workspaced = boundToSession;
         quickshell-topbar = boundToSession;
+
+        hyprland-frame = boundToSession // {
+          Unit = {
+            Description = "Title bar windows for Hyprland windows";
+            PartOf = [ sessionTarget ];
+            After = [ sessionTarget ];
+          };
+          Service = {
+            ExecStart = lib.getExe' hyprland-lavashell "hyprland-frame";
+            Restart = "on-failure";
+          };
+        };
       };
     };
   };
