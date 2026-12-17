@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: GPL-3.0-only
+[package]
+name = "hyprland-shell"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+async-channel.workspace = true
+async-executor.workspace = true
+async-io.workspace = true
+env_logger.workspace = true
+futures-lite.workspace = true
+hyprland-glass.workspace = true
+hyprland-shell-data.workspace = true
+jiff.workspace = true
+lavashell.workspace = true
+lavashell-draw-image.workspace = true
+lavashell-lucide.workspace = true
+log.workspace = true
+thiserror.workspace = true
+zbus.workspace = true

@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: GPL-3.0-only
+use hyprland_shell_data::audio::Volume;
+use hyprland_shell_data::battery::Battery;
+use hyprland_shell_data::bluetooth::Bluetooth;
+use hyprland_shell_data::media::{LoopStatus, Playback};
+use lavashell::prelude::Icon;
+use lavashell_lucide as lucide;
+
+const BATTERY_FULL_PERCENT: f64 = 75.0;
+const BATTERY_MEDIUM_PERCENT: f64 = 45.0;
+const BATTERY_LOW_PERCENT: f64 = 10.0;
+const VOLUME_LOUD_PERCENT: f64 = 50.0;
+
+pub fn cpu_temperature() -> &'static Icon {
+    loaded(&lucide::THERMOMETER)
+}
+
+pub fn gpu_temperature() -> &'static Icon {
+    loaded(&lucide::FLAME)
+}
+
+pub fn memory() -> &'static Icon {
+    loaded(&lucide::MEMORY_STICK)
+}
+
+pub fn frequency() -> &'static Icon {
+    loaded(&lucide::GAUGE)
+}
+
+pub fn downstream() -> &'static Icon {
+    loaded(&lucide::ARROW_DOWN)
+}
+
+pub fn upstream() -> &'static Icon {
+    loaded(&lucide::ARROW_UP)
+}
+
+pub fn clipboard() -> &'static Icon {
+    loaded(&lucide::CLIPBOARD)
+}
+
+pub fn more() -> &'static Icon {
+    loaded(&lucide::ELLIPSIS)
+}
+
+pub fn previous() -> &'static Icon {
+    loaded(&lucide::SKIP_BACK)
+}
+
+pub fn next() -> &'static Icon {
+    loaded(&lucide::SKIP_FORWARD)
+}
+
+pub fn submenu() -> &'static Icon {
+    loaded(&lucide::CHEVRON_RIGHT)
+}
+
+pub fn checked() -> &'static Icon {
+    loaded(&lucide::CHECK)
+}
+
+pub fn chosen() -> &'static Icon {
+    loaded(&lucide::DOT)
+}
+
+pub fn playback(playback: Playback) -> &'static Icon {
+    match playback {
+        Playback::Playing => loaded(&lucide::PAUSE),
+        Playback::Paused | Playback::Stopped => loaded(&lucide::PLAY),
+    }
+}
+
+pub fn loop_status(status: LoopStatus) -> &'static Icon {
+    match status {
+        LoopStatus::Track => loaded(&lucide::REPEAT_1),
+        LoopStatus::None | LoopStatus::Playlist => loaded(&lucide::REPEAT),
+    }
+}
+
+pub fn shuffle() -> &'static Icon {
+    loaded(&lucide::SHUFFLE)
+}
+
+pub fn bluetooth(bluetooth: Bluetooth) -> &'static Icon {
+    match bluetooth {
+        Bluetooth::Connected => loaded(&lucide::BLUETOOTH_CONNECTED),
+        Bluetooth::On => loaded(&lucide::BLUETOOTH),
+        Bluetooth::Off | Bluetooth::NoAdapter => loaded(&lucide::BLUETOOTH_OFF),
+    }
+}
+
+pub fn network(connected: bool) -> &'static Icon {
+    if connected {
+        loaded(&lucide::NETWORK)
+    } else {
+        loaded(&lucide::GLOBE_OFF)
+    }
+}
+
+pub fn volume(volume: Option<Volume>) -> &'static Icon {
+    match volume {
+        Some(volume) if volume.muted => loaded(&lucide::VOLUME_X),
+        Some(volume) if volume.percent() >= VOLUME_LOUD_PERCENT => loaded(&lucide::VOLUME_2),
+        Some(volume) if volume.percent() > 0.0 => loaded(&lucide::VOLUME_1),
+        Some(_) | None => loaded(&lucide::VOLUME),
+    }
+}
+
+pub fn battery(battery: Battery) -> &'static Icon {
+    let level = battery.level.value();
+    if battery.state.on_power() {
+        loaded(&lucide::BATTERY_CHARGING)
+    } else if level >= BATTERY_FULL_PERCENT {
+        loaded(&lucide::BATTERY_FULL)
+    } else if level >= BATTERY_MEDIUM_PERCENT {
+        loaded(&lucide::BATTERY_MEDIUM)
+    } else if level >= BATTERY_LOW_PERCENT {
+        loaded(&lucide::BATTERY_LOW)
+    } else {
+        loaded(&lucide::BATTERY_WARNING)
+    }
+}
+
+fn loaded(icon: &'static lucide::EncodedIcon) -> &'static Icon {
+    let Ok(icon) = icon.icon();
+    icon
+}

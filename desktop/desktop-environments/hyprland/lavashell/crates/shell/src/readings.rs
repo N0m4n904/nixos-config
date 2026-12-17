@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: GPL-3.0-only
+use crate::sources::{Reading, ShownMedia, ShownTrayItem};
+use hyprland_shell_data::audio::Volume;
+use hyprland_shell_data::battery::Battery;
+use hyprland_shell_data::bluetooth::Bluetooth;
+use hyprland_shell_data::network::Network;
+use hyprland_shell_data::tray::TrayMenu;
+use hyprland_shell_data::vitals::Vitals;
+use jiff::ZonedDateTime;
+use lavashell::prelude::State;
+
+#[derive(Clone)]
+pub struct Readings {
+    pub vitals: State<Option<Vitals>>,
+    pub now: State<Option<ZonedDateTime>>,
+    pub battery: State<Option<Battery>>,
+    pub network: State<Option<Network>>,
+    pub bluetooth: State<Option<Bluetooth>>,
+    pub media: State<Option<ShownMedia>>,
+    pub volume: State<Option<Volume>>,
+    pub tray: State<Vec<ShownTrayItem>>,
+    pub tray_menu: State<Option<TrayMenu>>,
+}
+
+impl Readings {
+    pub fn new() -> Self {
+        Self {
+            vitals: State::new(None),
+            now: State::new(None),
+            battery: State::new(None),
+            network: State::new(None),
+            bluetooth: State::new(None),
+            media: State::new(None),
+            volume: State::new(None),
+            tray: State::new(Vec::new()),
+            tray_menu: State::new(None),
+        }
+    }
+
+    pub fn take(&self, reading: Reading) {
+        match reading {
+            Reading::Vitals(vitals) => self.vitals.set(Some(vitals)),
+            Reading::Clock(now) => self.now.set(Some(now)),
+            Reading::Battery(battery) => self.battery.set(battery),
+            Reading::Network(network) => self.network.set(network),
+            Reading::Bluetooth(bluetooth) => self.bluetooth.set(bluetooth),
+            Reading::Media(media) => self.media.set(media),
+            Reading::Volume(volume) => self.volume.set(volume),
+            Reading::Tray(items) => self.tray.set(items),
+            Reading::TrayMenu(menu) => self.tray_menu.set(Some(menu)),
+        }
+    }
+}
