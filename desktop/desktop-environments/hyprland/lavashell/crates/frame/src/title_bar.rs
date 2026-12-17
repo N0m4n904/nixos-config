@@ -55,11 +55,9 @@ impl TitleBars {
             return;
         };
         let window = ui.local(&WINDOW);
-        let maximized = window
-            .as_ref()
-            .is_some_and(|window| window.state().maximized);
+        let state = window.as_ref().map(WindowHandle::state).unwrap_or_default();
         let open = is_open(pointer);
-        let top = if maximized {
+        let top = if state.maximized {
             Dp::ZERO
         } else {
             self.window_rounding
@@ -70,14 +68,17 @@ impl TitleBars {
             .fill_max_width()
             .height(if open { BAR_HEIGHT } else { LENS_HEIGHT })
             .transition(Transition::new(glass::opening_motion()))
-            .material(glass::bar(), Corners::new(top, top, Dp::ZERO, Dp::ZERO))
+            .material(
+                glass::bar(state.activation),
+                Corners::new(top, top, Dp::ZERO, Dp::ZERO),
+            )
             .align_items(Align::Center)
             .padding_xy(BUTTON_GAP, Dp::ZERO);
         ui.row(glass, |ui| {
             if open {
-                self.compose_open(ui, address, title, window.as_ref(), maximized);
+                self.compose_open(ui, address, title, window.as_ref(), state);
             } else {
-                compose_grip(ui);
+                compose_grip(ui, state.activation);
             }
         });
     }
@@ -88,47 +89,71 @@ impl TitleBars {
         address: WindowAddress,
         title: String,
         window: Option<&WindowHandle>,
-        maximized: bool,
+        state: WindowState,
     ) {
+        let activation = state.activation;
+        let buttons = self.buttons(address, window, state);
+        let buttons_width = (buttons.iter().map(|_| glass::BUTTON_DIAMETER))
+            .reduce(|width, next| width + BUTTON_GAP + next)
+            .unwrap_or(Dp::ZERO);
+        ui.space(Modifier::new().width(buttons_width));
         ui.space(Modifier::new().weight(1.0));
         let heading = Modifier::new()
             .weight_up_to(2.0)
             .max_lines(1)
             .font_weight(FontWeight::SEMI_BOLD)
-            .color(glass::INK);
+            .color(glass::ink(activation));
         ui.text(title, heading);
-        ui.row(Modifier::new().weight(1.0).gap(BUTTON_GAP), |ui| {
-            ui.space(Modifier::new().weight(1.0));
-            let commands = self.commands.clone();
-            compose_button(
-                ui,
-                self.icons.minimize,
-                "Minimize",
-                glass::button(),
-                move || {
-                    send(&commands, WindowCommand::Minimize(address));
-                },
-            );
-            let (icon, name) = if maximized {
-                (self.icons.restore, "Restore")
-            } else {
-                (self.icons.maximize, "Maximize")
-            };
-            let window = window.cloned();
-            compose_button(ui, icon, name, glass::button(), move || {
-                request_maximized(window.as_ref(), !maximized);
-            });
-            let commands = self.commands.clone();
-            compose_button(
-                ui,
-                self.icons.close,
-                "Close",
-                glass::hovered_close_button(),
-                move || {
-                    send(&commands, WindowCommand::Close(address));
-                },
-            );
+        ui.space(Modifier::new().weight(1.0));
+        ui.row(Modifier::new().gap(BUTTON_GAP), |ui| {
+            for button in buttons {
+                compose_button(ui, button);
+            }
         });
+    }
+
+    fn buttons(
+        &self,
+        address: WindowAddress,
+        window: Option<&WindowHandle>,
+        state: WindowState,
+    ) -> [TitleBarButton; 3] {
+        let WindowState {
+            maximized,
+            activation,
+            ..
+        } = state;
+        let minimize = self.commands.clone();
+        let close = self.commands.clone();
+        let window = window.cloned();
+        let (resize_icon, resize_name) = if maximized {
+            (self.icons.restore, "Restore")
+        } else {
+            (self.icons.maximize, "Maximize")
+        };
+        [
+            TitleBarButton {
+                icon: self.icons.minimize,
+                name: "Minimize",
+                look: ButtonLook::plain(activation),
+                action: Box::new(move || send(&minimize, WindowCommand::Minimize(address))),
+            },
+            TitleBarButton {
+                icon: resize_icon,
+                name: resize_name,
+                look: ButtonLook::plain(activation),
+                action: Box::new(move || request_maximized(window.as_ref(), !maximized)),
+            },
+            TitleBarButton {
+                icon: self.icons.close,
+                name: "Close",
+                look: ButtonLook {
+                    hovered: glass::hovered_close_button(),
+                    ink: glass::ink(activation),
+                },
+                action: Box::new(move || send(&close, WindowCommand::Close(address))),
+            },
+        ]
     }
 }
 
@@ -136,23 +161,48 @@ fn is_open(pointer: &State<InteractionState>) -> bool {
     pointer.with(|interaction| interaction.pointer.is_hovered_within())
 }
 
-fn compose_grip(ui: &mut Ui) {
+fn compose_grip(ui: &mut Ui, activation: WindowActivation) {
     ui.space(Modifier::new().weight(1.0));
     let grip = Modifier::new()
         .size(glass::GRIP_SIZE.width, glass::GRIP_SIZE.height)
-        .material(glass::grip(), Corners::all(glass::GRIP_SIZE.height / 2.0));
+        .material(
+            glass::grip(activation),
+            Corners::all(glass::GRIP_SIZE.height / 2.0),
+        );
     ui.space(grip);
     ui.space(Modifier::new().weight(1.0));
 }
 
-fn compose_button(
-    ui: &mut Ui,
+struct TitleBarButton {
     icon: &'static Icon,
     name: &'static str,
+    look: ButtonLook,
+    action: Box<dyn FnMut()>,
+}
+
+struct ButtonLook {
     hovered: Material,
-    action: impl FnMut() + 'static,
-) {
+    ink: Color,
+}
+
+impl ButtonLook {
+    fn plain(activation: WindowActivation) -> Self {
+        Self {
+            hovered: glass::button(),
+            ink: glass::ink(activation),
+        }
+    }
+}
+
+fn compose_button(ui: &mut Ui, button: TitleBarButton) {
+    let TitleBarButton {
+        icon,
+        name,
+        look,
+        action,
+    } = button;
     let round = Corners::all(glass::BUTTON_DIAMETER / 2.0);
+    let ButtonLook { hovered, ink } = look;
     let looks = StateStyles::new(move |state| {
         let material = if state.pointer.is_hovered() {
             hovered.clone()
@@ -166,7 +216,7 @@ fn compose_button(
         .padding((glass::BUTTON_DIAMETER - glass::BUTTON_ICON_SIZE) / 2.0)
         .state_styles(looks)
         .accessible_name(name)
-        .color(glass::INK);
+        .color(ink);
     let options = IconOptions {
         size: Some(glass::BUTTON_ICON_SIZE),
         ..IconOptions::default()
