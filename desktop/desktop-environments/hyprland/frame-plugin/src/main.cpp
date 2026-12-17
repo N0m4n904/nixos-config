@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "DecorationRequests.hpp"
-#include "FrameAppId.hpp"
 #include "FrameModes.hpp"
 #include "PluginHandle.hpp"
 #include "PointerRouting.hpp"
@@ -36,7 +35,7 @@ namespace {
     UP<SFramePlugin> g_plugin;
 
     void mapWindowUnlessTitleBar(Desktop::View::CWindow* window) {
-        if (window->backend().metadata().appID == Frame::FRAME_APP_ID) {
+        if (Frame::isTitleBar(*window)) {
             g_plugin->titleBars.adopt(window->m_self.lock());
             return;
         }
@@ -133,6 +132,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         throw;
     }
 
+    g_plugin->titleBars.adoptMappedBars();
     return {"hyprland-frame", "Draws the lavashell title bars of hyprland-frame as window decorations", "nixos-config", "0.1"};
 }
 

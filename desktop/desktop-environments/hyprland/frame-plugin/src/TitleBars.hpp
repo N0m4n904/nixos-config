@@ -6,11 +6,14 @@
 #include <vector>
 
 namespace Frame {
+    bool isTitleBar(const Desktop::View::CWindow& window);
+
     class CTitleBars {
       public:
         CTitleBars();
 
         void          adopt(PHLWINDOW bar);
+        void          adoptMappedBars();
         SP<CTitleBar> barAt(const Vector2D& coordinates) const;
         bool          holdPointerFocus() const;
 

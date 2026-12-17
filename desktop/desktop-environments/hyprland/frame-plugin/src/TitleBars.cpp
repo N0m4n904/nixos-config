@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "TitleBars.hpp"
 
+#include "FrameAppId.hpp"
 #include "PluginHandle.hpp"
 #include "WindowAddress.hpp"
 
@@ -39,6 +40,10 @@ namespace Frame {
         }
     }
 
+    bool isTitleBar(const Desktop::View::CWindow& window) {
+        return window.backend().metadata().appID == FRAME_APP_ID;
+    }
+
     CTitleBars::CTitleBars() :
         m_activation(Event::bus()->m_events.window.active.listen([this](PHLWINDOW active, Desktop::eFocusReason) { reflectActive(active); })),
         m_fullscreen(Event::bus()->m_events.window.fullscreen.listen([this](PHLWINDOW window) { reflectMaximized(window); })) {}
@@ -58,6 +63,12 @@ namespace Frame {
         bar->backend().setActive(Desktop::focusState()->window() == TARGET);
         titleBar->reflectTargetMaximized();
         HyprlandAPI::addWindowDecoration(g_handle, TARGET, std::move(titleBar));
+    }
+
+    void CTitleBars::adoptMappedBars() {
+        const auto MAPPED_BAR = [](const PHLWINDOW& window) { return isTitleBar(*window) && window->backend().isMapped(); };
+        for (const auto& bar : Desktop::windowState()->windows() | std::views::filter(MAPPED_BAR))
+            adopt(bar);
     }
 
     SP<CTitleBar> CTitleBars::barAt(const Vector2D& coordinates) const {
