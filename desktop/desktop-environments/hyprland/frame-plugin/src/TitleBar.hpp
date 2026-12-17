@@ -27,6 +27,7 @@ namespace Frame {
         PHLWINDOW                  target() const;
         PHLWINDOW                  bar() const;
         bool                       covers(const Vector2D& coordinates);
+        bool                       holdsPointerFocus() const;
         void                       pointAt(const Vector2D& coordinates);
         void                       reflectTargetMaximized();
         void                       renderOnMonitor(Render::CRenderContext& ctx, float alpha);

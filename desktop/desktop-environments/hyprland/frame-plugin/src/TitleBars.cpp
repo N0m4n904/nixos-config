@@ -73,6 +73,13 @@ namespace Frame {
         return nullptr;
     }
 
+    bool CTitleBars::holdPointerFocus() const {
+        return std::ranges::any_of(m_adopted, [](const WP<CTitleBar>& adopted) {
+            const auto BAR = adopted.lock();
+            return BAR && BAR->holdsPointerFocus();
+        });
+    }
+
     void CTitleBars::reflectActive(PHLWINDOW active) {
         for (const auto& adopted : m_adopted) {
             const auto TITLE_BAR = adopted.lock();

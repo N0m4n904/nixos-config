@@ -12,6 +12,7 @@ namespace Frame {
 
         void          adopt(PHLWINDOW bar);
         SP<CTitleBar> barAt(const Vector2D& coordinates) const;
+        bool          holdPointerFocus() const;
 
       private:
         void                       reflectActive(PHLWINDOW active);

@@ -113,6 +113,11 @@ namespace Frame {
         return SURFACE && globalBox().containsPoint(coordinates) && SURFACE->m_current.input.containsPoint(surfaceLocal(coordinates));
     }
 
+    bool CTitleBar::holdsPointerFocus() const {
+        const auto SURFACE = barSurface();
+        return SURFACE && g_pSeatManager->m_state.pointerFocus.lock() == SURFACE;
+    }
+
     void CTitleBar::pointAt(const Vector2D& coordinates) {
         const auto SURFACE = barSurface();
         if (!SURFACE)

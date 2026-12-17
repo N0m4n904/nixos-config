@@ -12,20 +12,42 @@ namespace Frame {
         m_motion(Event::bus()->m_events.input.mouse.move.listen([this](Vector2D coordinates, Event::SCallbackInfo& info) { routeMotion(coordinates, info); })),
         m_button(Event::bus()->m_events.input.mouse.button.listen([this](IPointer::SButtonEvent event, Event::SCallbackInfo&) { trackButton(event); })) {}
 
+    void CPointerRouting::moveUnified(MouseMoveUnified original, CInputManager* input, uint32_t time, bool refocus, bool mouse, std::optional<Vector2D> overridePos,
+                                      bool pointerOnly) {
+        if (g_layoutManager->dragController()->target() || m_reportingLeave) {
+            original(input, time, refocus, mouse, overridePos, pointerOnly);
+            return;
+        }
+
+        const auto COORDINATES = overridePos.value_or(input->getMouseCoordsInternal()).floor();
+        const auto BAR         = barTakingMotionAt(COORDINATES);
+        if (pointerOnly && BAR) {
+            BAR->pointAt(COORDINATES);
+            return;
+        }
+
+        // Hyprland drops a move onto the pixel it reported last, and moves over a bar are never reported, so leaving a bar onto the pixel before it reports nothing.
+        if (!pointerOnly && !BAR && m_titleBars.holdPointerFocus()) {
+            m_reportingLeave = true;
+            input->simulateMouseMovement();
+            m_reportingLeave = false;
+        }
+
+        original(input, time, refocus, mouse, overridePos, pointerOnly);
+    }
+
     void CPointerRouting::routeMotion(const Vector2D& coordinates, Event::SCallbackInfo& info) {
         if (g_layoutManager->dragController()->target()) {
             m_pressedBar.reset();
             return;
         }
 
-        auto bar = m_pressedBar.lock();
-        if (!bar)
-            bar = m_titleBars.barAt(coordinates);
-        if (!bar)
+        const auto BAR = barTakingMotionAt(coordinates);
+        if (!BAR)
             return;
 
         info.cancelled = true;
-        bar->pointAt(coordinates);
+        BAR->pointAt(coordinates);
     }
 
     void CPointerRouting::trackButton(const IPointer::SButtonEvent& event) {
@@ -33,5 +55,11 @@ namespace Frame {
             m_pressedBar = m_titleBars.barAt(g_pInputManager->getMouseCoordsInternal());
         else
             m_pressedBar.reset();
+    }
+
+    SP<CTitleBar> CPointerRouting::barTakingMotionAt(const Vector2D& coordinates) const {
+        if (const auto PRESSED = m_pressedBar.lock())
+            return PRESSED;
+        return m_titleBars.barAt(coordinates);
     }
 }
