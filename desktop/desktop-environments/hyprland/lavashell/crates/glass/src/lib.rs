@@ -27,6 +27,18 @@ const BUTTON_RIM: Shadow = constant!(Shadow::new(
     RIM_OFFSET
 ))
 .inset(true);
+const CARD_RIM: Shadow = constant!(Shadow::new(
+    Color::WHITE.with_alpha(0.35),
+    Dp::ZERO,
+    RIM_OFFSET
+))
+.inset(true);
+const LIT_RIM: Shadow = constant!(Shadow::new(
+    Color::WHITE.with_alpha(0.8),
+    Dp::ZERO,
+    RIM_OFFSET
+))
+.inset(true);
 const BACKDROP: Backdrop = Backdrop {
     blur: constant!(NonNegativeDp::try_new(Dp::new(20.0))),
     glass: None,
@@ -130,6 +142,33 @@ pub fn hovered_close_button(diameter: Dp) -> Material {
             Dp::new(14.0),
             Point::new(Dp::ZERO, Dp::ZERO),
         )))
+}
+
+#[must_use]
+pub fn card(height: Dp) -> Material {
+    Material::new(Color::WHITE.with_alpha(0.04))
+        .shading(vertical_shading(
+            height,
+            &[
+                ColorStop::new(0.0, Color::WHITE.with_alpha(0.14)),
+                ColorStop::new(1.0, Color::WHITE.with_alpha(0.04)),
+            ],
+        ))
+        .border(Stroke::solid(Color::WHITE.with_alpha(0.08), HAIRLINE))
+        .shadow(CARD_RIM)
+}
+
+#[must_use]
+pub fn lit(height: Dp) -> Material {
+    Material::new(Color::rgb(0xc2_d5_e3))
+        .shading(vertical_shading(
+            height,
+            &[
+                ColorStop::new(0.0, Color::rgb(0xd9_e8_f3)),
+                ColorStop::new(1.0, Color::rgb(0xa9_c4_d8)),
+            ],
+        ))
+        .shadow(LIT_RIM)
 }
 
 fn vertical_shading(height: Dp, stops: &[ColorStop]) -> Gradient {

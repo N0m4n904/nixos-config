@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
+#[cfg(test)]
+mod tests;
+
+use num_traits::ToPrimitive;
 use std::time::Duration;
 
 const MILLIDEGREES_PER_DEGREE: f64 = 1000.0;
@@ -37,6 +41,24 @@ impl Fraction {
         u32::try_from(parts)
             .ok()
             .map(|parts_per_million| Self { parts_per_million })
+    }
+
+    #[must_use]
+    pub fn from_unit(unit: f64) -> Option<Self> {
+        if !(0.0..=1.0).contains(&unit) {
+            return None;
+        }
+        let parts = (unit * f64::from(PARTS_PER_MILLION)).round().to_u32()?;
+        Some(Self {
+            parts_per_million: parts,
+        })
+    }
+
+    #[must_use]
+    pub fn part_of(self, whole: u32) -> Option<u32> {
+        let part =
+            u64::from(whole) * u64::from(self.parts_per_million) / u64::from(PARTS_PER_MILLION);
+        u32::try_from(part).ok()
     }
 
     #[must_use]

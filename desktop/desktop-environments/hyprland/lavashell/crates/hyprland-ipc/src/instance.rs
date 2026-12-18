@@ -100,6 +100,10 @@ impl Instance {
         self.dispatch(&format!("hl.dsp.exec_cmd({})", lua_string::quoted(command)))
     }
 
+    pub fn exit(&self) -> Result<(), RequestError> {
+        self.dispatch("hl.dsp.exit()")
+    }
+
     fn integer_option(&self, option: IntegerOption) -> Result<i64, RequestError> {
         option.value_from_json(&self.request(&format!("j/getoption {}", option.name()))?)
     }

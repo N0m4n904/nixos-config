@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::arrangement::RunningMark;
-use super::watch::ShownTile;
+use super::shown::ShownTile;
 use crate::actions::Actions;
 use crate::bar::button;
 use hyprland_glass::tint;

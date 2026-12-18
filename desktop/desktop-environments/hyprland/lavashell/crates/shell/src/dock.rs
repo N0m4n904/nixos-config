@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 mod arrangement;
+pub mod shown;
 mod tile;
-pub mod watch;
 
 use crate::actions::Actions;
 use crate::bar::{BAR_MARGIN, button};
@@ -11,7 +11,7 @@ use crate::window_commands::WindowCommand;
 use button::{BarButton, ButtonSize};
 use hyprland_glass::{self as glass, tint};
 use lavashell::prelude::*;
-use watch::ShownDock;
+use shown::ShownDock;
 
 const NAMESPACE: &str = "hyprland-shell-dock";
 const PADDING: Dp = Dp::new(6.0);

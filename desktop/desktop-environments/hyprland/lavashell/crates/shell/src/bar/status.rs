@@ -18,15 +18,19 @@ pub fn compose(ui: &mut Ui, readings: &Readings, actions: &Actions) {
             .filter(|b| *b != Bluetooth::NoAdapter)
         {
             let tint = match bluetooth {
-                Bluetooth::Connected => tint::ACCENT,
+                Bluetooth::Connected { .. } => tint::ACCENT,
                 Bluetooth::On => tint::TEXT,
                 Bluetooth::Off | Bluetooth::NoAdapter => tint::FAINT,
             };
-            let opener = status(icons::bluetooth(bluetooth), "Bluetooth", tint);
+            let opener = status(icons::bluetooth(&bluetooth), "Bluetooth", tint);
             compose_opener(ui, opener, Modifier::new(), actions, Panel::Bluetooth);
         }
 
-        let connected = readings.network.get() == Some(Network::Connected);
+        let connected = readings.network.with(|network| {
+            network
+                .as_ref()
+                .is_some_and(|network: &Network| network.connected)
+        });
         let tint = if connected { tint::TEXT } else { tint::FAINT };
         let opener = status(icons::network(connected), "Network", tint);
         compose_opener(ui, opener, Modifier::new(), actions, Panel::Network);

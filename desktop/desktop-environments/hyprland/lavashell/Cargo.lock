@@ -968,6 +968,7 @@ dependencies = [
  "jiff",
  "libpulse-binding",
  "log",
+ "num-traits",
  "procfs",
  "serde",
  "thiserror 2.0.21",

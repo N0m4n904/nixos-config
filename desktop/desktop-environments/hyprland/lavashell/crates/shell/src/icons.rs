@@ -85,9 +85,9 @@ pub fn shuffle() -> &'static Icon {
     loaded(&lucide::SHUFFLE)
 }
 
-pub fn bluetooth(bluetooth: Bluetooth) -> &'static Icon {
+pub fn bluetooth(bluetooth: &Bluetooth) -> &'static Icon {
     match bluetooth {
-        Bluetooth::Connected => loaded(&lucide::BLUETOOTH_CONNECTED),
+        Bluetooth::Connected { .. } => loaded(&lucide::BLUETOOTH_CONNECTED),
         Bluetooth::On => loaded(&lucide::BLUETOOTH),
         Bluetooth::Off | Bluetooth::NoAdapter => loaded(&lucide::BLUETOOTH_OFF),
     }
@@ -101,10 +101,38 @@ pub fn network(connected: bool) -> &'static Icon {
     }
 }
 
+pub fn wifi(enabled: bool) -> &'static Icon {
+    if enabled {
+        loaded(&lucide::WIFI)
+    } else {
+        loaded(&lucide::WIFI_OFF)
+    }
+}
+
+pub fn ethernet() -> &'static Icon {
+    loaded(&lucide::ETHERNET_PORT)
+}
+
+pub fn log_out() -> &'static Icon {
+    loaded(&lucide::LOG_OUT)
+}
+
+pub fn reboot() -> &'static Icon {
+    loaded(&lucide::ROTATE_CW)
+}
+
+pub fn power_off() -> &'static Icon {
+    loaded(&lucide::POWER)
+}
+
+pub fn loud_volume() -> &'static Icon {
+    loaded(&lucide::VOLUME_2)
+}
+
 pub fn volume(volume: Option<Volume>) -> &'static Icon {
     match volume {
         Some(volume) if volume.muted => loaded(&lucide::VOLUME_X),
-        Some(volume) if volume.percent() >= VOLUME_LOUD_PERCENT => loaded(&lucide::VOLUME_2),
+        Some(volume) if volume.percent() >= VOLUME_LOUD_PERCENT => loud_volume(),
         Some(volume) if volume.percent() > 0.0 => loaded(&lucide::VOLUME_1),
         Some(_) | None => loaded(&lucide::VOLUME),
     }

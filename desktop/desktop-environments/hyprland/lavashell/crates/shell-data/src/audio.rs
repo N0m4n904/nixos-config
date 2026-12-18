@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
+use crate::quantity::Fraction;
 use libpulse_binding::callbacks::ListResult;
 use libpulse_binding::context::subscribe::InterestMaskSet;
 use libpulse_binding::context::{Context, FlagSet, State};
 use libpulse_binding::error::PAErr;
 use libpulse_binding::mainloop::threaded::Mainloop;
-use libpulse_binding::volume::Volume as PulseVolume;
+use libpulse_binding::volume::{ChannelVolumes, Volume as PulseVolume};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::mpsc::Receiver;
@@ -30,6 +31,13 @@ impl Volume {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AudioCommand {
     ToggleMute,
+    SetVolume(Fraction),
+}
+
+#[derive(Clone, Copy)]
+struct DefaultOutput {
+    muted: bool,
+    volumes: ChannelVolumes,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -52,9 +60,9 @@ pub fn follow(
     let context = Rc::new(RefCell::new(
         Context::new(&mainloop, CLIENT_NAME).ok_or(AudioError::CreateContext)?,
     ));
-    let muted = Rc::new(Cell::new(None));
+    let output = Rc::new(Cell::new(None));
     let report = Rc::new(report);
-    watch_default_output(&context, &muted, &report);
+    watch_default_output(&context, &output, &report);
     context
         .borrow_mut()
         .connect(None, FlagSet::NOFAIL, None)
@@ -62,17 +70,8 @@ pub fn follow(
     mainloop.start().map_err(AudioError::StartMainloop)?;
     for command in commands {
         mainloop.lock();
-        match command {
-            AudioCommand::ToggleMute => {
-                if let Some(muted) = muted.get() {
-                    let toggle = context.borrow().introspect().set_sink_mute_by_name(
-                        DEFAULT_OUTPUT,
-                        !muted,
-                        None,
-                    );
-                    drop(toggle);
-                }
-            }
+        if let Some(output) = output.get() {
+            obey(&context.borrow(), output, command);
         }
         mainloop.unlock();
     }
@@ -80,14 +79,37 @@ pub fn follow(
     Ok(())
 }
 
+fn obey(context: &Context, output: DefaultOutput, command: AudioCommand) {
+    let mut introspector = context.introspect();
+    match command {
+        AudioCommand::ToggleMute => {
+            let toggle = introspector.set_sink_mute_by_name(DEFAULT_OUTPUT, !output.muted, None);
+            drop(toggle);
+        }
+        AudioCommand::SetVolume(share) => {
+            let Some(level) = share.part_of(PulseVolume::NORMAL.0) else {
+                log::warn!("the volume {share:?} has no PulseAudio level");
+                return;
+            };
+            let mut volumes = output.volumes;
+            let Some(scaled) = volumes.scale(PulseVolume(level)) else {
+                log::warn!("the volume of the default output cannot be scaled to {share:?}");
+                return;
+            };
+            let change = introspector.set_sink_volume_by_name(DEFAULT_OUTPUT, scaled, None);
+            drop(change);
+        }
+    }
+}
+
 fn watch_default_output(
     context: &Rc<RefCell<Context>>,
-    muted: &Rc<Cell<Option<bool>>>,
+    output: &Rc<Cell<Option<DefaultOutput>>>,
     report: &Rc<impl Fn(Option<Volume>) + 'static>,
 ) {
     let read = {
-        let (context, muted, report) = (Rc::clone(context), Rc::clone(muted), Rc::clone(report));
-        move || read_default_output(&context, &muted, &report)
+        let (context, output, report) = (Rc::clone(context), Rc::clone(output), Rc::clone(report));
+        move || read_default_output(&context, &output, &report)
     };
     let read = Rc::new(read);
     let on_event = Rc::clone(&read);
@@ -124,25 +146,28 @@ fn watch_default_output(
 
 fn read_default_output(
     context: &Rc<RefCell<Context>>,
-    muted: &Rc<Cell<Option<bool>>>,
+    output: &Rc<Cell<Option<DefaultOutput>>>,
     report: &Rc<impl Fn(Option<Volume>) + 'static>,
 ) {
     let Ok(context) = context.try_borrow() else {
         return;
     };
-    let (muted, report) = (Rc::clone(muted), Rc::clone(report));
+    let (output, report) = (Rc::clone(output), Rc::clone(report));
     let query = context
         .introspect()
         .get_sink_info_by_name(DEFAULT_OUTPUT, move |result| match result {
             ListResult::Item(sink) => {
-                muted.set(Some(sink.mute));
+                output.set(Some(DefaultOutput {
+                    muted: sink.mute,
+                    volumes: sink.volume,
+                }));
                 report(Some(Volume {
                     level: sink.volume.avg().0,
                     muted: sink.mute,
                 }));
             }
             ListResult::Error => {
-                muted.set(None);
+                output.set(None);
                 report(None);
             }
             ListResult::End => {}

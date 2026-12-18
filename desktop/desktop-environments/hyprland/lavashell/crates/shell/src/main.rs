@@ -5,6 +5,7 @@ mod bar;
 mod clipboard_history;
 mod dock;
 mod format;
+mod hyprland_watch;
 mod icons;
 mod panels;
 mod readings;
@@ -15,15 +16,15 @@ mod tray_menu;
 mod window_commands;
 
 use actions::{Actions, Senders};
-use dock::watch::{DockSources, HyprlandLost};
+use dock::shown::DockSources;
 use hyprland_ipc::{Instance, InstanceError, RequestError};
 use hyprland_shell_data::apps::{self, AppCatalog, DesktopId};
+use hyprland_watch::{FocusMoved, HyprlandLost, WatchReports};
 use lavashell::errors::message_chain;
 use lavashell::prelude::*;
-use panels::PanelSocket;
+use panels::{OpenPanels, PanelRouter, PanelSocket};
 use readings::Readings;
 use settings::{MonitorDescription, Settings, SettingsError};
-use sources::BusCommands;
 use std::convert::Infallible;
 use std::io;
 use std::process::ExitCode;
@@ -62,14 +63,12 @@ fn run_shell() -> Result<(), ShellError> {
         let readings = Readings::new();
         let taken = readings.clone();
         let reported = app.on_message(move |reading| taken.take(reading));
-        let (media, media_commands) = async_channel::unbounded();
-        let (tray, tray_commands) = async_channel::unbounded();
+        let open_panels = OpenPanels::new();
+        let closing = open_panels.clone();
+        let focus_moved = app.on_message(move |FocusMoved| closing.close_all());
+        let (bus, bus_commands) = sources::bus_channels();
         let (audio, audio_commands) = mpsc::channel();
         let (clipboard_requests, opening) = mpsc::sync_channel(0);
-        let bus_commands = BusCommands {
-            media: media_commands,
-            tray: tray_commands,
-        };
         let (on_bus, on_audio, on_hyprland) = (reported.clone(), reported.clone(), reported);
         let stopped = &stopped;
         spawn(scope, "shell-sources", move || {
@@ -89,8 +88,12 @@ fn run_shell() -> Result<(), ShellError> {
             minimized: &minimized_workspace,
             monitor: &bar_monitor,
         };
-        spawn(scope, "dock-watch", move || {
-            dock::watch::follow(&dock_sources, events, &on_hyprland);
+        spawn(scope, "hyprland-watch", move || {
+            let reports = WatchReports {
+                readings: &on_hyprland,
+                focus_moved: &focus_moved,
+            };
+            hyprland_watch::follow(&dock_sources, events, &reports);
         })?;
         let (windows, window_requests) = mpsc::sync_channel(0);
         let window_commands = WindowCommands {
@@ -102,15 +105,22 @@ fn run_shell() -> Result<(), ShellError> {
             window_commands.carry_out_requested(window_requests);
         })?;
         let actions = Actions::new(Senders {
-            media,
-            tray,
+            bus,
             audio,
             clipboard_history: clipboard_requests,
-            panels: PanelSocket::new(panel_socket),
+            panels: PanelRouter {
+                open: open_panels.clone(),
+                socket: PanelSocket::new(panel_socket),
+            },
             windows,
         });
         let lost = readings.hyprland_lost.clone();
-        add_layers(&mut app, bar_monitor.clone(), readings, actions)?;
+        let shown = ShownLayers {
+            readings,
+            actions,
+            open_panels,
+        };
+        add_layers(&mut app, bar_monitor.clone(), shown)?;
         let watched = lost.clone();
         let run = lavashell::run(app.exit_when(move || watched.peek_with(Option::is_some)));
         drop(stop);
@@ -121,17 +131,28 @@ fn run_shell() -> Result<(), ShellError> {
     lost.map_or(Ok(()), |lost| Err(ShellError::HyprlandLost(lost)))
 }
 
+struct ShownLayers {
+    readings: Readings,
+    actions: Actions,
+    open_panels: OpenPanels,
+}
+
 fn add_layers(
     app: &mut App,
     monitor: MonitorDescription,
-    readings: Readings,
-    actions: Actions,
+    shown: ShownLayers,
 ) -> Result<(), lavashell::SetupError> {
+    let ShownLayers {
+        readings,
+        actions,
+        open_panels,
+    } = shown;
     app.layers_per_output(move |output| {
         if !monitor.shows(&output) {
             return Vec::new();
         }
         let mut layers = bar::layers(&readings, &actions, output);
+        layers.push(panels::layer(&readings, &actions, &open_panels));
         layers.push(dock::layer(&readings, &actions));
         layers
     })

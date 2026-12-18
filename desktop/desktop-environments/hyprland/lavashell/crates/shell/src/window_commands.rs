@@ -11,6 +11,7 @@ pub enum WindowCommand {
     Focus(WindowAddress),
     BringBack(WindowAddress),
     OpenLauncher,
+    LogOut,
 }
 
 pub struct CommandLines {
@@ -61,6 +62,7 @@ impl WindowCommands<'_> {
                 instance.focus_window(*window)?;
             }
             WindowCommand::OpenLauncher => instance.run_command(&self.command_lines.launcher)?,
+            WindowCommand::LogOut => instance.exit()?,
         }
         Ok(())
     }

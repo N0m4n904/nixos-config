@@ -35,6 +35,7 @@ zbus = { version = "=5.19.0", default-features = false, features = ["async-io"] 
 procfs = { version = "=0.18.0", default-features = false }
 jiff = "=1.1.1"
 libpulse-binding = "=2.30.1"
+num-traits = "=0.2.19"
 freedesktop-icons = "=0.4.0"
 freedesktop-desktop-entry = { version = "=0.8.4", default-features = false }
 resvg = { version = "=0.49.0", default-features = false }

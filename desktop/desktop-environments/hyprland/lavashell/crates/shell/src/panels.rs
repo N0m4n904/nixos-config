@@ -1,9 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use std::io::{self, Write};
-use std::os::unix::net::UnixStream;
-use std::path::PathBuf;
+mod host;
+mod quick_settings;
+mod socket;
+#[cfg(test)]
+mod tests;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub use host::layer;
+pub use socket::PanelSocket;
+
+use lavashell::prelude::State;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Panel {
     Bluetooth,
     Network,
@@ -11,35 +18,52 @@ pub enum Panel {
     QuickSettings,
 }
 
-pub struct PanelSocket {
-    path: PathBuf,
-}
+#[derive(Clone)]
+pub struct OpenPanels(State<Vec<Panel>>);
 
-impl PanelSocket {
-    pub const fn new(path: PathBuf) -> Self {
-        Self { path }
+impl OpenPanels {
+    pub fn new() -> Self {
+        Self(State::new(Vec::new()))
     }
 
+    pub fn close_all(&self) {
+        self.0.set(Vec::new());
+    }
+
+    fn toggle(&self, panel: Panel) {
+        self.0.update(|open| {
+            if open.contains(&panel) {
+                open.retain(|shown| *shown != panel);
+            } else {
+                open.push(panel);
+            }
+        });
+    }
+
+    fn is_open(&self, panel: Panel) -> bool {
+        self.0.with(|open| open.contains(&panel))
+    }
+
+    fn any_open(&self) -> bool {
+        self.0.with(|open| !open.is_empty())
+    }
+
+    fn peek_any_open(&self) -> bool {
+        self.0.peek_with(|open| !open.is_empty())
+    }
+}
+
+pub struct PanelRouter {
+    pub open: OpenPanels,
+    pub socket: PanelSocket,
+}
+
+impl PanelRouter {
     pub fn toggle(&self, panel: Panel) {
-        if let Err(failure) = self.send(panel) {
-            log::warn!(
-                "the {panel:?} panel cannot be toggled through {}: {failure}",
-                self.path.display()
-            );
+        if host::hosts(panel) {
+            self.open.toggle(panel);
+        } else {
+            self.socket.toggle(panel);
         }
-    }
-
-    fn send(&self, panel: Panel) -> io::Result<()> {
-        let mut socket = UnixStream::connect(&self.path)?;
-        writeln!(socket, "{}", spelling(panel))
-    }
-}
-
-fn spelling(panel: Panel) -> &'static str {
-    match panel {
-        Panel::Bluetooth => "bluetooth",
-        Panel::Network => "network",
-        Panel::Audio => "audio",
-        Panel::QuickSettings => "quick-settings",
     }
 }

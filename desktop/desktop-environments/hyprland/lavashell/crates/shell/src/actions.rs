@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::clipboard_history::{self, OpenRequest};
-use crate::panels::{Panel, PanelSocket};
+use crate::panels::{Panel, PanelRouter};
 use crate::window_commands::WindowCommand;
 use async_channel::Sender;
 use hyprland_shell_data::audio::AudioCommand;
+use hyprland_shell_data::bluetooth::BluetoothCommand;
 use hyprland_shell_data::media::MediaCommand;
+use hyprland_shell_data::network::NetworkCommand;
+use hyprland_shell_data::power::PowerCommand;
 use hyprland_shell_data::tray::TrayCommand;
 use std::fmt::Debug;
 use std::rc::Rc;
@@ -14,12 +17,19 @@ use std::sync::mpsc::{self, SyncSender};
 pub struct Actions(Rc<Senders>);
 
 pub struct Senders {
-    pub media: Sender<MediaCommand>,
-    pub tray: Sender<TrayCommand>,
+    pub bus: BusSenders,
     pub audio: mpsc::Sender<AudioCommand>,
     pub clipboard_history: SyncSender<OpenRequest>,
-    pub panels: PanelSocket,
+    pub panels: PanelRouter,
     pub windows: SyncSender<WindowCommand>,
+}
+
+pub struct BusSenders {
+    pub media: Sender<MediaCommand>,
+    pub tray: Sender<TrayCommand>,
+    pub network: Sender<NetworkCommand>,
+    pub bluetooth: Sender<BluetoothCommand>,
+    pub power: Sender<PowerCommand>,
 }
 
 impl Actions {
@@ -28,12 +38,24 @@ impl Actions {
     }
 
     pub fn media(&self, command: MediaCommand) {
-        report_refusal(self.0.media.try_send(command), command);
+        report_refusal(self.0.bus.media.try_send(command), command);
     }
 
     pub fn tray(&self, command: TrayCommand) {
         let described = format!("{command:?}");
-        report_refusal(self.0.tray.try_send(command), described);
+        report_refusal(self.0.bus.tray.try_send(command), described);
+    }
+
+    pub fn network(&self, command: NetworkCommand) {
+        report_refusal(self.0.bus.network.try_send(command), command);
+    }
+
+    pub fn bluetooth(&self, command: BluetoothCommand) {
+        report_refusal(self.0.bus.bluetooth.try_send(command), command);
+    }
+
+    pub fn power(&self, command: PowerCommand) {
+        report_refusal(self.0.bus.power.try_send(command), command);
     }
 
     pub fn audio(&self, command: AudioCommand) {

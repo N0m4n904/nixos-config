@@ -9,3 +9,4 @@ pub const ACCENT: Color = Color::rgb(0x5e_b6_f7);
 pub const BLUE: Color = Color::rgb(0x34_98_db);
 pub const AMBER: Color = Color::rgb(0xff_c1_07);
 pub const RED: Color = Color::rgb(0xf4_43_36);
+pub const ON_LIT: Color = Color::rgb(0x1a_3a_4a);

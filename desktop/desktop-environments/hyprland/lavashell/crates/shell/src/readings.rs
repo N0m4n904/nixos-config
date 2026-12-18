@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use crate::dock::watch::{HyprlandLost, ShownDock};
+use crate::dock::shown::ShownDock;
+use crate::hyprland_watch::HyprlandLost;
 use crate::sources::{Reading, ShownMedia, ShownTrayItem};
 use hyprland_shell_data::audio::Volume;
 use hyprland_shell_data::battery::Battery;
