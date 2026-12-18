@@ -23,16 +23,28 @@ const PADDING: Dp = Dp::new(8.0);
 const GAP: Dp = Dp::new(4.0);
 const SECTION_GAP: Dp = Dp::new(8.0);
 
-pub fn layers(readings: &Readings, actions: &Actions, output: State<MonitorInfo>) -> Vec<Layer> {
+pub fn layers(
+    readings: &Readings,
+    actions: &Actions,
+    output: State<MonitorInfo>,
+    panel_grab: &FocusGrab,
+) -> Vec<Layer> {
     let placement = MenuPlacement::new(output);
     vec![
-        bar_layer(readings, actions, &placement),
+        bar_layer(readings, actions, &placement, panel_grab),
         tray_menu::layer(readings, actions, &placement),
     ]
 }
 
-fn bar_layer(readings: &Readings, actions: &Actions, placement: &MenuPlacement) -> Layer {
-    let surface = LayerSurface::new(NAMESPACE).background_blur(BackgroundBlur::Backdrops);
+fn bar_layer(
+    readings: &Readings,
+    actions: &Actions,
+    placement: &MenuPlacement,
+    panel_grab: &FocusGrab,
+) -> Layer {
+    let surface = LayerSurface::new(NAMESPACE)
+        .background_blur(BackgroundBlur::Backdrops)
+        .admitted_to_focus_grab(panel_grab.clone());
     let (readings, actions, placement) = (readings.clone(), actions.clone(), placement.clone());
     Layer::new(surface, move |ui| {
         compose(ui, &readings, &actions, &placement);

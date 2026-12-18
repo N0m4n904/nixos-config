@@ -6,7 +6,7 @@ mod socket;
 #[cfg(test)]
 mod tests;
 
-pub use host::layer;
+pub use host::{focus_grab, layer};
 pub use socket::PanelSocket;
 
 use lavashell::prelude::State;

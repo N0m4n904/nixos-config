@@ -151,8 +151,9 @@ fn add_layers(
         if !monitor.shows(&output) {
             return Vec::new();
         }
-        let mut layers = bar::layers(&readings, &actions, output);
-        layers.push(panels::layer(&readings, &actions, &open_panels));
+        let panel_grab = panels::focus_grab(&open_panels);
+        let mut layers = bar::layers(&readings, &actions, output, &panel_grab);
+        layers.push(panels::layer(&readings, &actions, &open_panels, panel_grab));
         layers.push(dock::layer(&readings, &actions));
         layers
     })

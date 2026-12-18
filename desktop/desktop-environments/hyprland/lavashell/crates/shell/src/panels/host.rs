@@ -34,9 +34,13 @@ pub(super) fn hosts(panel: Panel) -> bool {
     (STACKED_LEFT_TO_RIGHT.iter()).any(|hosted| hosted.panel == panel)
 }
 
-pub fn layer(readings: &Readings, actions: &Actions, open: &OpenPanels) -> Layer {
-    let (shown, grabbed, cleared) = (open.clone(), open.clone(), open.clone());
-    let grab = FocusGrab::new(move || grabbed.peek_any_open(), move || cleared.close_all());
+pub fn focus_grab(open: &OpenPanels) -> FocusGrab {
+    let (grabbed, cleared) = (open.clone(), open.clone());
+    FocusGrab::new(move || grabbed.peek_any_open(), move || cleared.close_all())
+}
+
+pub fn layer(readings: &Readings, actions: &Actions, open: &OpenPanels, grab: FocusGrab) -> Layer {
+    let shown = open.clone();
     let surface = LayerSurface::new(NAMESPACE)
         .layout_state(State::new(below_the_bar()))
         .background_blur(BackgroundBlur::Backdrops)

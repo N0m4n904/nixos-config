@@ -66,7 +66,7 @@
     # reviewed at that revision on 2026-12-17: every commit is by one author, with
     # no third-party contributors.
     lavashell = {
-      url = "github:N0m4n904/lavashell/248d1bee33b6def0457d913645b19ee6ecf27f7f";
+      url = "github:N0m4n904/lavashell/60d824fd4eaacbd878c093a8ebe573abbddff5c6";
       flake = false;
     };
     # Checked on 2026-12-17: v0.24.0 is the newest release, with no known
