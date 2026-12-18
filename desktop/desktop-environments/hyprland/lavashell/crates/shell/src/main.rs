@@ -74,8 +74,8 @@ fn run_shell() -> Result<(), ShellError> {
         spawn(scope, "shell-sources", move || {
             sources::follow_all(&on_bus, bus_commands, stopped);
         })?;
-        spawn(scope, "shell-volume", move || {
-            sources::follow_volume(&on_audio, &audio_commands);
+        spawn(scope, "shell-audio", move || {
+            sources::follow_audio(&on_audio, &audio_commands);
         })?;
         let picker = &clipboard_history;
         spawn(scope, "clipboard-history", move || {

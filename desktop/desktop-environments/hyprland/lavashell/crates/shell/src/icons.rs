@@ -125,6 +125,34 @@ pub fn power_off() -> &'static Icon {
     loaded(&lucide::POWER)
 }
 
+pub fn audio_output(default: bool) -> &'static Icon {
+    if default {
+        loaded(&lucide::SPEAKER)
+    } else {
+        loaded(&lucide::HEADPHONES)
+    }
+}
+
+pub fn expander(expanded: bool) -> &'static Icon {
+    if expanded {
+        loaded(&lucide::CHEVRON_UP)
+    } else {
+        loaded(&lucide::CHEVRON_DOWN)
+    }
+}
+
+pub fn send_back() -> &'static Icon {
+    loaded(&lucide::X)
+}
+
+pub fn app_audio(muted: bool) -> &'static Icon {
+    if muted {
+        loaded(&lucide::VOLUME_X)
+    } else {
+        loud_volume()
+    }
+}
+
 pub fn loud_volume() -> &'static Icon {
     loaded(&lucide::VOLUME_2)
 }

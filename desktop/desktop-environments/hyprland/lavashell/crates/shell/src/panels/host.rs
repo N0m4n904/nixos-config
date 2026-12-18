@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use super::{OpenPanels, Panel, quick_settings};
+use super::{OpenPanels, Panel, audio, quick_settings};
 use crate::actions::Actions;
 use crate::readings::Readings;
 use hyprland_glass as glass;
@@ -19,10 +19,16 @@ struct HostedPanel {
     content: PanelContent,
 }
 
-const STACKED_LEFT_TO_RIGHT: [HostedPanel; 1] = [HostedPanel {
-    panel: Panel::QuickSettings,
-    content: quick_settings::compose,
-}];
+const STACKED_LEFT_TO_RIGHT: [HostedPanel; 2] = [
+    HostedPanel {
+        panel: Panel::Audio,
+        content: audio::compose,
+    },
+    HostedPanel {
+        panel: Panel::QuickSettings,
+        content: quick_settings::compose,
+    },
+];
 
 pub(super) fn hosts(panel: Panel) -> bool {
     (STACKED_LEFT_TO_RIGHT.iter()).any(|hosted| hosted.panel == panel)

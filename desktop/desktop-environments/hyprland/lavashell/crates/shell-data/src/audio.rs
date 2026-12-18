@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
+mod outputs;
+
+pub use outputs::{App, AppId, Output, OutputId};
+
 use crate::quantity::Fraction;
 use libpulse_binding::callbacks::ListResult;
 use libpulse_binding::context::subscribe::InterestMaskSet;
@@ -32,6 +36,13 @@ impl Volume {
 pub enum AudioCommand {
     ToggleMute,
     SetVolume(Fraction),
+    MoveApp { app: AppId, output: OutputId },
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum AudioReading {
+    Volume(Option<Volume>),
+    Outputs(Option<Vec<Output>>),
 }
 
 #[derive(Clone, Copy)]
@@ -54,7 +65,7 @@ pub enum AudioError {
 
 pub fn follow(
     commands: &Receiver<AudioCommand>,
-    report: impl Fn(Option<Volume>) + 'static,
+    report: impl Fn(AudioReading) + 'static,
 ) -> Result<(), AudioError> {
     let mut mainloop = Mainloop::new().ok_or(AudioError::CreateMainloop)?;
     let context = Rc::new(RefCell::new(
@@ -62,7 +73,7 @@ pub fn follow(
     ));
     let output = Rc::new(Cell::new(None));
     let report = Rc::new(report);
-    watch_default_output(&context, &output, &report);
+    watch(&context, &output, &report);
     context
         .borrow_mut()
         .connect(None, FlagSet::NOFAIL, None)
@@ -70,23 +81,28 @@ pub fn follow(
     mainloop.start().map_err(AudioError::StartMainloop)?;
     for command in commands {
         mainloop.lock();
-        if let Some(output) = output.get() {
-            obey(&context.borrow(), output, command);
-        }
+        obey(&context.borrow(), output.get(), command);
         mainloop.unlock();
     }
     mainloop.stop();
     Ok(())
 }
 
-fn obey(context: &Context, output: DefaultOutput, command: AudioCommand) {
+fn obey(context: &Context, output: Option<DefaultOutput>, command: AudioCommand) {
     let mut introspector = context.introspect();
-    match command {
-        AudioCommand::ToggleMute => {
+    match (command, output) {
+        (AudioCommand::MoveApp { app, output }, _) => {
+            let move_app = introspector.move_sink_input_by_index(app.0, output.0, None);
+            drop(move_app);
+        }
+        (AudioCommand::ToggleMute | AudioCommand::SetVolume(_), None) => {
+            log::warn!("{command:?} has no default output to act on");
+        }
+        (AudioCommand::ToggleMute, Some(output)) => {
             let toggle = introspector.set_sink_mute_by_name(DEFAULT_OUTPUT, !output.muted, None);
             drop(toggle);
         }
-        AudioCommand::SetVolume(share) => {
+        (AudioCommand::SetVolume(share), Some(output)) => {
             let Some(level) = share.part_of(PulseVolume::NORMAL.0) else {
                 log::warn!("the volume {share:?} has no PulseAudio level");
                 return;
@@ -102,14 +118,23 @@ fn obey(context: &Context, output: DefaultOutput, command: AudioCommand) {
     }
 }
 
-fn watch_default_output(
+fn watch(
     context: &Rc<RefCell<Context>>,
     output: &Rc<Cell<Option<DefaultOutput>>>,
-    report: &Rc<impl Fn(Option<Volume>) + 'static>,
+    report: &Rc<impl Fn(AudioReading) + 'static>,
 ) {
+    let report_outputs = {
+        let report = Rc::clone(report);
+        Rc::new(move |outputs| report(AudioReading::Outputs(outputs)))
+    };
     let read = {
         let (context, output, report) = (Rc::clone(context), Rc::clone(output), Rc::clone(report));
-        move || read_default_output(&context, &output, &report)
+        move || {
+            read_default_output(&context, &output, &report);
+            if let Ok(context) = context.try_borrow() {
+                outputs::read(&context, &report_outputs);
+            }
+        }
     };
     let read = Rc::new(read);
     let on_event = Rc::clone(&read);
@@ -126,15 +151,18 @@ fn watch_default_output(
             };
             match context.get_state() {
                 State::Ready => {
-                    let subscription =
-                        context.subscribe(InterestMaskSet::SINK | InterestMaskSet::SERVER, |_| {});
+                    let interest = InterestMaskSet::SINK
+                        | InterestMaskSet::SINK_INPUT
+                        | InterestMaskSet::SERVER;
+                    let subscription = context.subscribe(interest, |_| {});
                     drop(subscription);
                     drop(context);
                     read();
                 }
                 State::Failed | State::Terminated => {
                     log::warn!("the connection to PipeWire's PulseAudio server ended");
-                    lost(None);
+                    lost(AudioReading::Volume(None));
+                    lost(AudioReading::Outputs(None));
                 }
                 State::Unconnected
                 | State::Connecting
@@ -147,7 +175,7 @@ fn watch_default_output(
 fn read_default_output(
     context: &Rc<RefCell<Context>>,
     output: &Rc<Cell<Option<DefaultOutput>>>,
-    report: &Rc<impl Fn(Option<Volume>) + 'static>,
+    report: &Rc<impl Fn(AudioReading) + 'static>,
 ) {
     let Ok(context) = context.try_borrow() else {
         return;
@@ -161,14 +189,14 @@ fn read_default_output(
                     muted: sink.mute,
                     volumes: sink.volume,
                 }));
-                report(Some(Volume {
+                report(AudioReading::Volume(Some(Volume {
                     level: sink.volume.avg().0,
                     muted: sink.mute,
-                }));
+                })));
             }
             ListResult::Error => {
                 output.set(None);
-                report(None);
+                report(AudioReading::Volume(None));
             }
             ListResult::End => {}
         });

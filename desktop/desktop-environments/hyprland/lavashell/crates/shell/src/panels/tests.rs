@@ -20,9 +20,10 @@ fn closing_all_panels_leaves_none_open() {
 }
 
 #[test]
-fn only_quick_settings_is_drawn_by_the_shell_itself() {
+fn quick_settings_and_audio_are_drawn_by_the_shell_itself() {
     assert!(host::hosts(Panel::QuickSettings));
-    for panel in [Panel::Bluetooth, Panel::Network, Panel::Audio] {
+    assert!(host::hosts(Panel::Audio));
+    for panel in [Panel::Bluetooth, Panel::Network] {
         assert!(!host::hosts(panel), "{panel:?} still opens in quickshell");
     }
 }

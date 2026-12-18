@@ -6,7 +6,7 @@ use crate::dock::shown::ShownDock;
 use crate::hyprland_watch::HyprlandLost;
 use async_channel::Receiver;
 use async_executor::{LocalExecutor, Task};
-use hyprland_shell_data::audio::{self, AudioCommand, Volume};
+use hyprland_shell_data::audio::{self, AudioCommand, AudioReading, Output, Volume};
 use hyprland_shell_data::battery::{self, Battery};
 use hyprland_shell_data::bluetooth::{self, Bluetooth, BluetoothCommand};
 use hyprland_shell_data::clock;
@@ -30,6 +30,7 @@ pub enum Reading {
     Bluetooth(Option<Bluetooth>),
     Media(Option<ShownMedia>),
     Volume(Option<Volume>),
+    AudioOutputs(Option<Vec<Output>>),
     Tray(Vec<ShownTrayItem>),
     TrayMenu(TrayMenu),
     Dock(ShownDock),
@@ -122,11 +123,17 @@ pub fn follow_all(
     drop(tasks);
 }
 
-pub fn follow_volume(readings: &MessageSender<Reading>, commands: &mpsc::Receiver<AudioCommand>) {
+pub fn follow_audio(readings: &MessageSender<Reading>, commands: &mpsc::Receiver<AudioCommand>) {
     let readings = readings.clone();
-    let report = move |volume| send(&readings, Reading::Volume(volume));
+    let report = move |reading| {
+        let reading = match reading {
+            AudioReading::Volume(volume) => Reading::Volume(volume),
+            AudioReading::Outputs(outputs) => Reading::AudioOutputs(outputs),
+        };
+        send(&readings, reading);
+    };
     if let Err(failure) = audio::follow(commands, report) {
-        log::warn!("the volume cannot be shown: {}", message_chain(failure));
+        log::warn!("audio cannot be shown: {}", message_chain(failure));
     }
 }
 

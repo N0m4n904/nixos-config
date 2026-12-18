@@ -2,7 +2,7 @@
 use crate::dock::shown::ShownDock;
 use crate::hyprland_watch::HyprlandLost;
 use crate::sources::{Reading, ShownMedia, ShownTrayItem};
-use hyprland_shell_data::audio::Volume;
+use hyprland_shell_data::audio::{Output, Volume};
 use hyprland_shell_data::battery::Battery;
 use hyprland_shell_data::bluetooth::Bluetooth;
 use hyprland_shell_data::network::Network;
@@ -20,6 +20,7 @@ pub struct Readings {
     pub bluetooth: State<Option<Bluetooth>>,
     pub media: State<Option<ShownMedia>>,
     pub volume: State<Option<Volume>>,
+    pub audio_outputs: State<Option<Vec<Output>>>,
     pub tray: State<Vec<ShownTrayItem>>,
     pub tray_menu: State<Option<TrayMenu>>,
     pub dock: State<Option<ShownDock>>,
@@ -36,6 +37,7 @@ impl Readings {
             bluetooth: State::new(None),
             media: State::new(None),
             volume: State::new(None),
+            audio_outputs: State::new(None),
             tray: State::new(Vec::new()),
             tray_menu: State::new(None),
             dock: State::new(None),
@@ -52,6 +54,7 @@ impl Readings {
             Reading::Bluetooth(bluetooth) => self.bluetooth.set(bluetooth),
             Reading::Media(media) => self.media.set(media),
             Reading::Volume(volume) => self.volume.set(volume),
+            Reading::AudioOutputs(outputs) => self.audio_outputs.set(outputs),
             Reading::Tray(items) => self.tray.set(items),
             Reading::TrayMenu(menu) => self.tray_menu.set(Some(menu)),
             Reading::Dock(dock) => self.dock.set(Some(dock)),
