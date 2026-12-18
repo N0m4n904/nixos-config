@@ -193,6 +193,10 @@ in
           # greeter left on it stays frozen on screen for the whole session. The lag
           # turned out not to need this.
           cursor.no_hardware_cursors = false;
+
+          # The title bar lens already shows which window is active, so foundrix's
+          # gradient border would only repeat it around every window.
+          general.border_size = lib.mkForce 0;
         };
 
         # Restated for two reasons. xray off, because with it on the blur samples only
@@ -223,8 +227,8 @@ in
         # which is right for a tiling layout but means the maximize button a GTK app
         # draws in its own header does nothing, and double-clicking a header to
         # maximise does nothing either. The first three are foundrix's; the
-        # Picture-in-Picture and wofi ones also take away the frame and border, since
-        # each is just content: a video, a list to pick from.
+        # Picture-in-Picture and wofi ones also take away the frame, since each is
+        # just content: a video, a list to pick from.
         #
         # "frame:mode" is the key hyprland-frame-plugin registers. Without it a window
         # gets the frame its app asked for: the lens for a server-side decoration,
@@ -238,7 +242,6 @@ in
               360
             ];
             "frame:mode" = "none";
-            border_size = 0;
           }
           {
             match.xwayland = true;
@@ -248,7 +251,6 @@ in
             match.class = "^(wofi)$";
             stay_focused = true;
             "frame:mode" = "none";
-            border_size = 0;
           }
 
           # Zen draws its tabs where a title bar would be, so the lens keeps only its
