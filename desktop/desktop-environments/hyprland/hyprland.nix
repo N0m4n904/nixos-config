@@ -268,6 +268,15 @@ in
       };
     };
 
+    # xdg-desktop-portal stops at the first directory holding a matching file and
+    # reads ~/.config before /etc, so the portals.conf GNOME puts there shadows the
+    # system-wide hyprland-portals.conf. It prefers GNOME's backend, which under
+    # Hyprland serves settings only, so file choosers and print dialogs never open.
+    xdg.portal.config.hyprland.default = [
+      "hyprland"
+      "gtk"
+    ];
+
     systemd.user = {
       targets.hyprland-session.Unit = {
         Description = "Hyprland session";
