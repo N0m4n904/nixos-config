@@ -16,12 +16,12 @@ license = "GPL-3.0-only"
 publish = false
 
 [workspace.dependencies]
-lavashell = { git = "https://github.com/N0m4n904/lavashell", rev = "60d824fd4eaacbd878c093a8ebe573abbddff5c6" }
+lavashell = { git = "https://github.com/N0m4n904/lavashell", rev = "c9c86e15456b238a1f283a32d195971c56d43ea8" }
 thiserror = "=2.0.21"
 hyprland-glass = { path = "crates/glass" }
 hyprland-ipc = { path = "crates/hyprland-ipc" }
-lavashell-draw-image = { git = "https://github.com/N0m4n904/lavashell", rev = "60d824fd4eaacbd878c093a8ebe573abbddff5c6" }
-lavashell-lucide = { git = "https://github.com/N0m4n904/lavashell", rev = "60d824fd4eaacbd878c093a8ebe573abbddff5c6" }
+lavashell-draw-image = { git = "https://github.com/N0m4n904/lavashell", rev = "c9c86e15456b238a1f283a32d195971c56d43ea8" }
+lavashell-lucide = { git = "https://github.com/N0m4n904/lavashell", rev = "c9c86e15456b238a1f283a32d195971c56d43ea8" }
 log = "=0.4.34"
 env_logger = { version = "=0.11.11", default-features = false }
 serde = { version = "=1.0.229", features = ["derive"] }
