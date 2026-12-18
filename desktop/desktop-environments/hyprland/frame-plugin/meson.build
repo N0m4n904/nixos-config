@@ -42,6 +42,7 @@ shared_module(
   'src/TitleBar.cpp',
   'src/TitleBarPassElement.cpp',
   'src/TitleBars.cpp',
+  'src/TopBarZone.cpp',
   frame_app_id_header,
   frame_geometry_header,
   link_with: [window_address, frame_mode],

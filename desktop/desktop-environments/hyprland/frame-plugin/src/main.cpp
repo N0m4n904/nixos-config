@@ -4,8 +4,10 @@
 #include "PluginHandle.hpp"
 #include "PointerRouting.hpp"
 #include "TitleBars.hpp"
+#include "TopBarZone.hpp"
 
 #include <hyprland/src/desktop/view/window/Window.hpp>
+#include <hyprland/src/layout/target/WindowTarget.hpp>
 #include <hyprland/src/managers/input/InputManager.hpp>
 #include <hyprland/src/plugins/HookSystem.hpp>
 #include <hyprland/src/plugins/PluginAPI.hpp>
@@ -30,6 +32,7 @@ namespace {
         CFunctionHook*              mouseMoveHook         = nullptr;
         CFunctionHook*              xdgDecorationGoneHook = nullptr;
         CFunctionHook*              kdeDecorationGoneHook = nullptr;
+        CFunctionHook*              placeWindowHook       = nullptr;
     };
 
     UP<SFramePlugin> g_plugin;
@@ -81,6 +84,11 @@ namespace {
         reinterpret_cast<DestroyResource>(g_plugin->kdeDecorationGoneHook->m_original)(protocol, decoration);
     }
 
+    void placeWindowBelowTopBar(Layout::CWindowTarget* target, const Layout::STargetBox& box, uint8_t flags) {
+        using PlaceWindow = void (*)(Layout::CWindowTarget*, const Layout::STargetBox&, uint8_t);
+        reinterpret_cast<PlaceWindow>(g_plugin->placeWindowHook->m_original)(target, Frame::placedBelowTopBar(*target, box), flags);
+    }
+
     CFunctionHook* hookMember(std::string_view member, void* replacement) {
         const auto NAME = std::string{member.substr(member.rfind("::") + 2)};
         for (const auto& match : HyprlandAPI::findFunctionsByName(Frame::g_handle, NAME)) {
@@ -126,6 +134,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         hookMember("CServerDecorationKDE::kdeDefaultModeCSD", reinterpret_cast<void*>(&answerKdeCreated));
         hookMember("CServerDecorationKDE::kdeModeOnRequestCSD", reinterpret_cast<void*>(&answerKdeRequest));
         g_plugin->kdeDecorationGoneHook = hookMember("CServerDecorationKDEProtocol::destroyResource", reinterpret_cast<void*>(&forgetKdeDecoration));
+        g_plugin->placeWindowHook       = hookMember("Layout::CWindowTarget::setPositionGlobal", reinterpret_cast<void*>(&placeWindowBelowTopBar));
     } catch (...) {
         removeHooks();
         g_plugin.reset();

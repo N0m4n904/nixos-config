@@ -3,6 +3,7 @@
 
 #include "FrameAppId.hpp"
 #include "PluginHandle.hpp"
+#include "TopBarZone.hpp"
 #include "WindowAddress.hpp"
 
 #include <hyprland/src/debug/log/Logger.hpp>
@@ -63,6 +64,7 @@ namespace Frame {
         bar->backend().setActive(Desktop::focusState()->window() == TARGET);
         titleBar->reflectTargetMaximized();
         HyprlandAPI::addWindowDecoration(g_handle, TARGET, std::move(titleBar));
+        placeBelowTopBar(TARGET);
     }
 
     void CTitleBars::adoptMappedBars() {
