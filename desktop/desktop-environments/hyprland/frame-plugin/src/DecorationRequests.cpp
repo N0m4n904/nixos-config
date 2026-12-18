@@ -32,7 +32,7 @@ namespace Frame {
             }
         }
 
-        SP<CWLSurfaceResource> surfaceOf(CXDGDecoration* decoration) {
+        SP<CWLSurfaceResource> surfaceOfLiveToplevel(CXDGDecoration* decoration) {
             const auto TOPLEVEL = CXDGToplevelResource::fromResource(decoration->toplevelResource());
             const auto XDG      = TOPLEVEL ? TOPLEVEL->m_owner.lock() : nullptr;
             return XDG ? XDG->m_surface.lock() : nullptr;
@@ -62,7 +62,23 @@ namespace Frame {
     }
 
     void CDecorationRequests::forgetXdg(CXDGDecoration* decoration) {
-        record(surfaceOf(decoration), std::nullopt);
+        const auto KNOWN = std::ranges::find(m_xdgSurfaces, decoration, &XdgSurface::first);
+        if (KNOWN == m_xdgSurfaces.end())
+            return;
+
+        const auto SURFACE = KNOWN->second.lock();
+        m_xdgSurfaces.erase(KNOWN);
+        record(SURFACE, std::nullopt);
+    }
+
+    SP<CWLSurfaceResource> CDecorationRequests::surfaceOf(CXDGDecoration* decoration) {
+        const auto KNOWN = std::ranges::find(m_xdgSurfaces, decoration, &XdgSurface::first);
+        if (KNOWN != m_xdgSurfaces.end())
+            return KNOWN->second.lock();
+
+        const auto SURFACE = surfaceOfLiveToplevel(decoration);
+        m_xdgSurfaces.emplace_back(decoration, SURFACE);
+        return SURFACE;
     }
 
     uint32_t CDecorationRequests::answerKdeCreated(CServerDecorationKDE* decoration) {

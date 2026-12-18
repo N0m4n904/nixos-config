@@ -34,8 +34,14 @@ namespace Frame {
         CSignalT<SP<CWLSurfaceResource>>  m_changed;
 
       private:
+        using XdgSurface = std::pair<CXDGDecoration*, WP<CWLSurfaceResource>>;
+
+        SP<CWLSurfaceResource>                                             surfaceOf(CXDGDecoration* decoration);
         void                                                               record(const SP<CWLSurfaceResource>& surface, std::optional<eDecorationRequest> request);
 
         std::vector<std::pair<WP<CWLSurfaceResource>, eDecorationRequest>> m_requests;
+        // The toplevel resource of an XDG decoration can be gone before the decoration when a
+        // client disconnects, so its surface is looked up while the toplevel still lives.
+        std::vector<XdgSurface>                                            m_xdgSurfaces;
     };
 }
