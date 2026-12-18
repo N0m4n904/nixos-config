@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #![forbid(unsafe_code)]
+pub mod apps;
 pub mod audio;
 pub mod battery;
 pub mod bluetooth;
 mod bus;
 pub mod clock;
+mod icon_theme;
 pub mod media;
 pub mod network;
 pub mod quantity;

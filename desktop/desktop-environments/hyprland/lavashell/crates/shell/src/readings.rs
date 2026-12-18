@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+use crate::dock::watch::{HyprlandLost, ShownDock};
 use crate::sources::{Reading, ShownMedia, ShownTrayItem};
 use hyprland_shell_data::audio::Volume;
 use hyprland_shell_data::battery::Battery;
@@ -20,6 +21,8 @@ pub struct Readings {
     pub volume: State<Option<Volume>>,
     pub tray: State<Vec<ShownTrayItem>>,
     pub tray_menu: State<Option<TrayMenu>>,
+    pub dock: State<Option<ShownDock>>,
+    pub hyprland_lost: State<Option<HyprlandLost>>,
 }
 
 impl Readings {
@@ -34,6 +37,8 @@ impl Readings {
             volume: State::new(None),
             tray: State::new(Vec::new()),
             tray_menu: State::new(None),
+            dock: State::new(None),
+            hyprland_lost: State::new(None),
         }
     }
 
@@ -48,6 +53,8 @@ impl Readings {
             Reading::Volume(volume) => self.volume.set(volume),
             Reading::Tray(items) => self.tray.set(items),
             Reading::TrayMenu(menu) => self.tray_menu.set(Some(menu)),
+            Reading::Dock(dock) => self.dock.set(Some(dock)),
+            Reading::HyprlandLost(lost) => self.hyprland_lost.set(Some(lost)),
         }
     }
 }

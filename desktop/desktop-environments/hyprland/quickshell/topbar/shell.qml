@@ -2,8 +2,6 @@ import Quickshell
 import "./components"
 
 ShellRoot {
-    Dock {}
-
     WindowPlacement {}
 
     NotificationOverlay {}

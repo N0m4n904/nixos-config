@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-mod pictures;
+pub mod pictures;
 
+use crate::dock::watch::{HyprlandLost, ShownDock};
 use async_channel::Receiver;
 use async_executor::{LocalExecutor, Task};
 use hyprland_shell_data::audio::{self, AudioCommand, Volume};
@@ -28,6 +29,8 @@ pub enum Reading {
     Volume(Option<Volume>),
     Tray(Vec<ShownTrayItem>),
     TrayMenu(TrayMenu),
+    Dock(ShownDock),
+    HyprlandLost(HyprlandLost),
 }
 
 #[derive(Clone)]

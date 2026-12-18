@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: GPL-3.0-only
+use super::*;
+use freedesktop_desktop_entry::DecodeError;
+
+#[derive(Debug, thiserror::Error)]
+enum AppTestFailure {
+    #[error(transparent)]
+    Entry(#[from] DecodeError),
+    #[error(transparent)]
+    Id(#[from] DesktopIdRefusal),
+}
+
+fn entry(path: &str, keys: &str) -> Result<DesktopEntry, DecodeError> {
+    let file = format!("[Desktop Entry]\nType=Application\n{keys}\n");
+    DesktopEntry::from_str(path, &file, None::<&[&str]>)
+}
+
+fn catalog() -> Result<AppCatalog, DecodeError> {
+    Ok(AppCatalog::from_entries(vec![
+        entry(
+            "/home/noah/.local/share/applications/spotify.desktop",
+            "Name=Spotify (patched)\nIcon=spotify-client\nStartupWMClass=spotify",
+        )?,
+        entry(
+            "/run/current-system/sw/share/applications/spotify.desktop",
+            "Name=Spotify\nIcon=spotify-client\nStartupWMClass=spotify",
+        )?,
+        entry(
+            "/run/current-system/sw/share/applications/zen-beta.desktop",
+            "Name=Zen Browser (Beta)\nIcon=zen-browser",
+        )?,
+        entry(
+            "/run/current-system/sw/share/applications/org.gnome.Terminal.desktop",
+            "Name=Terminal\nIcon=/run/current-system/sw/share/icons/terminal.svg",
+        )?,
+        entry(
+            "/run/current-system/sw/share/applications/nameless.desktop",
+            "Icon=nameless",
+        )?,
+    ]))
+}
+
+#[test]
+fn a_pinned_id_names_the_entry_first_in_the_data_directory_order() -> Result<(), AppTestFailure> {
+    let spotify = DesktopId::from_file_name("spotify.desktop")?;
+    assert_eq!(
+        catalog()?.app(&spotify),
+        Some(App {
+            id: spotify,
+            name: "Spotify (patched)".to_owned(),
+            icon: Some(AppIcon::new("spotify-client")),
+        })
+    );
+    Ok(())
+}
+
+#[test]
+fn a_window_class_finds_its_app_by_startup_class_then_by_id() -> Result<(), AppTestFailure> {
+    let catalog = catalog()?;
+    let found: Vec<Option<String>> = ["spotify", "zen-beta", "org.gnome.Terminal", "foot"]
+        .iter()
+        .map(|class| catalog.app_of_window(class).map(|app| app.id.file_name()))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            Some("spotify.desktop".to_owned()),
+            Some("zen-beta.desktop".to_owned()),
+            Some("org.gnome.Terminal.desktop".to_owned()),
+            None,
+        ]
+    );
+    Ok(())
+}
+
+#[test]
+fn an_entry_without_a_name_is_no_app() -> Result<(), AppTestFailure> {
+    let nameless = DesktopId::from_file_name("nameless.desktop")?;
+    assert_eq!(catalog()?.app(&nameless), None);
+    Ok(())
+}
+
+#[test]
+fn a_favourite_must_be_a_desktop_file_name() {
+    assert!(matches!(
+        DesktopId::from_file_name("spotify"),
+        Err(DesktopIdRefusal::NoExtension(_))
+    ));
+}
+
+#[test]
+fn a_desktop_id_with_characters_a_shell_would_read_is_refused() {
+    assert!(matches!(
+        DesktopId::from_file_name("spotify;reboot.desktop"),
+        Err(DesktopIdRefusal::Character { character: ';', .. })
+    ));
+}
+
+#[test]
+fn an_absolute_icon_names_its_file_by_kind() {
+    assert_eq!(
+        IconFile::of("/run/current-system/sw/share/icons/terminal.svg".into()),
+        Some(IconFile::Svg(
+            "/run/current-system/sw/share/icons/terminal.svg".into()
+        ))
+    );
+    assert_eq!(IconFile::of("/usr/share/pixmaps/old.xpm".into()), None);
+}

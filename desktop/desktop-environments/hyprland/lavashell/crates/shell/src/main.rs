@@ -3,6 +3,7 @@
 mod actions;
 mod bar;
 mod clipboard_history;
+mod dock;
 mod format;
 mod icons;
 mod panels;
@@ -11,19 +12,24 @@ mod settings;
 mod sources;
 mod tints;
 mod tray_menu;
+mod window_commands;
 
 use actions::{Actions, Senders};
+use dock::watch::{DockSources, HyprlandLost};
+use hyprland_ipc::{Instance, InstanceError, RequestError};
+use hyprland_shell_data::apps::{self, AppCatalog, DesktopId};
 use lavashell::errors::message_chain;
 use lavashell::prelude::*;
 use panels::PanelSocket;
 use readings::Readings;
-use settings::{Settings, SettingsError};
+use settings::{MonitorDescription, Settings, SettingsError};
 use sources::BusCommands;
 use std::convert::Infallible;
 use std::io;
 use std::process::ExitCode;
 use std::sync::mpsc;
 use std::thread::{self, Scope};
+use window_commands::WindowCommands;
 
 fn main() -> ExitCode {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).init();
@@ -41,9 +47,17 @@ fn run_shell() -> Result<(), ShellError> {
         bar_monitor,
         clipboard_history,
         panel_socket,
+        dock_apps,
+        command_lines,
+        minimized_workspace,
     } = Settings::from_environment()?;
+    let instance = Instance::from_environment()?;
+    let catalog = AppCatalog::read_installed();
+    let pinned = pinned_apps(&catalog, &dock_apps);
+    let events = instance.events()?;
+    let events_stopper = events.stopper()?;
     let (stop, stopped) = async_channel::bounded::<Infallible>(1);
-    thread::scope(|scope| {
+    let lost = thread::scope(|scope| -> Result<_, ShellError> {
         let mut app = App::new();
         let readings = Readings::new();
         let taken = readings.clone();
@@ -56,7 +70,7 @@ fn run_shell() -> Result<(), ShellError> {
             media: media_commands,
             tray: tray_commands,
         };
-        let (on_bus, on_audio) = (reported.clone(), reported);
+        let (on_bus, on_audio, on_hyprland) = (reported.clone(), reported.clone(), reported);
         let stopped = &stopped;
         spawn(scope, "shell-sources", move || {
             sources::follow_all(&on_bus, bus_commands, stopped);
@@ -68,18 +82,71 @@ fn run_shell() -> Result<(), ShellError> {
         spawn(scope, "clipboard-history", move || {
             clipboard_history::open_on_request(picker, &opening);
         })?;
+        let dock_sources = DockSources {
+            instance: &instance,
+            catalog: &catalog,
+            pinned: &pinned,
+            minimized: &minimized_workspace,
+            monitor: &bar_monitor,
+        };
+        spawn(scope, "dock-watch", move || {
+            dock::watch::follow(&dock_sources, events, &on_hyprland);
+        })?;
+        let (windows, window_requests) = mpsc::sync_channel(0);
+        let window_commands = WindowCommands {
+            instance: &instance,
+            monitor: &bar_monitor,
+            command_lines: &command_lines,
+        };
+        spawn(scope, "window-commands", move || {
+            window_commands.carry_out_requested(window_requests);
+        })?;
         let actions = Actions::new(Senders {
             media,
             tray,
             audio,
             clipboard_history: clipboard_requests,
             panels: PanelSocket::new(panel_socket),
+            windows,
         });
-        bar::add(&mut app, bar_monitor, readings, actions)?;
-        let run = lavashell::run(app);
+        let lost = readings.hyprland_lost.clone();
+        add_layers(&mut app, bar_monitor.clone(), readings, actions)?;
+        let watched = lost.clone();
+        let run = lavashell::run(app.exit_when(move || watched.peek_with(Option::is_some)));
         drop(stop);
-        Ok(run?)
+        events_stopper.stop()?;
+        run?;
+        Ok(lost.update(Option::take))
+    })?;
+    lost.map_or(Ok(()), |lost| Err(ShellError::HyprlandLost(lost)))
+}
+
+fn add_layers(
+    app: &mut App,
+    monitor: MonitorDescription,
+    readings: Readings,
+    actions: Actions,
+) -> Result<(), lavashell::SetupError> {
+    app.layers_per_output(move |output| {
+        if !monitor.shows(&output) {
+            return Vec::new();
+        }
+        let mut layers = bar::layers(&readings, &actions, output);
+        layers.push(dock::layer(&readings, &actions));
+        layers
     })
+}
+
+fn pinned_apps(catalog: &AppCatalog, dock_apps: &[DesktopId]) -> Vec<apps::App> {
+    (dock_apps.iter())
+        .filter_map(|id| {
+            let app = catalog.app(id);
+            if app.is_none() {
+                log::warn!("no installed app has the desktop file {}", id.file_name());
+            }
+            app
+        })
+        .collect()
 }
 
 fn spawn<'scope>(
@@ -97,6 +164,12 @@ fn spawn<'scope>(
 enum ShellError {
     #[error(transparent)]
     Settings(#[from] SettingsError),
+    #[error(transparent)]
+    Instance(#[from] InstanceError),
+    #[error(transparent)]
+    Request(#[from] RequestError),
+    #[error("the shell stopped, because Hyprland was lost")]
+    HyprlandLost(#[source] HyprlandLost),
     #[error("the thread {name} could not start")]
     Spawn {
         name: &'static str,

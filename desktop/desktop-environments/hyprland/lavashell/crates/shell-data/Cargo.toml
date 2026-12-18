@@ -14,6 +14,7 @@ async-channel.workspace = true
 async-io.workspace = true
 futures-lite.workspace = true
 jiff.workspace = true
+freedesktop-desktop-entry.workspace = true
 freedesktop-icons.workspace = true
 libpulse-binding.workspace = true
 log.workspace = true

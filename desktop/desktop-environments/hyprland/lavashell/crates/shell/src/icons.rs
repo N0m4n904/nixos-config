@@ -39,6 +39,10 @@ pub fn clipboard() -> &'static Icon {
     loaded(&lucide::CLIPBOARD)
 }
 
+pub fn launcher() -> &'static Icon {
+    loaded(&lucide::LAYOUT_GRID)
+}
+
 pub fn more() -> &'static Icon {
     loaded(&lucide::ELLIPSIS)
 }

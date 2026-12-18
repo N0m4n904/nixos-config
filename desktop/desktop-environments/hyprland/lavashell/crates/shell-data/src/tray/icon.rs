@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+use crate::icon_theme::themed_icon;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -85,13 +86,7 @@ impl Pixmap {
 }
 
 fn themed_png(name: &str, size_in_pixels: u16) -> Option<PathBuf> {
-    let theme = freedesktop_icons::default_theme_gtk();
-    let lookup = freedesktop_icons::lookup(name).with_size(size_in_pixels);
-    let found = match theme.as_deref() {
-        Some(theme) => lookup.with_theme(theme).find(),
-        None => lookup.find(),
-    };
-    found.filter(|path| is_png(path))
+    themed_icon(name, size_in_pixels).filter(|path| is_png(path))
 }
 
 fn png_under(directory: &Path, name: &str) -> Option<PathBuf> {

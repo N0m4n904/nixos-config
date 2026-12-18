@@ -11,11 +11,9 @@ mod vitals;
 use crate::actions::Actions;
 use crate::icons;
 use crate::readings::Readings;
-use crate::settings::MonitorDescription;
 use crate::tray_menu::{self, MenuPlacement};
 use button::BarButton;
 use hyprland_glass::{self as glass, tint};
-use lavashell::SetupError;
 use lavashell::prelude::*;
 
 const NAMESPACE: &str = "hyprland-shell-bar";
@@ -25,25 +23,12 @@ const PADDING: Dp = Dp::new(8.0);
 const GAP: Dp = Dp::new(4.0);
 const SECTION_GAP: Dp = Dp::new(8.0);
 
-pub fn add(
-    app: &mut App,
-    monitor: MonitorDescription,
-    readings: Readings,
-    actions: Actions,
-) -> Result<(), SetupError> {
-    app.layers_per_output(move |output| {
-        let shown_here = output.peek_with(|output| {
-            (output.description.as_deref()).is_some_and(|description| monitor.matches(description))
-        });
-        if !shown_here {
-            return Vec::new();
-        }
-        let placement = MenuPlacement::new(output);
-        vec![
-            bar_layer(&readings, &actions, &placement),
-            tray_menu::layer(&readings, &actions, &placement),
-        ]
-    })
+pub fn layers(readings: &Readings, actions: &Actions, output: State<MonitorInfo>) -> Vec<Layer> {
+    let placement = MenuPlacement::new(output);
+    vec![
+        bar_layer(readings, actions, &placement),
+        tray_menu::layer(readings, actions, &placement),
+    ]
 }
 
 fn bar_layer(readings: &Readings, actions: &Actions, placement: &MenuPlacement) -> Layer {

@@ -7,7 +7,6 @@ import Quickshell
 // up on PATH, so the shell never depends on what happens to be in the session
 // environment and a missing tool is a build error instead of a dead button.
 QtObject {
-    readonly property string launcher: Quickshell.env("QS_LAUNCHER_COMMAND") ?? ""
     readonly property string lock: Quickshell.env("QS_LOCK_COMMAND") ?? ""
     readonly property string logout: Quickshell.env("QS_LOGOUT_COMMAND") ?? ""
     readonly property string reboot: Quickshell.env("QS_REBOOT_COMMAND") ?? ""

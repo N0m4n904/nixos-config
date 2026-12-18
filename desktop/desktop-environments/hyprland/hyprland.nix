@@ -31,6 +31,8 @@ let
     ]
   );
 
+  applicationLauncher = "${hyprlandCfg.menu} --show drun -p 'Search applications…' -M multi-contains -i -O alphabetical";
+
   # The ultrawide, which carries the bar, the dock and the panels.
   mainMonitor = "Dell Inc. Dell AW3423DW";
 
@@ -46,8 +48,8 @@ let
   boundToSession.Install.WantedBy = lib.mkForce [ sessionTarget ];
 
   # Hyprland has no minimise - a window is on a workspace or it is nowhere - so the
-  # closest equivalent is parking it on a special workspace. Without the
-  # $mainMod+N binding below there would be no way back to it.
+  # closest equivalent is parking it on a special workspace. The dock and the
+  # $mainMod+N binding below bring windows back from it.
   minimizedWorkspace = "minimized";
 
 in
@@ -116,8 +118,8 @@ in
         }
       ];
 
-      # The dock and window placement read their state over Hyprland's IPC socket,
-      # which changes identity when the compositor's socket is re-created.
+      # Window placement reads its state over Hyprland's IPC socket, which changes
+      # identity when the compositor's socket is re-created.
       hyprWorkspacedOnReconnectRestart = "quickshell-topbar.service";
 
       additionalBinds = [
@@ -126,7 +128,7 @@ in
         # so holding Super for a combination does not trigger it.
         {
           keys = "${hyprlandCfg.mainMod} + SUPER_L";
-          action.exec = "${hyprlandCfg.menu} --show drun -p 'Search applications…' -M multi-contains -i -O alphabetical";
+          action.exec = applicationLauncher;
           flags.release = true;
         }
         # Retrieve anything sent away by the minimise button.
@@ -155,16 +157,9 @@ in
       # The shell resolves no binaries itself: every action it can trigger arrives as
       # a store path, so a missing tool fails the build instead of a button.
       environment = {
-        # The dock and the panels belong on the main screen only, matching Dash to
-        # Dock's multi-monitor being off. Matched on part of the model rather than
-        # the connector, which is not stable across cable moves.
+        # The panels belong on the main screen only. Matched on part of the model
+        # rather than the connector, which is not stable across cable moves.
         QS_BAR_SCREEN = "AW3423DW";
-        QS_DOCK_SCREEN = "AW3423DW";
-
-        # The same pinned applications GNOME's dash shows, from one shared list.
-        QS_DOCK_APPS = lib.concatStringsSep ":" (import ../../favourite-apps.nix);
-
-        QS_LAUNCHER_COMMAND = "wofi --gtk-dark --normal-window -i --show drun -p 'Search applications…' -M multi-contains -i -O alphabetical";
 
         QS_PANEL_SOCKET_NAME = panelSocketName;
         QS_LOCK_COMMAND = "${loginctl} lock-session";
@@ -290,7 +285,7 @@ in
 
         hyprland-shell = boundToSession // {
           Unit = {
-            Description = "Top bar of the Hyprland session";
+            Description = "Top bar and dock of the Hyprland session";
             PartOf = [ sessionTarget ];
             After = [ sessionTarget ];
           };
@@ -301,6 +296,12 @@ in
               "HYPRLAND_SHELL_BAR_MONITOR=${mainMonitor}"
               "HYPRLAND_SHELL_CLIPBOARD_HISTORY=${clipboardHistory}"
               "HYPRLAND_SHELL_PANEL_SOCKET=%t/${panelSocketName}"
+              # The same pinned applications GNOME's dash shows, from one shared list.
+              "HYPRLAND_SHELL_DOCK_APPS=${lib.concatStringsSep ":" (import ../../favourite-apps.nix)}"
+              # Started as systemd units, like everything else in the session.
+              "HYPRLAND_SHELL_APP_LAUNCH=${uwsm} app --"
+              "HYPRLAND_SHELL_LAUNCHER=${applicationLauncher}"
+              "HYPRLAND_SHELL_MINIMIZED_WORKSPACE=${minimizedWorkspace}"
             ];
             Restart = "on-failure";
           };

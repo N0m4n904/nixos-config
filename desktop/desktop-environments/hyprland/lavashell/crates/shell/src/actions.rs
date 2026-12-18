@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::clipboard_history::{self, OpenRequest};
 use crate::panels::{Panel, PanelSocket};
+use crate::window_commands::WindowCommand;
 use async_channel::Sender;
 use hyprland_shell_data::audio::AudioCommand;
 use hyprland_shell_data::media::MediaCommand;
@@ -18,6 +19,7 @@ pub struct Senders {
     pub audio: mpsc::Sender<AudioCommand>,
     pub clipboard_history: SyncSender<OpenRequest>,
     pub panels: PanelSocket,
+    pub windows: SyncSender<WindowCommand>,
 }
 
 impl Actions {
@@ -44,6 +46,11 @@ impl Actions {
 
     pub fn toggle_panel(&self, panel: Panel) {
         self.0.panels.toggle(panel);
+    }
+
+    pub fn window(&self, command: WindowCommand) {
+        let described = format!("{command:?}");
+        report_refusal(self.0.windows.send(command), described);
     }
 }
 

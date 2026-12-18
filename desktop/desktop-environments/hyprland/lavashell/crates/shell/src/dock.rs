@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: GPL-3.0-only
+mod arrangement;
+mod tile;
+pub mod watch;
+
+use crate::actions::Actions;
+use crate::bar::{BAR_MARGIN, button};
+use crate::icons;
+use crate::readings::Readings;
+use crate::window_commands::WindowCommand;
+use button::{BarButton, ButtonSize};
+use hyprland_glass::{self as glass, tint};
+use lavashell::prelude::*;
+use watch::ShownDock;
+
+const NAMESPACE: &str = "hyprland-shell-dock";
+const PADDING: Dp = Dp::new(6.0);
+const SIDE_PADDING: Dp = Dp::new(14.0);
+const HEIGHT: Dp = Dp::new(tile::SIDE.get() + 2.0 * PADDING.get());
+const EDGE_GAP: Dp = Dp::new(2.0 * BAR_MARGIN.get());
+const SEPARATOR_WIDTH: Dp = Dp::new(1.0);
+const SEPARATOR_HEIGHT: Dp = Dp::new(0.6 * tile::ICON.get());
+const LAUNCHER: ButtonSize = ButtonSize {
+    diameter: tile::ICON,
+    icon: Dp::new(28.0),
+};
+
+pub fn layer(readings: &Readings, actions: &Actions) -> Layer {
+    let surface = LayerSurface::new(NAMESPACE)
+        .level(LayerLevel::Overlay)
+        .placement(
+            AxisPlacement::Center(Extent::Content),
+            AxisPlacement::End(Extent::Content),
+        )
+        .exclusive_zone(ExclusiveZone::IgnoreOthers)
+        .background_blur(BackgroundBlur::Backdrops);
+    let (dock, actions) = (readings.dock.clone(), actions.clone());
+    let pointer = State::new(InteractionState::default());
+    Layer::new(surface, move |ui| {
+        if let Some(shown) = dock.get() {
+            compose(ui, &shown, &pointer, &actions);
+        }
+    })
+}
+
+fn compose(ui: &mut Ui, dock: &ShownDock, pointer: &State<InteractionState>, actions: &Actions) {
+    let revealed = !dock.fullscreen_shown
+        || pointer.with(|interaction| interaction.pointer.is_hovered_within());
+    let hidden_by = if revealed {
+        Dp::ZERO
+    } else {
+        HEIGHT + EDGE_GAP
+    };
+    let slide = ui
+        .animate(
+            "slide",
+            Point::new(Dp::ZERO, hidden_by),
+            glass::opening_motion(),
+        )
+        .inspect_err(|failure| log::warn!("the dock cannot slide: {failure}"))
+        .ok();
+    let pill = Modifier::new()
+        .height(HEIGHT)
+        .material(
+            glass::bar(WindowActivation::Active, HEIGHT),
+            Corners::all(HEIGHT / 4.0),
+        )
+        .padding_xy(SIDE_PADDING, Dp::ZERO)
+        .gap(PADDING)
+        .align_items(Align::Center);
+    let sliding = match slide {
+        Some(slide) => Modifier::new().animated_offset(slide),
+        None => Modifier::new(),
+    };
+    let reach = Modifier::new()
+        .insets(Insets {
+            bottom: EDGE_GAP,
+            ..Insets::default()
+        })
+        .track_interaction(pointer.clone());
+    ui.column(reach, |ui| {
+        ui.column(sliding, |ui| {
+            ui.row(pill, |ui| {
+                for shown in &dock.tiles {
+                    tile::compose(ui, shown, actions);
+                }
+                compose_separator(ui);
+                compose_launcher(ui, actions);
+            });
+        });
+    });
+}
+
+fn compose_separator(ui: &mut Ui) {
+    ui.row(Modifier::new().padding_xy(PADDING, Dp::ZERO), |ui| {
+        let line = Modifier::new().background(tint::FAINT);
+        ui.spacer(SEPARATOR_WIDTH, SEPARATOR_HEIGHT, line);
+    });
+}
+
+fn compose_launcher(ui: &mut Ui, actions: &Actions) {
+    let launcher = BarButton {
+        icon: icons::launcher(),
+        name: "Applications",
+        tint: tint::SECONDARY,
+        size: LAUNCHER,
+    };
+    let actions = actions.clone();
+    button::compose(ui, launcher, Modifier::new(), move || {
+        actions.window(WindowCommand::OpenLauncher);
+    });
+}
