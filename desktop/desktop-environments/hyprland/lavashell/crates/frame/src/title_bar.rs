@@ -40,7 +40,8 @@ impl TitleBars {
             } else {
                 LENS_HEIGHT
             };
-            Some((Rect::new(Dp::ZERO, Dp::ZERO, size.width, height), Dp::ZERO))
+            let top = size.height - height;
+            Some((Rect::new(Dp::ZERO, top, size.width, height), Dp::ZERO))
         });
         let window = Window::new(address.to_string(), FRAME_APP_ID)
             .size(OPENING_WIDTH, BAR_HEIGHT)
@@ -78,12 +79,16 @@ impl TitleBars {
             )
             .align_items(Align::Center)
             .padding_xy(BUTTON_GAP, Dp::ZERO);
-        ui.row(glass, |ui| {
-            if open {
-                self.compose_open(ui, address, title, window.as_ref(), state);
-            } else {
-                compose_grip(ui, state.activation);
-            }
+        let surface = Modifier::new().fill_max_width().height(BAR_HEIGHT);
+        ui.column(surface, |ui| {
+            ui.space(Modifier::new().weight(1.0));
+            ui.row(glass, |ui| {
+                if open {
+                    self.compose_open(ui, address, title, window.as_ref(), state);
+                } else {
+                    compose_grip(ui, state.activation);
+                }
+            });
         });
     }
 

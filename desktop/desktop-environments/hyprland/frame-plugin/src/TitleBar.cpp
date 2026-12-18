@@ -192,7 +192,7 @@ namespace Frame {
 
     CBox CTitleBar::globalBox() const {
         const auto RESERVED = reservedBox();
-        return {RESERVED.pos(), {RESERVED.w, BAR_HEIGHT}};
+        return {RESERVED.x, RESERVED.y + RESERVED.h - BAR_HEIGHT, RESERVED.w, BAR_HEIGHT};
     }
 
     CBox CTitleBar::reservedBox() const {
