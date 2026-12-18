@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
+#include "BarOpening.hpp"
+
 #include <hyprland/src/desktop/view/window/Window.hpp>
 #include <hyprland/src/devices/IPointer.hpp>
 #include <hyprland/src/helpers/signal/Signal.hpp>
 #include <hyprland/src/render/decorations/IHyprWindowDecoration.hpp>
+
+#include <optional>
 
 class CXDGToplevelResource;
 
@@ -34,7 +38,10 @@ namespace Frame {
         CBox                       boxOnMonitor(PHLMONITOR monitor) const;
 
       private:
+        CBox                   lensBox() const;
         CBox                   reservedBox() const;
+        eBarOpening            opening() const;
+        void                   publishOpening();
         CBox                   globalBox() const;
         SP<CWLSurfaceResource> barSurface() const;
         SP<CXDGToplevelResource> barToplevel() const;
@@ -50,6 +57,7 @@ namespace Frame {
         PHLWINDOWREF           m_bar;
         PHLMONITORREF          m_shownOn;
         CBox                   m_assigned;
+        std::optional<eBarOpening> m_publishedOpening;
 
         CHyprSignalListener    m_barCommit;
         CHyprSignalListener    m_barMove;

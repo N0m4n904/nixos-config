@@ -31,6 +31,7 @@ hyprland = dependency('hyprland').as_system()
 
 window_address = static_library('window-address', 'src/WindowAddress.cpp')
 frame_mode = static_library('frame-mode', 'src/FrameMode.cpp')
+bar_opening = static_library('bar-opening', 'src/BarOpening.cpp', frame_geometry_header)
 
 shared_module(
   'hyprland-frame',
@@ -45,7 +46,7 @@ shared_module(
   'src/TopBarZone.cpp',
   frame_app_id_header,
   frame_geometry_header,
-  link_with: [window_address, frame_mode],
+  link_with: [window_address, frame_mode, bar_opening],
   dependencies: [
     hyprland,
     dependency('glaze', method: 'cmake').as_system(),
@@ -61,3 +62,4 @@ shared_module(
 
 test('window address', executable('window-address-test', 'tests/WindowAddressTest.cpp', link_with: window_address))
 test('frame mode', executable('frame-mode-test', 'tests/FrameModeTest.cpp', link_with: frame_mode))
+test('bar opening', executable('bar-opening-test', 'tests/BarOpeningTest.cpp', frame_geometry_header, link_with: bar_opening))

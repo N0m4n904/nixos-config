@@ -98,13 +98,18 @@ fn apply_report(
 ) -> impl FnMut(HyprlandReport) {
     move |report| match report {
         HyprlandReport::Listed { clients, modes } => {
-            windows.set(FramedWindows::listed(clients, modes));
+            windows.update(|framed| {
+                *framed = FramedWindows::listed(clients, modes).with_openings_of(framed);
+            });
         }
         HyprlandReport::Retitled { address, title } => {
             windows.update(|framed| framed.retitle(address, title));
         }
         HyprlandReport::Reframed { address, mode } => {
             windows.update(|framed| framed.reframe(address, mode));
+        }
+        HyprlandReport::BarOpening { address, opening } => {
+            windows.update(|framed| framed.turn_bar(address, opening));
         }
         HyprlandReport::Lost(error) => lost.set(Some(error)),
     }

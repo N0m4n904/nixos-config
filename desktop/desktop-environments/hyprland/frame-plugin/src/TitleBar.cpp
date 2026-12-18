@@ -4,6 +4,7 @@
 #include "FrameGeometry.hpp"
 #include "PluginHandle.hpp"
 #include "TitleBarPassElement.hpp"
+#include "TopBarZone.hpp"
 
 #include <hyprland/src/config/ConfigValue.hpp>
 #include <hyprland/src/desktop/state/FocusState.hpp>
@@ -11,6 +12,7 @@
 #include <hyprland/src/desktop/view/WLSurface.hpp>
 #include <hyprland/src/desktop/view/window/WindowPresentation.hpp>
 #include <hyprland/src/helpers/time/Time.hpp>
+#include <hyprland/src/ipc/s2/S2.hpp>
 #include <hyprland/src/layout/LayoutManager.hpp>
 #include <hyprland/src/layout/supplementary/DragController.hpp>
 #include <hyprland/src/managers/SeatManager.hpp>
@@ -23,10 +25,16 @@
 #include <hyprland/src/render/Renderer.hpp>
 #include <hyprland/src/render/decorations/DecorationPositioner.hpp>
 
+#include <format>
+#include <string>
+#include <string_view>
+#include <utility>
+
 namespace Frame {
     namespace {
         // Hyprland's border decoration asks for priority 10000 (CHyprBorderDecoration.cpp); placed before it, the border wraps the lens with the window.
         constexpr uint32_t INSIDE_BORDER_PRIORITY = 10001;
+        constexpr std::string_view OPENING_EVENT = "framebaropening";
     }
 
     CTitleBar::CTitleBar(PHLWINDOW target, PHLWINDOW bar) : IHyprWindowDecoration(target), m_target(target), m_bar(bar) {
@@ -53,6 +61,7 @@ namespace Frame {
     void CTitleBar::onPositioningReply(const SDecorationPositioningReply& reply) {
         m_assigned = reply.assignedGeometry;
         configureBar();
+        publishOpening();
     }
 
     void CTitleBar::draw(Render::CRenderContext& ctx, PHLMONITOR, const float& alpha, const Render::SWindowRenderPresentation&) {
@@ -61,6 +70,7 @@ namespace Frame {
             return;
 
         showOnMonitor(TARGET->m_monitor.lock());
+        publishOpening();
         Render::IHyprRenderer::addPassElement(ctx, makeUnique<CTitleBarPassElement>(dynamicPointerCast<CTitleBar>(self()), alpha));
     }
 
@@ -192,20 +202,49 @@ namespace Frame {
 
     CBox CTitleBar::globalBox() const {
         const auto RESERVED = reservedBox();
-        return {RESERVED.x, RESERVED.y + RESERVED.h - BAR_HEIGHT, RESERVED.w, BAR_HEIGHT};
+        switch (opening()) {
+            case eBarOpening::UPWARD: return {RESERVED.x, RESERVED.y + RESERVED.h - BAR_HEIGHT, RESERVED.w, BAR_HEIGHT};
+            case eBarOpening::DOWNWARD: return {RESERVED.pos(), {RESERVED.w, BAR_HEIGHT}};
+        }
+        std::unreachable();
     }
 
-    CBox CTitleBar::reservedBox() const {
+    CBox CTitleBar::lensBox() const {
         const auto TARGET = m_target.lock();
         if (!validMapped(TARGET))
             return {};
 
-        CBox       box       = CBox{m_assigned}.translate(g_pDecorationPositioner->getEdgeDefinedPoint(DECORATION_EDGE_TOP, TARGET));
-        const auto WORKSPACE = TARGET->m_workspace;
+        return CBox{m_assigned}.translate(g_pDecorationPositioner->getEdgeDefinedPoint(DECORATION_EDGE_TOP, TARGET));
+    }
+
+    CBox CTitleBar::reservedBox() const {
+        const auto TARGET    = m_target.lock();
+        auto       box       = lensBox();
+        const auto WORKSPACE = TARGET ? TARGET->m_workspace : nullptr;
         if (WORKSPACE && !(TARGET->m_state & Desktop::View::WINDOW_STATE_PINNED))
             box.translate(WORKSPACE->m_renderOffset->value());
 
         return box;
+    }
+
+    eBarOpening CTitleBar::opening() const {
+        const auto TARGET  = m_target.lock();
+        const auto MONITOR = TARGET ? TARGET->m_monitor.lock() : nullptr;
+        if (!MONITOR)
+            return eBarOpening::UPWARD;
+
+        const auto LENS = lensBox();
+        return barOpeningWithRoom(LENS.y + LENS.h - freeAreaTop(MONITOR));
+    }
+
+    void CTitleBar::publishOpening() {
+        const auto TARGET  = m_target.lock();
+        const auto OPENING = opening();
+        if (!validMapped(TARGET) || m_publishedOpening == OPENING)
+            return;
+
+        m_publishedOpening = OPENING;
+        IPC::Socket2::sock()->postEvent({std::string{OPENING_EVENT}, std::format("{:x},{}", TARGET, barOpeningName(OPENING))});
     }
 
     SP<CWLSurfaceResource> CTitleBar::barSurface() const {

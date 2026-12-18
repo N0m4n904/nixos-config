@@ -126,3 +126,31 @@ fn a_title_of_a_window_that_is_not_listed_frames_nothing() -> TestResult {
     assert_eq!(windows.title(unknown), None);
     Ok(())
 }
+
+#[test]
+fn a_bar_keeps_the_direction_it_opens_in_when_the_windows_are_listed_again() -> TestResult {
+    let mut earlier = FramedWindows::listed(
+        vec![client(TERMINAL, "bash")?, client(BROWSER, "Zen Browser")?],
+        vec![framed(TERMINAL, FrameMode::Lens)?],
+    );
+    let terminal = TERMINAL.parse()?;
+    let browser = BROWSER.parse()?;
+    earlier.turn_bar(terminal, BarOpening::Downward);
+    let relisted = FramedWindows::listed(
+        vec![client(TERMINAL, "bash")?, client(BROWSER, "Zen Browser")?],
+        vec![framed(TERMINAL, FrameMode::Lens)?],
+    )
+    .with_openings_of(&earlier);
+    assert_eq!(relisted.opening(terminal), Some(BarOpening::Downward));
+    assert_eq!(relisted.opening(browser), None);
+    Ok(())
+}
+
+#[test]
+fn a_bar_direction_of_a_window_that_is_not_listed_opens_nothing() -> TestResult {
+    let mut windows = FramedWindows::listed(Vec::new(), Vec::new());
+    let unknown = TERMINAL.parse()?;
+    windows.turn_bar(unknown, BarOpening::Downward);
+    assert_eq!(windows.opening(unknown), None);
+    Ok(())
+}

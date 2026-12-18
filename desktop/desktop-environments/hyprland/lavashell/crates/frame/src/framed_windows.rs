@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use hyprland_ipc::{Client, FrameMode, WindowAddress, WindowFrameMode};
+use hyprland_ipc::{BarOpening, Client, FrameMode, WindowAddress, WindowFrameMode};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const FRAME_APP_ID: &str = env!("HYPRLAND_FRAME_APP_ID");
@@ -13,6 +13,7 @@ pub struct FramedWindows {
 struct KnownWindow {
     title: String,
     mode: Option<FrameMode>,
+    opening: Option<BarOpening>,
 }
 
 impl FramedWindows {
@@ -27,11 +28,20 @@ impl FramedWindows {
                     let known = KnownWindow {
                         title: client.title,
                         mode: modes.get(&client.address).copied(),
+                        opening: None,
                     };
                     (client.address, known)
                 })
                 .collect(),
         }
+    }
+
+    #[must_use]
+    pub fn with_openings_of(mut self, earlier: &Self) -> Self {
+        for (address, known) in &mut self.windows {
+            known.opening = (earlier.windows.get(address)).and_then(|earlier| earlier.opening);
+        }
+        self
     }
 
     pub fn retitle(&mut self, address: WindowAddress, title: String) {
@@ -43,6 +53,12 @@ impl FramedWindows {
     pub fn reframe(&mut self, address: WindowAddress, mode: FrameMode) {
         if let Some(known) = self.windows.get_mut(&address) {
             known.mode = Some(mode);
+        }
+    }
+
+    pub fn turn_bar(&mut self, address: WindowAddress, opening: BarOpening) {
+        if let Some(known) = self.windows.get_mut(&address) {
+            known.opening = Some(opening);
         }
     }
 
@@ -59,6 +75,10 @@ impl FramedWindows {
 
     pub fn mode(&self, address: WindowAddress) -> Option<FrameMode> {
         (self.windows.get(&address)).and_then(|known| known.mode)
+    }
+
+    pub fn opening(&self, address: WindowAddress) -> Option<BarOpening> {
+        (self.windows.get(&address)).and_then(|known| known.opening)
     }
 }
 

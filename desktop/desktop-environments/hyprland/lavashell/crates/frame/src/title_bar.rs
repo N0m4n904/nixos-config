@@ -3,7 +3,7 @@ use crate::frame_geometry::{BAR_HEIGHT, LENS_HEIGHT};
 use crate::framed_windows::{FRAME_APP_ID, FramedWindows};
 use crate::window_commands::WindowCommand;
 use hyprland_glass as glass;
-use hyprland_ipc::{FrameMode, WindowAddress};
+use hyprland_ipc::{BarOpening, FrameMode, WindowAddress};
 use lavashell::prelude::*;
 use std::sync::mpsc::SyncSender;
 
@@ -40,7 +40,10 @@ impl TitleBars {
             } else {
                 LENS_HEIGHT
             };
-            let top = size.height - height;
+            let top = match opening(&windows, address) {
+                BarOpening::Upward => size.height - height,
+                BarOpening::Downward => Dp::ZERO,
+            };
             Some((Rect::new(Dp::ZERO, top, size.width, height), Dp::ZERO))
         });
         let window = Window::new(address.to_string(), FRAME_APP_ID)
@@ -79,9 +82,12 @@ impl TitleBars {
             )
             .align_items(Align::Center)
             .padding_xy(BUTTON_GAP, Dp::ZERO);
+        let opening = opening(&self.windows, address);
         let surface = Modifier::new().fill_max_width().height(BAR_HEIGHT);
         ui.column(surface, |ui| {
-            ui.space(Modifier::new().weight(1.0));
+            if opening == BarOpening::Upward {
+                ui.space(Modifier::new().weight(1.0));
+            }
             ui.row(glass, |ui| {
                 if open {
                     self.compose_open(ui, address, title, window.as_ref(), state);
@@ -89,6 +95,9 @@ impl TitleBars {
                     compose_grip(ui, state.activation);
                 }
             });
+            if opening == BarOpening::Downward {
+                ui.space(Modifier::new().weight(1.0));
+            }
         });
     }
 
@@ -176,6 +185,10 @@ fn is_open(
 ) -> bool {
     windows.with(|windows| windows.mode(address)) == Some(FrameMode::Lens)
         && pointer.with(|interaction| interaction.pointer.is_hovered_within())
+}
+
+fn opening(windows: &State<FramedWindows>, address: WindowAddress) -> BarOpening {
+    (windows.with(|windows| windows.opening(address))).unwrap_or(BarOpening::Upward)
 }
 
 fn compose_grip(ui: &mut Ui, activation: WindowActivation) {

@@ -20,6 +20,10 @@ pub enum WindowAddressRefusal {
 pub struct FrameModeRefusal(pub String);
 
 #[derive(Debug, thiserror::Error)]
+#[error("{0:?} names no direction a title bar opens in, only up or down")]
+pub struct BarOpeningRefusal(pub String);
+
+#[derive(Debug, thiserror::Error)]
 pub enum SpecialWorkspaceRefusal {
     #[error("a special workspace needs a name")]
     Unnamed,
@@ -50,6 +54,12 @@ pub enum EventRefusal {
         event: &'static str,
         #[source]
         source: FrameModeRefusal,
+    },
+    #[error("the {event} event names a direction a title bar opens in that is not valid")]
+    BarOpening {
+        event: &'static str,
+        #[source]
+        source: BarOpeningRefusal,
     },
 }
 

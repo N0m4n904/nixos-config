@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use hyprland_ipc::{
-    Client, Events, FrameMode, Instance, RequestError, WindowAddress, WindowEvent, WindowFrameMode,
+    BarOpening, Client, Events, FrameMode, Instance, RequestError, WindowAddress, WindowEvent,
+    WindowFrameMode,
 };
 use lavashell::errors::message_chain;
 use lavashell::prelude::{MessageError, MessageSender};
@@ -18,6 +19,10 @@ pub enum HyprlandReport {
     Reframed {
         address: WindowAddress,
         mode: FrameMode,
+    },
+    BarOpening {
+        address: WindowAddress,
+        opening: BarOpening,
     },
     Lost(HyprlandLost),
 }
@@ -61,6 +66,9 @@ fn report_changes(
             }
             Ok(WindowEvent::Reframed { address, mode }) => {
                 reports.send(HyprlandReport::Reframed { address, mode })?;
+            }
+            Ok(WindowEvent::BarOpening { address, opening }) => {
+                reports.send(HyprlandReport::BarOpening { address, opening })?;
             }
             Err(refusal) => log::warn!("{}", message_chain(refusal)),
         }

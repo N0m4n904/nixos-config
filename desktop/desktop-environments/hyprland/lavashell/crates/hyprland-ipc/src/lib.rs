@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #![forbid(unsafe_code)]
 
+mod bar_opening;
 mod client;
 mod error;
 mod event;
@@ -10,10 +11,11 @@ mod integer_option;
 mod special_workspace;
 mod window_address;
 
+pub use bar_opening::BarOpening;
 pub use client::Client;
 pub use error::{
-    EventRefusal, FrameModeRefusal, InstanceError, RequestError, SpecialWorkspaceRefusal,
-    WindowAddressRefusal,
+    BarOpeningRefusal, EventRefusal, FrameModeRefusal, InstanceError, RequestError,
+    SpecialWorkspaceRefusal, WindowAddressRefusal,
 };
 pub use event::WindowEvent;
 pub use frame_mode::{FrameMode, WindowFrameMode};

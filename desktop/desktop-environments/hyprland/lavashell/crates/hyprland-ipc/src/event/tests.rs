@@ -93,3 +93,26 @@ fn a_frame_mode_the_plugin_does_not_know_is_refused() {
         })
     ));
 }
+
+#[test]
+fn a_bar_opening_is_read_with_the_window_it_belongs_to() -> Result<(), EventTestFailure> {
+    assert_eq!(
+        WindowEvent::parse("framebaropening>>5d9cc9cf1200,down")?,
+        Some(WindowEvent::BarOpening {
+            address: terminal()?,
+            opening: BarOpening::Downward,
+        })
+    );
+    Ok(())
+}
+
+#[test]
+fn a_bar_opening_the_plugin_does_not_know_is_refused() {
+    assert!(matches!(
+        WindowEvent::parse("framebaropening>>5d9cc9cf1200,sideways"),
+        Err(EventRefusal::BarOpening {
+            event: BAR_OPENING,
+            ..
+        })
+    ));
+}
