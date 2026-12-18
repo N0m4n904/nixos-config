@@ -105,15 +105,18 @@ impl TitleBars {
         let buttons_width = (buttons.iter().map(|_| BUTTON_DIAMETER))
             .reduce(|width, next| width + BUTTON_GAP + next)
             .unwrap_or(Dp::ZERO);
-        ui.space(Modifier::new().width(buttons_width));
-        ui.space(Modifier::new().weight(1.0));
+        ui.spacer(buttons_width, Dp::ZERO, Modifier::new());
+        let centered = TextStyle {
+            alignment: TextAlignment::Center,
+            ..ui.local(&TEXT_STYLE)
+        };
         let heading = Modifier::new()
-            .weight_up_to(2.0)
+            .text_style(centered)
+            .weight(1.0)
             .max_lines(1)
             .font_weight(FontWeight::SEMI_BOLD)
             .color(glass::ink(activation));
         ui.text(title, heading);
-        ui.space(Modifier::new().weight(1.0));
         ui.row(Modifier::new().gap(BUTTON_GAP), |ui| {
             for button in buttons {
                 compose_button(ui, button);
