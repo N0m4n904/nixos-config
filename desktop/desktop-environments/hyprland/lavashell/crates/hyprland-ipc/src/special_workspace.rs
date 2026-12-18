@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use crate::SpecialWorkspaceRefusal;
+use crate::{SpecialWorkspaceRefusal, Workspace};
 use std::str::FromStr;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -9,6 +9,11 @@ impl SpecialWorkspace {
     #[must_use]
     pub fn selector(&self) -> String {
         format!("special:{}", self.0)
+    }
+
+    #[must_use]
+    pub fn is(&self, workspace: &Workspace) -> bool {
+        matches!(workspace, Workspace::Special { name } if *name == self.selector())
     }
 }
 

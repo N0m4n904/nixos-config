@@ -47,8 +47,8 @@ fn a_new_title_keeps_every_comma_after_the_address() -> Result<(), EventTestFail
 
 #[test]
 fn events_about_other_things_are_skipped() -> Result<(), EventRefusal> {
-    assert_eq!(WindowEvent::parse("workspacev2>>2,2")?, None);
-    assert_eq!(WindowEvent::parse("activewindowv2>>5d9cc9cf1200")?, None);
+    assert_eq!(WindowEvent::parse("focusedmonv2>>DP-2,2")?, None);
+    assert_eq!(WindowEvent::parse("submap>>resize")?, None);
     Ok(())
 }
 
@@ -115,4 +115,38 @@ fn a_bar_opening_the_plugin_does_not_know_is_refused() {
             ..
         })
     ));
+}
+
+#[test]
+fn a_moved_window_is_read_by_its_address() -> Result<(), EventTestFailure> {
+    assert_eq!(
+        WindowEvent::parse("movewindowv2>>5d9cc9cf1200,-98,special:minimized")?,
+        Some(WindowEvent::Moved(terminal()?))
+    );
+    Ok(())
+}
+
+#[test]
+fn focus_fullscreen_and_shown_workspace_changes_are_read_without_their_details()
+-> Result<(), EventRefusal> {
+    let lines = [
+        "activewindowv2>>5d9cc9cf1200",
+        "activewindowv2>>",
+        "fullscreen>>1",
+        "workspacev2>>2,2",
+    ];
+    let events = lines
+        .iter()
+        .map(|line| WindowEvent::parse(line))
+        .collect::<Result<Vec<_>, _>>()?;
+    assert_eq!(
+        events,
+        [
+            Some(WindowEvent::Focused),
+            Some(WindowEvent::Focused),
+            Some(WindowEvent::FullscreenChanged),
+            Some(WindowEvent::WorkspaceShown),
+        ]
+    );
+    Ok(())
 }

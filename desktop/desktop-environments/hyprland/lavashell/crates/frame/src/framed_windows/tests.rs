@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::*;
+use hyprland_ipc::{Fullscreen, NormalWorkspace, Workspace};
 
 type TestResult = Result<(), hyprland_ipc::WindowAddressRefusal>;
 
@@ -8,10 +9,24 @@ const BROWSER: &str = "0x5d9cc9e04a80";
 const FILES: &str = "0x5d9cc9e1b3c0";
 
 fn client(address: &str, title: &str) -> Result<Client, hyprland_ipc::WindowAddressRefusal> {
+    window(address, "org.gnome.Terminal", title)
+}
+
+fn window(
+    address: &str,
+    class: &str,
+    title: &str,
+) -> Result<Client, hyprland_ipc::WindowAddressRefusal> {
     Ok(Client {
         address: address.parse()?,
-        class: "org.gnome.Terminal".to_owned(),
+        class: class.to_owned(),
         title: title.to_owned(),
+        workspace: Workspace::Normal(NormalWorkspace {
+            id: 1,
+            name: "1".to_owned(),
+        }),
+        fullscreen: Fullscreen::Off,
+        focus_history: 0,
     })
 }
 
@@ -27,11 +42,7 @@ fn framed(
 
 #[test]
 fn a_title_bar_window_gets_no_title_bar_of_its_own() -> TestResult {
-    let bar = Client {
-        address: "0x5d9cc9f0e300".parse()?,
-        class: FRAME_APP_ID.to_owned(),
-        title: TERMINAL.to_owned(),
-    };
+    let bar = window("0x5d9cc9f0e300", FRAME_APP_ID, TERMINAL)?;
     let windows = FramedWindows::listed(
         vec![client(TERMINAL, "bash")?, bar],
         vec![

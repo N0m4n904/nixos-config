@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::integer_option::IntegerOption;
+use crate::lua_string;
 use crate::{
-    Client, EventRefusal, InstanceError, RequestError, SpecialWorkspace, WindowAddress,
-    WindowEvent, WindowFrameMode,
+    Client, EventRefusal, InstanceError, Monitor, NormalWorkspace, RequestError, SpecialWorkspace,
+    WindowAddress, WindowEvent, WindowFrameMode,
 };
 use std::env;
 use std::io::{self, BufRead, BufReader, Write};
@@ -44,6 +45,10 @@ impl Instance {
         Client::list_from_json(&self.request("j/clients")?)
     }
 
+    pub fn monitors(&self) -> Result<Vec<Monitor>, RequestError> {
+        Monitor::list_from_json(&self.request("j/monitors")?)
+    }
+
     pub fn frame_modes(&self) -> Result<Vec<WindowFrameMode>, RequestError> {
         WindowFrameMode::list_from_json(&self.request("j/framemodes")?)
     }
@@ -70,6 +75,29 @@ impl Instance {
             address.selector(),
             workspace.selector()
         ))
+    }
+
+    pub fn move_window_to_workspace(
+        &self,
+        address: WindowAddress,
+        workspace: &NormalWorkspace,
+    ) -> Result<(), RequestError> {
+        self.dispatch(&format!(
+            "hl.dsp.window.move({{ window = \"{}\", workspace = \"{}\", follow = false }})",
+            address.selector(),
+            workspace.selector()
+        ))
+    }
+
+    pub fn focus_window(&self, address: WindowAddress) -> Result<(), RequestError> {
+        self.dispatch(&format!(
+            "hl.dsp.focus({{ window = \"{}\" }})",
+            address.selector()
+        ))
+    }
+
+    pub fn run_command(&self, command: &str) -> Result<(), RequestError> {
+        self.dispatch(&format!("hl.dsp.exec_cmd({})", lua_string::quoted(command)))
     }
 
     fn integer_option(&self, option: IntegerOption) -> Result<i64, RequestError> {

@@ -70,6 +70,12 @@ fn report_changes(
             Ok(WindowEvent::BarOpening { address, opening }) => {
                 reports.send(HyprlandReport::BarOpening { address, opening })?;
             }
+            Ok(
+                WindowEvent::Moved(_)
+                | WindowEvent::Focused
+                | WindowEvent::FullscreenChanged
+                | WindowEvent::WorkspaceShown,
+            ) => {}
             Err(refusal) => log::warn!("{}", message_chain(refusal)),
         }
     }

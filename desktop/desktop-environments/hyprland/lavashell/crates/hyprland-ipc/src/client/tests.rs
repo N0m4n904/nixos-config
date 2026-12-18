@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::*;
-use crate::WindowAddressRefusal;
+use crate::{NormalWorkspace, WindowAddressRefusal};
 
 #[derive(Debug, thiserror::Error)]
 enum ClientTestFailure {
@@ -13,20 +13,26 @@ enum ClientTestFailure {
 const TWO_WINDOWS: &str = r#"[{
     "address": "0x5d9cc9cf1200",
     "mapped": true,
+    "workspace": { "address": "2", "id": 2, "type": "normal", "name": "2" },
     "class": "org.gnome.Terminal",
     "title": "noah@triceratops: ~/Documents",
-    "pid": 4211
+    "pid": 4211,
+    "fullscreen": 0,
+    "focusHistoryID": 0
 },{
     "address": "0x5d9cc9e04a80",
     "mapped": true,
+    "workspace": { "address": "special:minimized", "type": "special", "name": "special:minimized" },
     "class": "zen",
     "title": "Hyprland Wiki — Zen Browser",
-    "pid": 4380
+    "pid": 4380,
+    "fullscreen": 2,
+    "focusHistoryID": 1
 }]"#;
 
 #[test]
-fn the_window_list_keeps_address_class_and_title_of_every_window() -> Result<(), ClientTestFailure>
-{
+fn the_window_list_keeps_workspace_fullscreen_and_focus_order_of_every_window()
+-> Result<(), ClientTestFailure> {
     assert_eq!(
         Client::list_from_json(TWO_WINDOWS)?,
         [
@@ -34,15 +40,50 @@ fn the_window_list_keeps_address_class_and_title_of_every_window() -> Result<(),
                 address: "0x5d9cc9cf1200".parse()?,
                 class: "org.gnome.Terminal".to_owned(),
                 title: "noah@triceratops: ~/Documents".to_owned(),
+                workspace: Workspace::Normal(NormalWorkspace {
+                    id: 2,
+                    name: "2".to_owned(),
+                }),
+                fullscreen: Fullscreen::Off,
+                focus_history: 0,
             },
             Client {
                 address: "0x5d9cc9e04a80".parse()?,
                 class: "zen".to_owned(),
                 title: "Hyprland Wiki — Zen Browser".to_owned(),
+                workspace: Workspace::Special {
+                    name: "special:minimized".to_owned(),
+                },
+                fullscreen: Fullscreen::On,
+                focus_history: 1,
             },
         ]
     );
     Ok(())
+}
+
+#[test]
+fn only_the_window_first_in_the_focus_history_is_focused() -> Result<(), RequestError> {
+    let focused: Vec<bool> = Client::list_from_json(TWO_WINDOWS)?
+        .iter()
+        .map(Client::is_focused)
+        .collect();
+    assert_eq!(focused, [true, false]);
+    Ok(())
+}
+
+#[test]
+fn every_fullscreen_mode_but_none_counts_as_fullscreen() {
+    let modes: Vec<Fullscreen> = (0..=3).map(Fullscreen::from).collect();
+    assert_eq!(
+        modes,
+        [
+            Fullscreen::Off,
+            Fullscreen::On,
+            Fullscreen::On,
+            Fullscreen::On
+        ]
+    );
 }
 
 #[test]
@@ -53,7 +94,14 @@ fn an_empty_session_lists_no_window() -> Result<(), RequestError> {
 
 #[test]
 fn a_window_without_a_valid_address_makes_the_list_unreadable() {
-    let broken = r#"[{ "address": "5d9cc9cf1200", "class": "zen", "title": "Zen" }]"#;
+    let broken = r#"[{
+        "address": "5d9cc9cf1200",
+        "workspace": { "type": "normal", "id": 1, "name": "1" },
+        "class": "zen",
+        "title": "Zen",
+        "fullscreen": 0,
+        "focusHistoryID": 0
+    }]"#;
     assert!(matches!(
         Client::list_from_json(broken),
         Err(RequestError::Clients(_))

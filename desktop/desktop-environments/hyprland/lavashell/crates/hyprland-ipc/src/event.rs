@@ -17,6 +17,10 @@ pub enum WindowEvent {
         address: WindowAddress,
         opening: BarOpening,
     },
+    Moved(WindowAddress),
+    Focused,
+    FullscreenChanged,
+    WorkspaceShown,
 }
 
 const OPENED: &str = "openwindow";
@@ -24,6 +28,10 @@ const CLOSED: &str = "closewindow";
 const RETITLED: &str = "windowtitlev2";
 const REFRAMED: &str = "framemode";
 const BAR_OPENING: &str = "framebaropening";
+const MOVED: &str = "movewindowv2";
+const FOCUSED: &str = "activewindowv2";
+const FULLSCREEN_CHANGED: &str = "fullscreen";
+const WORKSPACE_SHOWN: &str = "workspacev2";
 
 impl WindowEvent {
     pub(crate) fn parse(line: &str) -> Result<Option<Self>, EventRefusal> {
@@ -60,6 +68,10 @@ impl WindowEvent {
                     })?,
                 }
             }
+            MOVED => Self::Moved(split_address(MOVED, data)?.0),
+            FOCUSED => Self::Focused,
+            FULLSCREEN_CHANGED => Self::FullscreenChanged,
+            WORKSPACE_SHOWN => Self::WorkspaceShown,
             _ => return Ok(None),
         };
         Ok(Some(event))

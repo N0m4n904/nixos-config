@@ -85,6 +85,8 @@ pub enum RequestError {
     Refused(String),
     #[error("the window list of Hyprland could not be read")]
     Clients(#[source] serde_json::Error),
+    #[error("the monitor list of Hyprland could not be read")]
+    Monitors(#[source] serde_json::Error),
     #[error("the frame modes of hyprland-frame could not be read")]
     FrameModes(#[source] serde_json::Error),
     #[error("the option {option} of Hyprland could not be read")]
