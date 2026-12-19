@@ -219,6 +219,13 @@ in
             "frame:mode" = "none";
           }
 
+          # Steam draws its own title bar and window buttons without asking for
+          # client-side decoration, which XWayland has no way to ask for.
+          {
+            match.class = "^(steam)$";
+            "frame:mode" = "none";
+          }
+
           # Zen draws its tabs where a title bar would be, so the lens keeps only its
           # grip: something to drag the window by that never opens over the tabs.
           {
