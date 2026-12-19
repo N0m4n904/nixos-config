@@ -9,6 +9,7 @@
 
 #include <optional>
 #include <unordered_map>
+#include <vector>
 
 namespace Event {
     struct SRenderStageEvent;
@@ -26,25 +27,37 @@ namespace Frame {
         void restoreBeforeDrag(const Layout::Supplementary::CDragStateController& drag);
 
       private:
-        struct SSnap {
-            PHLWINDOWREF    window;
-            PHLMONITORREF   monitor;
-            PHLWORKSPACEREF workspace;
-            eSnapSide       side;
-            CBox            area;
+        struct SNeighbours {
+            std::vector<PHLWINDOWREF> windows;
+            CBox                      area;
 
-            bool            operator==(const SSnap&) const = default;
+            bool                      operator==(const SNeighbours&) const = default;
+        };
+
+        struct SSnap {
+            PHLWINDOWREF               window;
+            PHLMONITORREF              monitor;
+            PHLWORKSPACEREF            workspace;
+            eSnapSide                  side;
+            CBox                       area;
+            std::optional<SNeighbours> neighbours;
+
+            bool                       operator==(const SSnap&) const = default;
         };
 
         struct SSnappedWindow {
-            CBox     snapped;
-            Vector2D sizeBefore;
+            CBox      snapped;
+            eSnapSide side;
+            Vector2D  sizeBefore;
         };
 
         void                        followDrag();
         void                        snapOnRelease();
         void                        drawPreview(const Event::SRenderStageEvent& stage);
-        void                        snapToHalf(const PHLWINDOW& window, const CBox& area);
+        std::optional<SSnap>        planSnap(const PHLWINDOW& window, const PHLMONITOR& monitor, const PHLWORKSPACE& workspace, eSnapSide side) const;
+        std::vector<PHLWINDOW>      windowsSnappedTo(const PHLWORKSPACE& workspace, eSnapSide side) const;
+        void                        snapToHalf(const PHLWINDOW& window, const CBox& area, eSnapSide side);
+        void                        moveSnapped(const PHLWINDOW& window, const CBox& area);
 
         std::optional<SSnap>        m_snap;
         std::unordered_map<PHLWINDOWREF, SSnappedWindow> m_snapped;

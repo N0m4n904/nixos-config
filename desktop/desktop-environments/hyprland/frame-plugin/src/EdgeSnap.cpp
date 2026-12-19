@@ -15,6 +15,9 @@
 #include <hyprland/src/state/MonitorState.hpp>
 #include <hyprland/src/workspace/HLWorkspace.hpp>
 
+#include <algorithm>
+#include <functional>
+#include <ranges>
 #include <utility>
 
 namespace Frame {
@@ -30,6 +33,17 @@ namespace Frame {
 
         PHLWORKSPACE shownWorkspace(const PHLMONITOR& monitor) {
             return monitor->m_activeSpecialWorkspace ? monitor->m_activeSpecialWorkspace : monitor->m_activeWorkspace;
+        }
+
+        double minAreaWidth(const PHLWINDOW& window) {
+            const auto EXTENTS = window->getWindowExtentsUnified(Desktop::View::RESERVED_EXTENTS);
+            return window->minSize().value_or(Vector2D{}).x + EXTENTS.topLeft.x + EXTENTS.bottomRight.x;
+        }
+
+        CBox placeInArea(const PHLWINDOW& window, const CBox& area) {
+            const auto TARGET = window->layoutTarget();
+            TARGET->setPositionGlobal(CBox{area}.addExtents(window->getWindowExtentsUnified(Desktop::View::RESERVED_EXTENTS) * -1.0));
+            return TARGET->position();
         }
     }
 
@@ -58,9 +72,7 @@ namespace Frame {
         const auto SIDE      = MONITOR ? snapSideAt(MONITOR->logicalBox(), POINTER) : std::nullopt;
         const auto WORKSPACE = MONITOR ? shownWorkspace(MONITOR) : nullptr;
 
-        std::optional<SSnap> next;
-        if (WINDOW && SIDE && WORKSPACE)
-            next = SSnap{.window = WINDOW, .monitor = MONITOR, .workspace = WORKSPACE, .side = *SIDE, .area = snappedArea(WORKSPACE->space()->workArea(true), *SIDE)};
+        const auto next = WINDOW && SIDE && WORKSPACE ? planSnap(WINDOW, MONITOR, WORKSPACE, *SIDE) : std::nullopt;
 
         if (next == m_snap)
             return;
@@ -92,7 +104,42 @@ namespace Frame {
                 .origin            = Desktop::View::SClientFullscreenRequest::ORIGIN_FOREIGN_TOPLEVEL,
             });
         else
-            snapToHalf(WINDOW, SNAP->area);
+            snapToHalf(WINDOW, SNAP->area, SNAP->side);
+
+        if (!SNAP->neighbours)
+            return;
+        for (const auto& neighbour : SNAP->neighbours->windows) {
+            if (const auto NEIGHBOUR = neighbour.lock(); validMapped(NEIGHBOUR))
+                moveSnapped(NEIGHBOUR, SNAP->neighbours->area);
+        }
+    }
+
+    std::optional<CEdgeSnap::SSnap> CEdgeSnap::planSnap(const PHLWINDOW& window, const PHLMONITOR& monitor, const PHLWORKSPACE& workspace, eSnapSide side) const {
+        const auto WORK_AREA = workspace->space()->workArea(true);
+        const auto OPPOSITE  = oppositeHalf(side);
+        const auto NEIGHBOURS =
+            (OPPOSITE ? windowsSnappedTo(workspace, *OPPOSITE) : std::vector<PHLWINDOW>{}) | std::views::filter([&](const PHLWINDOW& other) { return other != window; }) |
+            std::ranges::to<std::vector>();
+        const SSnapMinWidths MIN_WIDTHS{
+            .own      = minAreaWidth(window),
+            .opposite = std::ranges::fold_left(NEIGHBOURS | std::views::transform(minAreaWidth), 0.0, std::ranges::max),
+        };
+
+        SSnap snap{.window = window, .monitor = monitor, .workspace = workspace, .side = side, .area = snappedArea(WORK_AREA, side, MIN_WIDTHS), .neighbours = std::nullopt};
+        if (!NEIGHBOURS.empty())
+            snap.neighbours = SNeighbours{
+                .windows = NEIGHBOURS | std::ranges::to<std::vector<PHLWINDOWREF>>(),
+                .area    = snappedArea(WORK_AREA, *OPPOSITE, {.own = MIN_WIDTHS.opposite, .opposite = MIN_WIDTHS.own}),
+            };
+        return snap;
+    }
+
+    std::vector<PHLWINDOW> CEdgeSnap::windowsSnappedTo(const PHLWORKSPACE& workspace, eSnapSide side) const {
+        return m_snapped | std::views::filter([&](const auto& entry) {
+                   const auto WINDOW = entry.first.lock();
+                   return validMapped(WINDOW) && entry.second.side == side && WINDOW->m_workspace == workspace && WINDOW->layoutTarget()->position() == entry.second.snapped;
+               }) |
+            std::views::transform([](const auto& entry) { return entry.first.lock(); }) | std::ranges::to<std::vector>();
     }
 
     void CEdgeSnap::drawPreview(const Event::SRenderStageEvent& stage) {
@@ -104,12 +151,14 @@ namespace Frame {
             addSnapPreview(ctx, m_snap->area);
     }
 
-    void CEdgeSnap::snapToHalf(const PHLWINDOW& window, const CBox& area) {
-        const auto TARGET      = window->layoutTarget();
-        const auto SIZE_BEFORE = TARGET->position().size();
-        TARGET->setPositionGlobal(CBox{area}.addExtents(window->getWindowExtentsUnified(Desktop::View::RESERVED_EXTENTS) * -1.0));
-
+    void CEdgeSnap::snapToHalf(const PHLWINDOW& window, const CBox& area, eSnapSide side) {
+        const auto SIZE_BEFORE = window->layoutTarget()->position().size();
         std::erase_if(m_snapped, [](const auto& entry) { return entry.first.expired(); });
-        m_snapped.insert_or_assign(PHLWINDOWREF{window}, SSnappedWindow{.snapped = TARGET->position(), .sizeBefore = SIZE_BEFORE});
+        m_snapped.insert_or_assign(PHLWINDOWREF{window}, SSnappedWindow{.snapped = placeInArea(window, area), .side = side, .sizeBefore = SIZE_BEFORE});
+    }
+
+    void CEdgeSnap::moveSnapped(const PHLWINDOW& window, const CBox& area) {
+        if (const auto ENTRY = m_snapped.find(PHLWINDOWREF{window}); ENTRY != m_snapped.end())
+            ENTRY->second.snapped = placeInArea(window, area);
     }
 }
