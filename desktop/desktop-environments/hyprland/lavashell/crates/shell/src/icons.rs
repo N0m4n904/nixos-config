@@ -168,6 +168,10 @@ pub fn expander(expanded: bool) -> &'static Icon {
     }
 }
 
+pub fn close() -> &'static Icon {
+    loaded(&lucide::X)
+}
+
 pub fn send_back() -> &'static Icon {
     loaded(&lucide::X)
 }

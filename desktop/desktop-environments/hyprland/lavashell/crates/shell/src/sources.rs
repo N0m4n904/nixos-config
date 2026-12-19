@@ -6,12 +6,14 @@ use crate::dock::shown::ShownDock;
 use crate::hyprland_watch::HyprlandLost;
 use async_channel::Receiver;
 use async_executor::{LocalExecutor, Task};
+use futures_lite::future;
 use hyprland_shell_data::audio::{self, AudioCommand, AudioReading, Output, Volume};
 use hyprland_shell_data::battery::{self, Battery};
 use hyprland_shell_data::bluetooth::{self, Bluetooth, BluetoothCommand};
 use hyprland_shell_data::clock;
 use hyprland_shell_data::media::{self, MediaCommand, NowPlaying};
 use hyprland_shell_data::network::{self, JoinAttempt, Network, NetworkCommand};
+use hyprland_shell_data::notifications::{self, Notification, NotificationCommand};
 use hyprland_shell_data::power::{self, PowerCommand};
 use hyprland_shell_data::tray::{self, TrayCommand, TrayItem, TrayMenu};
 use hyprland_shell_data::vitals::{self, Vitals};
@@ -35,6 +37,8 @@ pub enum Reading {
     Tray(Vec<ShownTrayItem>),
     TrayMenu(TrayMenu),
     Dock(ShownDock),
+    Notifications(Vec<ShownNotification>),
+    FocusedMonitor(String),
     HyprlandLost(HyprlandLost),
 }
 
@@ -47,6 +51,12 @@ pub struct ShownMedia {
 #[derive(Clone)]
 pub struct ShownTrayItem {
     pub item: TrayItem,
+    pub icon: Option<Image>,
+}
+
+#[derive(Clone)]
+pub struct ShownNotification {
+    pub notification: Notification,
     pub icon: Option<Image>,
 }
 
@@ -124,6 +134,26 @@ pub fn follow_all(
     drop(tasks);
 }
 
+pub fn serve_notifications(
+    readings: &MessageSender<Reading>,
+    commands: Receiver<NotificationCommand>,
+    stopped: &Receiver<Infallible>,
+) {
+    let Some(session) = connect("session", async_io::block_on(Connection::session())) else {
+        return;
+    };
+    let serving = notifications::serve(&session, commands, |open| {
+        let shown = open.into_iter().map(ShownNotification::new).collect();
+        send(readings, Reading::Notifications(shown));
+    });
+    let stopping = async {
+        if let Ok(never) = stopped.recv().await {
+            match never {}
+        }
+    };
+    async_io::block_on(future::or(serving, stopping));
+}
+
 pub fn follow_audio(readings: &MessageSender<Reading>, commands: &mpsc::Receiver<AudioCommand>) {
     let readings = readings.clone();
     let report = move |reading| {
@@ -188,6 +218,13 @@ impl ShownMedia {
     fn new(playing: NowPlaying) -> Self {
         let art = playing.art.as_deref().and_then(pictures::album_art);
         Self { playing, art }
+    }
+}
+
+impl ShownNotification {
+    fn new(notification: Notification) -> Self {
+        let icon = (notification.content.app_icon.as_ref()).and_then(pictures::app_icon);
+        Self { notification, icon }
     }
 }
 

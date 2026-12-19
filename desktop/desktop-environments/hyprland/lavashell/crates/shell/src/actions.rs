@@ -7,6 +7,7 @@ use hyprland_shell_data::audio::AudioCommand;
 use hyprland_shell_data::bluetooth::BluetoothCommand;
 use hyprland_shell_data::media::MediaCommand;
 use hyprland_shell_data::network::NetworkCommand;
+use hyprland_shell_data::notifications::NotificationCommand;
 use hyprland_shell_data::power::PowerCommand;
 use hyprland_shell_data::tray::TrayCommand;
 use std::fmt::Debug;
@@ -20,6 +21,7 @@ pub struct Senders {
     pub bus: BusSenders,
     pub audio: mpsc::Sender<AudioCommand>,
     pub clipboard_history: SyncSender<OpenRequest>,
+    pub notifications: Sender<NotificationCommand>,
     pub panels: PanelRouter,
     pub windows: SyncSender<WindowCommand>,
 }
@@ -61,6 +63,10 @@ impl Actions {
 
     pub fn audio(&self, command: AudioCommand) {
         report_refusal(self.0.audio.send(command), command);
+    }
+
+    pub fn notification(&self, command: NotificationCommand) {
+        report_refusal(self.0.notifications.try_send(command), command);
     }
 
     pub fn open_clipboard_history(&self) {

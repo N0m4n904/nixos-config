@@ -49,11 +49,24 @@ fn report_changes(
         Ok(reports.readings.send(Reading::Dock(shown))?)
     };
     report_dock()?;
+    let focused = dock
+        .instance
+        .monitors()?
+        .into_iter()
+        .find(|monitor| monitor.focused);
+    if let Some(monitor) = focused {
+        reports
+            .readings
+            .send(Reading::FocusedMonitor(monitor.name))?;
+    }
     for event in events {
         match event? {
             Ok(WindowEvent::Focused) => {
                 report_dock()?;
                 reports.focus_moved.send(FocusMoved)?;
+            }
+            Ok(WindowEvent::MonitorFocused(name)) => {
+                reports.readings.send(Reading::FocusedMonitor(name))?;
             }
             Ok(
                 WindowEvent::Opened(_)

@@ -7,6 +7,7 @@ mod dock;
 mod format;
 mod hyprland_watch;
 mod icons;
+mod notifications;
 mod panels;
 mod readings;
 mod settings;
@@ -69,10 +70,19 @@ fn run_shell() -> Result<(), ShellError> {
         let (bus, bus_commands) = sources::bus_channels();
         let (audio, audio_commands) = mpsc::channel();
         let (clipboard_requests, opening) = mpsc::sync_channel(0);
-        let (on_bus, on_audio, on_hyprland) = (reported.clone(), reported.clone(), reported);
+        let (notification_commands, notification_requests) = async_channel::unbounded();
+        let (on_bus, on_audio, on_notifications, on_hyprland) = (
+            reported.clone(),
+            reported.clone(),
+            reported.clone(),
+            reported,
+        );
         let stopped = &stopped;
         spawn(scope, "shell-sources", move || {
             sources::follow_all(&on_bus, bus_commands, stopped);
+        })?;
+        spawn(scope, "notifications", move || {
+            sources::serve_notifications(&on_notifications, notification_requests, stopped);
         })?;
         spawn(scope, "shell-audio", move || {
             sources::follow_audio(&on_audio, &audio_commands);
@@ -108,6 +118,7 @@ fn run_shell() -> Result<(), ShellError> {
             bus,
             audio,
             clipboard_history: clipboard_requests,
+            notifications: notification_commands,
             panels: PanelRouter {
                 open: open_panels.clone(),
                 socket: PanelSocket::new(panel_socket),
@@ -148,13 +159,13 @@ fn add_layers(
         open_panels,
     } = shown;
     app.layers_per_output(move |output| {
-        if !monitor.shows(&output) {
-            return Vec::new();
+        let mut layers = vec![notifications::layer(&readings, &actions, &output)];
+        if monitor.shows(&output) {
+            let panel_grab = panels::focus_grab(&open_panels);
+            layers.extend(bar::layers(&readings, &actions, output, &panel_grab));
+            layers.push(panels::layer(&readings, &actions, &open_panels, panel_grab));
+            layers.push(dock::layer(&readings, &actions));
         }
-        let panel_grab = panels::focus_grab(&open_panels);
-        let mut layers = bar::layers(&readings, &actions, output, &panel_grab);
-        layers.push(panels::layer(&readings, &actions, &open_panels, panel_grab));
-        layers.push(dock::layer(&readings, &actions));
         layers
     })
 }
