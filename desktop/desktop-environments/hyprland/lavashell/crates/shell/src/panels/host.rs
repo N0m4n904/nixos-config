@@ -38,10 +38,6 @@ const STACKED_LEFT_TO_RIGHT: [HostedPanel; 4] = [
     },
 ];
 
-pub(super) fn hosts(panel: Panel) -> bool {
-    (STACKED_LEFT_TO_RIGHT.iter()).any(|hosted| hosted.panel == panel)
-}
-
 pub fn focus_grab(open: &OpenPanels) -> FocusGrab {
     let (grabbed, cleared) = (open.clone(), open.clone());
     FocusGrab::new(move || grabbed.peek_any_open(), move || cleared.close_all())

@@ -23,7 +23,7 @@ use hyprland_shell_data::apps::{self, AppCatalog, DesktopId};
 use hyprland_watch::{FocusMoved, HyprlandLost, WatchReports};
 use lavashell::errors::message_chain;
 use lavashell::prelude::*;
-use panels::{OpenPanels, PanelRouter, PanelSocket};
+use panels::OpenPanels;
 use readings::Readings;
 use settings::{MonitorDescription, Settings, SettingsError};
 use std::convert::Infallible;
@@ -48,7 +48,6 @@ fn run_shell() -> Result<(), ShellError> {
     let Settings {
         bar_monitor,
         clipboard_history,
-        panel_socket,
         dock_apps,
         command_lines,
         minimized_workspace,
@@ -119,10 +118,7 @@ fn run_shell() -> Result<(), ShellError> {
             audio,
             clipboard_history: clipboard_requests,
             notifications: notification_commands,
-            panels: PanelRouter {
-                open: open_panels.clone(),
-                socket: PanelSocket::new(panel_socket),
-            },
+            panels: open_panels.clone(),
             windows,
         });
         let lost = readings.hyprland_lost.clone();

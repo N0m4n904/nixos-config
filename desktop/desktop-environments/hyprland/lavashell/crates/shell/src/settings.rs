@@ -8,7 +8,6 @@ use std::path::PathBuf;
 
 const BAR_MONITOR: &str = "HYPRLAND_SHELL_BAR_MONITOR";
 const CLIPBOARD_HISTORY: &str = "HYPRLAND_SHELL_CLIPBOARD_HISTORY";
-const PANEL_SOCKET: &str = "HYPRLAND_SHELL_PANEL_SOCKET";
 const DOCK_APPS: &str = "HYPRLAND_SHELL_DOCK_APPS";
 const APP_LAUNCH: &str = "HYPRLAND_SHELL_APP_LAUNCH";
 const LAUNCHER: &str = "HYPRLAND_SHELL_LAUNCHER";
@@ -18,7 +17,6 @@ const DOCK_APPS_SEPARATOR: char = ':';
 pub struct Settings {
     pub bar_monitor: MonitorDescription,
     pub clipboard_history: PathBuf,
-    pub panel_socket: PathBuf,
     pub dock_apps: Vec<DesktopId>,
     pub command_lines: CommandLines,
     pub minimized_workspace: SpecialWorkspace,
@@ -44,7 +42,6 @@ impl Settings {
         Ok(Self {
             bar_monitor: MonitorDescription(read(BAR_MONITOR)?),
             clipboard_history: read(CLIPBOARD_HISTORY)?.into(),
-            panel_socket: read(PANEL_SOCKET)?.into(),
             dock_apps: dock_apps(&read(DOCK_APPS)?)?,
             command_lines: CommandLines {
                 app_launch: read(APP_LAUNCH)?,

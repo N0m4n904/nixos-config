@@ -36,10 +36,6 @@ let
   # The ultrawide, which carries the bar, the dock and the panels.
   mainMonitor = "Dell Inc. Dell AW3423DW";
 
-  # hyprland-shell's bar asks quickshell to toggle a panel by writing the panel's
-  # name to this socket in the runtime directory.
-  panelSocketName = "quickshell-panels.sock";
-
   # GNOME also reaches graphical-session.target, so anything hung off it would come
   # up during a GNOME login too - a second polkit agent, a workspace daemon polling a
   # compositor that isn't there, a bar drawn over GNOME Shell. Hyprland-side units are
@@ -161,7 +157,7 @@ in
         # rather than the connector, which is not stable across cable moves.
         QS_BAR_SCREEN = "AW3423DW";
 
-        QS_PANEL_SOCKET_NAME = panelSocketName;
+        QS_PANEL_SOCKET_NAME = "quickshell-panels.sock";
         QS_LOCK_COMMAND = "${loginctl} lock-session";
         QS_LOGOUT_COMMAND = "${uwsm} stop";
         QS_REBOOT_COMMAND = "${systemctl} reboot";
@@ -306,7 +302,6 @@ in
             Environment = map (assignment: ''"${assignment}"'') [
               "HYPRLAND_SHELL_BAR_MONITOR=${mainMonitor}"
               "HYPRLAND_SHELL_CLIPBOARD_HISTORY=${clipboardHistory}"
-              "HYPRLAND_SHELL_PANEL_SOCKET=%t/${panelSocketName}"
               # The same pinned applications GNOME's dash shows, from one shared list.
               "HYPRLAND_SHELL_DOCK_APPS=${lib.concatStringsSep ":" (import ../../favourite-apps.nix)}"
               # Started as systemd units, like everything else in the session.

@@ -6,12 +6,10 @@ mod network;
 mod page_parts;
 mod page_stack;
 mod quick_settings;
-mod socket;
 #[cfg(test)]
 mod tests;
 
 pub use host::{focus_grab, layer};
-pub use socket::PanelSocket;
 
 use lavashell::prelude::State;
 
@@ -35,7 +33,7 @@ impl OpenPanels {
         self.0.set(Vec::new());
     }
 
-    fn toggle(&self, panel: Panel) {
+    pub fn toggle(&self, panel: Panel) {
         self.0.update(|open| {
             if open.contains(&panel) {
                 open.retain(|shown| *shown != panel);
@@ -55,20 +53,5 @@ impl OpenPanels {
 
     fn peek_any_open(&self) -> bool {
         self.0.peek_with(|open| !open.is_empty())
-    }
-}
-
-pub struct PanelRouter {
-    pub open: OpenPanels,
-    pub socket: PanelSocket,
-}
-
-impl PanelRouter {
-    pub fn toggle(&self, panel: Panel) {
-        if host::hosts(panel) {
-            self.open.toggle(panel);
-        } else {
-            self.socket.toggle(panel);
-        }
     }
 }

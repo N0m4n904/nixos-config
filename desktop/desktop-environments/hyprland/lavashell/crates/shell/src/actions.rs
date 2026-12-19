@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::clipboard_history::{self, OpenRequest};
-use crate::panels::{Panel, PanelRouter};
+use crate::panels::{OpenPanels, Panel};
 use crate::window_commands::WindowCommand;
 use async_channel::Sender;
 use hyprland_shell_data::audio::AudioCommand;
@@ -22,7 +22,7 @@ pub struct Senders {
     pub audio: mpsc::Sender<AudioCommand>,
     pub clipboard_history: SyncSender<OpenRequest>,
     pub notifications: Sender<NotificationCommand>,
-    pub panels: PanelRouter,
+    pub panels: OpenPanels,
     pub windows: SyncSender<WindowCommand>,
 }
 
