@@ -8,6 +8,8 @@ use std::time::Duration;
 const MILLIDEGREES_PER_DEGREE: f64 = 1000.0;
 const PARTS_PER_MILLION: u32 = 1_000_000;
 const MEGAHERTZ_PER_GIGAHERTZ: f64 = 1000.0;
+const BITS_PER_KILOBIT: u64 = 1000;
+const BITS_PER_MEGABIT: u64 = 1_000_000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Celsius {
@@ -103,6 +105,26 @@ impl BytesPerSecond {
 
     #[must_use]
     pub const fn bytes(self) -> u64 {
+        self.0
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct BitsPerSecond(u64);
+
+impl BitsPerSecond {
+    #[must_use]
+    pub fn from_kilobits(kilobits: u32) -> Self {
+        Self(u64::from(kilobits) * BITS_PER_KILOBIT)
+    }
+
+    #[must_use]
+    pub fn from_megabits(megabits: u32) -> Self {
+        Self(u64::from(megabits) * BITS_PER_MEGABIT)
+    }
+
+    #[must_use]
+    pub const fn bits(self) -> u64 {
         self.0
     }
 }

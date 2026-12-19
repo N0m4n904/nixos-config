@@ -11,7 +11,7 @@ use hyprland_shell_data::battery::{self, Battery};
 use hyprland_shell_data::bluetooth::{self, Bluetooth, BluetoothCommand};
 use hyprland_shell_data::clock;
 use hyprland_shell_data::media::{self, MediaCommand, NowPlaying};
-use hyprland_shell_data::network::{self, Network, NetworkCommand};
+use hyprland_shell_data::network::{self, JoinAttempt, Network, NetworkCommand};
 use hyprland_shell_data::power::{self, PowerCommand};
 use hyprland_shell_data::tray::{self, TrayCommand, TrayItem, TrayMenu};
 use hyprland_shell_data::vitals::{self, Vitals};
@@ -27,6 +27,7 @@ pub enum Reading {
     Clock(ZonedDateTime),
     Battery(Option<Battery>),
     Network(Option<Network>),
+    NetworkJoin(JoinAttempt),
     Bluetooth(Option<Bluetooth>),
     Media(Option<ShownMedia>),
     Volume(Option<Volume>),
@@ -170,9 +171,12 @@ fn follow_system<'a>(
         executor.spawn(battery::follow(system, |battery| {
             send(readings, Reading::Battery(battery));
         })),
-        executor.spawn(network::follow(system, commands.network, |network| {
-            send(readings, Reading::Network(network));
-        })),
+        executor.spawn(network::follow(
+            system,
+            commands.network,
+            |network| send(readings, Reading::Network(network)),
+            |attempt| send(readings, Reading::NetworkJoin(attempt)),
+        )),
         executor.spawn(bluetooth::follow(system, commands.bluetooth, |bluetooth| {
             send(readings, Reading::Bluetooth(bluetooth));
         })),

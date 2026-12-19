@@ -5,7 +5,7 @@ use crate::sources::{Reading, ShownMedia, ShownTrayItem};
 use hyprland_shell_data::audio::{Output, Volume};
 use hyprland_shell_data::battery::Battery;
 use hyprland_shell_data::bluetooth::Bluetooth;
-use hyprland_shell_data::network::Network;
+use hyprland_shell_data::network::{JoinAttempt, Network};
 use hyprland_shell_data::tray::TrayMenu;
 use hyprland_shell_data::vitals::Vitals;
 use jiff::ZonedDateTime;
@@ -17,6 +17,7 @@ pub struct Readings {
     pub now: State<Option<ZonedDateTime>>,
     pub battery: State<Option<Battery>>,
     pub network: State<Option<Network>>,
+    pub network_join: State<Option<JoinAttempt>>,
     pub bluetooth: State<Option<Bluetooth>>,
     pub media: State<Option<ShownMedia>>,
     pub volume: State<Option<Volume>>,
@@ -34,6 +35,7 @@ impl Readings {
             now: State::new(None),
             battery: State::new(None),
             network: State::new(None),
+            network_join: State::new(None),
             bluetooth: State::new(None),
             media: State::new(None),
             volume: State::new(None),
@@ -51,6 +53,7 @@ impl Readings {
             Reading::Clock(now) => self.now.set(Some(now)),
             Reading::Battery(battery) => self.battery.set(battery),
             Reading::Network(network) => self.network.set(network),
+            Reading::NetworkJoin(attempt) => self.network_join.set(Some(attempt)),
             Reading::Bluetooth(bluetooth) => self.bluetooth.set(bluetooth),
             Reading::Media(media) => self.media.set(media),
             Reading::Volume(volume) => self.volume.set(volume),
