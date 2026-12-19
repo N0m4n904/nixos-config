@@ -15,6 +15,7 @@ const TWO_WINDOWS: &str = r#"[{
     "mapped": true,
     "workspace": { "address": "2", "id": 2, "type": "normal", "name": "2" },
     "class": "org.gnome.Terminal",
+    "size": [1280, 720],
     "title": "noah@triceratops: ~/Documents",
     "pid": 4211,
     "fullscreen": 0,
@@ -24,6 +25,7 @@ const TWO_WINDOWS: &str = r#"[{
     "mapped": true,
     "workspace": { "address": "special:minimized", "type": "special", "name": "special:minimized" },
     "class": "zen",
+    "size": [3440, 1440],
     "title": "Hyprland Wiki — Zen Browser",
     "pid": 4380,
     "fullscreen": 2,
@@ -31,7 +33,7 @@ const TWO_WINDOWS: &str = r#"[{
 }]"#;
 
 #[test]
-fn the_window_list_keeps_workspace_fullscreen_and_focus_order_of_every_window()
+fn the_window_list_keeps_workspace_size_fullscreen_and_focus_order_of_every_window()
 -> Result<(), ClientTestFailure> {
     assert_eq!(
         Client::list_from_json(TWO_WINDOWS)?,
@@ -44,6 +46,10 @@ fn the_window_list_keeps_workspace_fullscreen_and_focus_order_of_every_window()
                     id: 2,
                     name: "2".to_owned(),
                 }),
+                size: WindowSize {
+                    width: 1280,
+                    height: 720,
+                },
                 fullscreen: Fullscreen::Off,
                 focus_history: 0,
             },
@@ -53,6 +59,10 @@ fn the_window_list_keeps_workspace_fullscreen_and_focus_order_of_every_window()
                 title: "Hyprland Wiki — Zen Browser".to_owned(),
                 workspace: Workspace::Special {
                     name: "special:minimized".to_owned(),
+                },
+                size: WindowSize {
+                    width: 3440,
+                    height: 1440,
                 },
                 fullscreen: Fullscreen::On,
                 focus_history: 1,
@@ -98,6 +108,7 @@ fn a_window_without_a_valid_address_makes_the_list_unreadable() {
         "address": "5d9cc9cf1200",
         "workspace": { "type": "normal", "id": 1, "name": "1" },
         "class": "zen",
+    "size": [3440, 1440],
         "title": "Zen",
         "fullscreen": 0,
         "focusHistoryID": 0

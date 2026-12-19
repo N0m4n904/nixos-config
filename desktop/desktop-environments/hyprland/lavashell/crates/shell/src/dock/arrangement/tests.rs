@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::*;
-use hyprland_ipc::WindowAddressRefusal;
+use hyprland_ipc::{WindowAddressRefusal, WindowSize};
 use hyprland_shell_data::apps::{DesktopId, DesktopIdRefusal};
 
 #[derive(Debug, thiserror::Error)]
@@ -58,6 +58,10 @@ fn window(
         class: class.to_owned(),
         title: class.to_owned(),
         workspace,
+        size: WindowSize {
+            width: 1280,
+            height: 720,
+        },
         fullscreen: Fullscreen::Off,
         focus_history: 1,
     })

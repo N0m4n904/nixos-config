@@ -14,7 +14,7 @@ mod window_address;
 mod workspace;
 
 pub use bar_opening::BarOpening;
-pub use client::{Client, Fullscreen};
+pub use client::{Client, Fullscreen, WindowSize};
 pub use error::{
     BarOpeningRefusal, EventRefusal, FrameModeRefusal, InstanceError, RequestError,
     WindowAddressRefusal,

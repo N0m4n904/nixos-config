@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::*;
-use hyprland_ipc::{Fullscreen, NormalWorkspace, Workspace};
+use hyprland_ipc::{Fullscreen, NormalWorkspace, WindowSize, Workspace};
 
 type TestResult = Result<(), hyprland_ipc::WindowAddressRefusal>;
 
@@ -25,6 +25,10 @@ fn window(
             id: 1,
             name: "1".to_owned(),
         }),
+        size: WindowSize {
+            width: 1280,
+            height: 720,
+        },
         fullscreen: Fullscreen::Off,
         focus_history: 0,
     })
