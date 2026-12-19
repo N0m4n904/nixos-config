@@ -16,7 +16,7 @@ use crate::quantity::BitsPerSecond;
 use async_channel::{SendError, Sender};
 use device::{DeviceReading, DeviceState};
 use futures_lite::{Stream, future};
-use wifi::{NewConnection, PendingScans};
+use wifi::{JoinSettings, PendingScans};
 use zbus::Connection;
 use zbus::proxy::CacheProperties;
 use zbus::zvariant::{ObjectPath, OwnedObjectPath};
@@ -48,7 +48,7 @@ trait NetworkManager {
     ) -> zbus::Result<OwnedObjectPath>;
     fn add_and_activate_connection(
         &self,
-        connection: &NewConnection,
+        connection: &JoinSettings,
         device: &ObjectPath<'_>,
         specific_object: &ObjectPath<'_>,
     ) -> zbus::Result<(OwnedObjectPath, OwnedObjectPath)>;

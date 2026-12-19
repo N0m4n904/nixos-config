@@ -18,6 +18,9 @@ const SHORTEST_PASSPHRASE: usize = 8;
 const REASON_NO_SECRETS: u32 = 7;
 // NetworkManager picks the access point itself when given the root path.
 const ANY_ACCESS_POINT: ObjectPath<'static> = ObjectPath::from_static_str_unchecked("/");
+// NMSettingSecretFlags NONE: NetworkManager keeps the secret itself, as the shell runs no secret
+// agent. https://networkmanager.dev/docs/api/latest/nm-dbus-types.html (checked 2026-12-19)
+const SECRET_KEPT_BY_NETWORKMANAGER: u32 = 0;
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct Passphrase(String);
@@ -80,7 +83,7 @@ impl JoinFailure {
 // https://networkmanager.dev/docs/api/latest/gdbus-org.freedesktop.NetworkManager.html#gdbus-method-org-freedesktop-NetworkManager.AddAndActivateConnection
 #[derive(SerializeDict, Type)]
 #[zvariant(signature = "a{sa{sv}}", crate = "zbus::zvariant")]
-pub(in crate::network) struct NewConnection {
+pub(in crate::network) struct JoinSettings {
     #[zvariant(rename = "802-11-wireless-security")]
     security: Option<WirelessSecurity>,
 }
@@ -89,12 +92,18 @@ pub(in crate::network) struct NewConnection {
 #[zvariant(signature = "a{sv}", crate = "zbus::zvariant")]
 struct WirelessSecurity {
     psk: String,
+    #[zvariant(rename = "psk-flags")]
+    psk_flags: u32,
 }
 
-impl NewConnection {
+impl JoinSettings {
     fn protected_by(passphrase: Option<Passphrase>) -> Self {
+        let security = |Passphrase(psk)| WirelessSecurity {
+            psk,
+            psk_flags: SECRET_KEPT_BY_NETWORKMANAGER,
+        };
         Self {
-            security: passphrase.map(|Passphrase(psk)| WirelessSecurity { psk }),
+            security: passphrase.map(security),
         }
     }
 }
@@ -157,31 +166,28 @@ async fn join(
         .await?
         .into_iter())
     .find(|connection| connection.ssid == ssid);
-    let added = match (saved, request.passphrase) {
-        (Some(saved), None) => {
-            let active = manager
-                .activate_connection(&saved.path, &path, &point)
-                .await?;
-            log::debug!(
-                "{} joins through the saved connection {active}",
-                request.network
-            );
-            None
+    let settings = JoinSettings::protected_by(request.passphrase);
+    let added = if let Some(saved) = saved {
+        if settings.security.is_some() {
+            saved::store(system, saved.path.clone(), &settings).await?;
         }
-        (_, passphrase) => {
-            let (connection, active) = manager
-                .add_and_activate_connection(
-                    &NewConnection::protected_by(passphrase),
-                    &path,
-                    &point,
-                )
-                .await?;
-            log::debug!(
-                "{} joins through the new connection {active}",
-                request.network
-            );
-            Some(connection)
-        }
+        let active = manager
+            .activate_connection(&saved.path, &path, &point)
+            .await?;
+        log::debug!(
+            "{} joins through the saved connection {active}",
+            request.network
+        );
+        None
+    } else {
+        let (connection, active) = manager
+            .add_and_activate_connection(&settings, &path, &point)
+            .await?;
+        log::debug!(
+            "{} joins through the new connection {active}",
+            request.network
+        );
+        Some(connection)
     };
     let outcome = settled(&mut changes).await;
     if let (JoinOutcome::Failed(_), Some(connection)) = (outcome, added) {

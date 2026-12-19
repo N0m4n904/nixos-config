@@ -6,7 +6,7 @@ mod saved;
 mod tests;
 
 pub use join::{JoinAttempt, JoinFailure, JoinOutcome, JoinRequest, Passphrase};
-pub(super) use join::{NewConnection, follow as follow_joins};
+pub(super) use join::{JoinSettings, follow as follow_joins};
 
 use super::NetworkManagerProxy;
 use crate::quantity::{BitsPerSecond, Percent};

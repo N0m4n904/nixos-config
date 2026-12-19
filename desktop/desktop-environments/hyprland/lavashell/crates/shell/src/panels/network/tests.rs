@@ -52,6 +52,7 @@ fn joining_fritz_box() -> Vec<Page> {
         Page::Join {
             interface: "wlp15s0".to_owned(),
             network: fritz_box(),
+            retrying: false,
         },
     ]
 }

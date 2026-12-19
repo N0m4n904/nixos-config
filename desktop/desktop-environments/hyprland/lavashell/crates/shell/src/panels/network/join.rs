@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::parts::{self, caption};
-use super::{PageContext, labels};
+use super::{Navigation, Page, PageContext, labels};
 use crate::actions::Actions;
 use crate::icons;
 use hyprland_glass::{self as glass, tint, type_size};
@@ -9,7 +9,7 @@ use hyprland_shell_data::network::{
 };
 use lavashell::prelude::*;
 
-pub const PASSWORD_FIELD: &str = "network-password";
+const PASSWORD_FIELD: &str = "network-password";
 const PASSWORD: &str = "Password";
 const ENTER_PASSWORD: &str = "Enter password";
 const CONNECT: &str = "Connect";
@@ -21,12 +21,33 @@ const FIELD_PADDING: Dp = Dp::new(14.0);
 const INSET: Dp = Dp::new(4.0);
 const MASK: char = '•';
 
-pub fn compose(ui: &mut Ui, device: &Device, network: &WifiNetwork, context: &PageContext<'_>) {
+pub fn open(
+    navigation: &Navigation,
+    focus: &FocusRequests,
+    interface: &str,
+    network: &WifiNetwork,
+    retrying: bool,
+) {
+    navigation.open(Page::Join {
+        interface: interface.to_owned(),
+        network: network.clone(),
+        retrying,
+    });
+    focus.focus(PASSWORD_FIELD);
+}
+
+pub fn compose(
+    ui: &mut Ui,
+    device: &Device,
+    network: &WifiNetwork,
+    retrying: bool,
+    context: &PageContext<'_>,
+) {
     parts::compose_page_header(ui, &network.name, None, context.back());
     compose_summary(ui, network);
     parts::compose_section_label(ui, PASSWORD, |_| {});
     let passphrase = ui.state("passphrase", ProtectedText::new).peek();
-    let asked = ui.state("asked-to-join", || false);
+    let asked = ui.state("asked-to-join", || retrying);
     let outcome = (context.outcome_for(&device.interface, &network.name)).filter(|_| asked.get());
     let pending = outcome == Some(JoinOutcome::Pending);
     let ready = !pending && long_enough(&passphrase);

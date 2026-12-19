@@ -31,6 +31,7 @@ enum Page {
     Join {
         interface: String,
         network: WifiNetwork,
+        retrying: bool,
     },
     Details {
         interface: String,
@@ -43,7 +44,7 @@ enum Page {
 enum ShownPage<'a> {
     Devices,
     WifiList(&'a Device, &'a WifiNetworks),
-    Join(&'a Device, &'a WifiNetwork),
+    Join(&'a Device, &'a WifiNetwork, bool),
     Details(&'a Device),
     Routes(&'a Device),
 }
@@ -107,7 +108,9 @@ pub fn compose(ui: &mut Ui, readings: &Readings, actions: &Actions) {
     compose_sliding(ui, depth, |ui| match page {
         ShownPage::Devices => devices::compose(ui, devices, &context),
         ShownPage::WifiList(device, networks) => wifi_list::compose(ui, device, networks, &context),
-        ShownPage::Join(device, wanted) => join::compose(ui, device, wanted, &context),
+        ShownPage::Join(device, wanted, retrying) => {
+            join::compose(ui, device, wanted, retrying, &context);
+        }
         ShownPage::Details(device) => details::compose(ui, device, &context),
         ShownPage::Routes(device) => routes::compose(ui, device, &context),
     });
@@ -136,10 +139,15 @@ impl Page {
             Self::WifiList { interface } => {
                 wifi(interface).map(|(device, networks)| ShownPage::WifiList(device, networks))
             }
-            Self::Join { interface, network } => {
+            Self::Join {
+                interface,
+                network,
+                retrying,
+            } => {
                 let (device, networks) = wifi(interface)?;
                 let joined = networks.joined.as_ref().map(|joined| &joined.name);
-                (joined != Some(&network.name)).then_some(ShownPage::Join(device, network))
+                (joined != Some(&network.name))
+                    .then_some(ShownPage::Join(device, network, *retrying))
             }
             Self::Details { interface } => device(interface).map(ShownPage::Details),
             Self::Routes { interface } => device(interface).map(ShownPage::Routes),

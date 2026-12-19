@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use super::join::PASSWORD_FIELD;
 use super::parts::{self, GlassRow, RowEnd};
-use super::{Page, PageContext, labels, started_once};
+use super::{Page, PageContext, join, labels, started_once};
 use crate::icons;
 use hyprland_glass::tint;
 use hyprland_shell_data::network::{
-    Device, JoinOutcome, JoinRequest, NetworkCommand, WifiNetwork, WifiNetworks,
+    Device, JoinFailure, JoinOutcome, JoinRequest, NetworkCommand, WifiNetwork, WifiNetworks,
 };
 use lavashell::prelude::*;
 use std::time::Duration;
@@ -26,10 +25,20 @@ pub fn compose(ui: &mut Ui, device: &Device, networks: &WifiNetworks, context: &
         compose_scan(ui, device, networks.scanning, context);
     });
     let asked = ui.state("asked-to-join", || None::<String>);
-    let outcome =
-        (asked.get()).and_then(|network| context.outcome_for(&device.interface, &network));
-    if let Some(JoinOutcome::Failed(failure)) = outcome {
-        parts::compose_failure(ui, failure);
+    let asked_network =
+        (asked.get()).and_then(|name| networks.nearby.iter().find(|network| network.name == name));
+    if let Some(network) = asked_network {
+        match context.outcome_for(&device.interface, &network.name) {
+            Some(JoinOutcome::Failed(JoinFailure::PasswordRejected))
+                if network.security.needs_passphrase() =>
+            {
+                asked.set(None);
+                let focus = ui.focus_requests();
+                join::open(context.navigation, &focus, &device.interface, network, true);
+            }
+            Some(JoinOutcome::Failed(failure)) => parts::compose_failure(ui, failure),
+            Some(JoinOutcome::Pending | JoinOutcome::Joined) | None => {}
+        }
     }
     if networks.nearby.is_empty() {
         parts::compose_note(
@@ -86,13 +95,7 @@ fn chooser(
     }
     if network.security.needs_passphrase() && !network.saved {
         let (focus, wanted) = (ui.focus_requests(), network.clone());
-        return Box::new(move || {
-            navigation.open(Page::Join {
-                interface: interface.clone(),
-                network: wanted.clone(),
-            });
-            focus.focus(PASSWORD_FIELD);
-        });
+        return Box::new(move || join::open(&navigation, &focus, &interface, &wanted, false));
     }
     let (asking, name) = (asked.clone(), network.name.clone());
     Box::new(move || {
