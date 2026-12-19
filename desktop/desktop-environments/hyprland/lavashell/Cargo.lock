@@ -961,6 +961,7 @@ name = "hyprland-shell-data"
 version = "0.1.0"
 dependencies = [
  "async-channel",
+ "async-executor",
  "async-io",
  "freedesktop-desktop-entry",
  "freedesktop-icons",

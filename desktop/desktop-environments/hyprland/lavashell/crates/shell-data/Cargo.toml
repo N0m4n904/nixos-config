@@ -11,6 +11,7 @@ workspace = true
 
 [dependencies]
 async-channel.workspace = true
+async-executor.workspace = true
 async-io.workspace = true
 futures-lite.workspace = true
 jiff.workspace = true

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use hyprland_shell_data::audio::Volume;
 use hyprland_shell_data::battery::Battery;
-use hyprland_shell_data::bluetooth::Bluetooth;
+use hyprland_shell_data::bluetooth::BluetoothSummary;
 use hyprland_shell_data::media::{LoopStatus, Playback};
 use hyprland_shell_data::quantity::Percent;
 use lavashell::prelude::Icon;
@@ -88,11 +88,11 @@ pub fn shuffle() -> &'static Icon {
     loaded(&lucide::SHUFFLE)
 }
 
-pub fn bluetooth(bluetooth: &Bluetooth) -> &'static Icon {
-    match bluetooth {
-        Bluetooth::Connected { .. } => loaded(&lucide::BLUETOOTH_CONNECTED),
-        Bluetooth::On => loaded(&lucide::BLUETOOTH),
-        Bluetooth::Off | Bluetooth::NoAdapter => loaded(&lucide::BLUETOOTH_OFF),
+pub fn bluetooth(summary: &BluetoothSummary) -> &'static Icon {
+    match summary {
+        BluetoothSummary::Connected { .. } => loaded(&lucide::BLUETOOTH_CONNECTED),
+        BluetoothSummary::On => loaded(&lucide::BLUETOOTH),
+        BluetoothSummary::Off | BluetoothSummary::NoAdapter => loaded(&lucide::BLUETOOTH_OFF),
     }
 }
 

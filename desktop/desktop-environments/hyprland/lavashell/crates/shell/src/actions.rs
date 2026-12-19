@@ -54,7 +54,8 @@ impl Actions {
     }
 
     pub fn bluetooth(&self, command: BluetoothCommand) {
-        report_refusal(self.0.bus.bluetooth.try_send(command), command);
+        let described = format!("{command:?}");
+        report_refusal(self.0.bus.bluetooth.try_send(command), described);
     }
 
     pub fn power(&self, command: PowerCommand) {

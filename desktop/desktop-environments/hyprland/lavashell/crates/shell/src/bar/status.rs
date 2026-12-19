@@ -6,21 +6,21 @@ use crate::panels::Panel;
 use crate::readings::Readings;
 use hyprland_glass::tint;
 use hyprland_shell_data::audio::AudioCommand;
-use hyprland_shell_data::bluetooth::Bluetooth;
+use hyprland_shell_data::bluetooth::{Bluetooth, BluetoothSummary};
 use hyprland_shell_data::network::Network;
 use lavashell::prelude::*;
 
 pub fn compose(ui: &mut Ui, readings: &Readings, actions: &Actions) {
     ui.row(Modifier::new().align_items(Align::Center), |ui| {
-        if let Some(bluetooth) = readings
+        if let Some(bluetooth) = (readings
             .bluetooth
-            .get()
-            .filter(|b| *b != Bluetooth::NoAdapter)
+            .with(|bluetooth| bluetooth.as_ref().map(Bluetooth::summary)))
+        .filter(|summary| *summary != BluetoothSummary::NoAdapter)
         {
             let tint = match bluetooth {
-                Bluetooth::Connected { .. } => tint::ACCENT,
-                Bluetooth::On => tint::TEXT,
-                Bluetooth::Off | Bluetooth::NoAdapter => tint::FAINT,
+                BluetoothSummary::Connected { .. } => tint::ACCENT,
+                BluetoothSummary::On => tint::TEXT,
+                BluetoothSummary::Off | BluetoothSummary::NoAdapter => tint::FAINT,
             };
             let opener = status(icons::bluetooth(&bluetooth), "Bluetooth", tint);
             compose_opener(ui, opener, Modifier::new(), actions, Panel::Bluetooth);

@@ -7,7 +7,7 @@ use super::Panel;
 use crate::actions::Actions;
 use crate::icons;
 use crate::readings::Readings;
-use hyprland_shell_data::bluetooth::{Bluetooth, BluetoothCommand};
+use hyprland_shell_data::bluetooth::{Bluetooth, BluetoothCommand, BluetoothSummary};
 use hyprland_shell_data::network::{Ethernet, Network, NetworkCommand, Wifi};
 use lavashell::prelude::*;
 use tile::{IconPress, Tile};
@@ -23,7 +23,7 @@ pub fn compose(ui: &mut Ui, readings: &Readings, actions: &Actions) {
     ui.row(Modifier::new().fill_max_width().gap(TILE_GAP), |ui| {
         let wifi = network.as_ref().and_then(|network| network.wifi.as_ref());
         compose_wifi(ui, wifi, actions);
-        compose_bluetooth(ui, readings.bluetooth.get(), actions);
+        compose_bluetooth(ui, readings.bluetooth.get().as_ref(), actions);
     });
     if let Some(ethernet) = network.and_then(|network: Network| network.ethernet) {
         compose_ethernet(ui, ethernet, actions);
@@ -63,26 +63,37 @@ fn compose_wifi(ui: &mut Ui, wifi: Option<&Wifi>, actions: &Actions) {
     );
 }
 
-fn compose_bluetooth(ui: &mut Ui, bluetooth: Option<Bluetooth>, actions: &Actions) {
-    let bluetooth = bluetooth.unwrap_or(Bluetooth::NoAdapter);
-    let powered = matches!(bluetooth, Bluetooth::On | Bluetooth::Connected { .. });
-    let subtitle = match &bluetooth {
-        Bluetooth::NoAdapter => UNAVAILABLE.to_owned(),
-        Bluetooth::Off => OFF.to_owned(),
-        Bluetooth::On => ON.to_owned(),
-        Bluetooth::Connected { device } => device.clone(),
+fn compose_bluetooth(ui: &mut Ui, bluetooth: Option<&Bluetooth>, actions: &Actions) {
+    let summary = bluetooth.map_or(BluetoothSummary::NoAdapter, Bluetooth::summary);
+    let powered = matches!(
+        summary,
+        BluetoothSummary::On | BluetoothSummary::Connected { .. }
+    );
+    let subtitle = match &summary {
+        BluetoothSummary::NoAdapter => UNAVAILABLE.to_owned(),
+        BluetoothSummary::Off => OFF.to_owned(),
+        BluetoothSummary::On => ON.to_owned(),
+        BluetoothSummary::Connected { device } => device.clone(),
     };
     let tile = Tile {
-        icon: icons::bluetooth(&bluetooth),
+        icon: icons::bluetooth(&summary),
         label: "Bluetooth",
         subtitle,
         lit: powered,
-        available: bluetooth != Bluetooth::NoAdapter,
+        available: summary != BluetoothSummary::NoAdapter,
     };
-    let switching = actions.clone();
-    let switch = IconPress::Switches(Box::new(move || {
-        switching.bluetooth(BluetoothCommand::SwitchAdapter { powered: !powered });
-    }));
+    let default_adapter = bluetooth
+        .and_then(Bluetooth::default_adapter)
+        .map(|adapter| adapter.id.clone());
+    let switch = default_adapter.map_or(IconPress::Nothing, |adapter| {
+        let switching = actions.clone();
+        IconPress::Switches(Box::new(move || {
+            switching.bluetooth(BluetoothCommand::SwitchAdapter {
+                adapter: adapter.clone(),
+                powered: !powered,
+            });
+        }))
+    });
     tile::compose(
         ui,
         &tile,
