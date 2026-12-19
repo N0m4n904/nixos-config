@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::window_commands::CommandLines;
-use hyprland_ipc::{SpecialWorkspace, SpecialWorkspaceRefusal};
 use hyprland_shell_data::apps::{DesktopId, DesktopIdRefusal};
 use lavashell::prelude::{MonitorInfo, State};
 use std::env::{self, VarError};
@@ -11,7 +10,6 @@ const CLIPBOARD_HISTORY: &str = "HYPRLAND_SHELL_CLIPBOARD_HISTORY";
 const DOCK_APPS: &str = "HYPRLAND_SHELL_DOCK_APPS";
 const APP_LAUNCH: &str = "HYPRLAND_SHELL_APP_LAUNCH";
 const LAUNCHER: &str = "HYPRLAND_SHELL_LAUNCHER";
-const MINIMIZED_WORKSPACE: &str = "HYPRLAND_SHELL_MINIMIZED_WORKSPACE";
 const DOCK_APPS_SEPARATOR: char = ':';
 
 pub struct Settings {
@@ -19,7 +17,6 @@ pub struct Settings {
     pub clipboard_history: PathBuf,
     pub dock_apps: Vec<DesktopId>,
     pub command_lines: CommandLines,
-    pub minimized_workspace: SpecialWorkspace,
 }
 
 #[derive(Clone, Debug)]
@@ -47,8 +44,6 @@ impl Settings {
                 app_launch: read(APP_LAUNCH)?,
                 launcher: read(LAUNCHER)?,
             },
-            minimized_workspace: (read(MINIMIZED_WORKSPACE)?.parse())
-                .map_err(SettingsError::MinimizedWorkspace)?,
         })
     }
 }
@@ -75,6 +70,4 @@ pub enum SettingsError {
     },
     #[error("{DOCK_APPS} lists an app that is no desktop file name")]
     DockApp(#[source] DesktopIdRefusal),
-    #[error("{MINIMIZED_WORKSPACE} names no special workspace")]
-    MinimizedWorkspace(#[source] SpecialWorkspaceRefusal),
 }

@@ -42,11 +42,6 @@ let
   sessionTarget = "hyprland-session.target";
   boundToSession.Install.WantedBy = lib.mkForce [ sessionTarget ];
 
-  # Hyprland has no minimise - a window is on a workspace or it is nowhere - so the
-  # closest equivalent is parking it on a special workspace. The dock and the
-  # $mainMod+N binding below bring windows back from it.
-  minimizedWorkspace = "minimized";
-
 in
 {
   imports = [
@@ -120,11 +115,6 @@ in
           keys = "${hyprlandCfg.mainMod} + SUPER_L";
           action.exec = applicationLauncher;
           flags.release = true;
-        }
-        # Retrieve anything sent away by the minimise button.
-        {
-          keys = "${hyprlandCfg.mainMod} + N";
-          action.lua = "hl.dsp.workspace.toggle_special(${toLua minimizedWorkspace})";
         }
       ];
 
@@ -283,7 +273,6 @@ in
               # Started as systemd units, like everything else in the session.
               "HYPRLAND_SHELL_APP_LAUNCH=${uwsm} app --"
               "HYPRLAND_SHELL_LAUNCHER=${applicationLauncher}"
-              "HYPRLAND_SHELL_MINIMIZED_WORKSPACE=${minimizedWorkspace}"
             ];
             Restart = "on-failure";
           };
@@ -297,7 +286,6 @@ in
           };
           Service = {
             ExecStart = lib.getExe' hyprland-lavashell "hyprland-frame";
-            Environment = [ "HYPRLAND_FRAME_MINIMIZED_WORKSPACE=${minimizedWorkspace}" ];
             Restart = "on-failure";
           };
         };

@@ -2,8 +2,8 @@
 use crate::integer_option::IntegerOption;
 use crate::lua_string;
 use crate::{
-    Client, EventRefusal, InstanceError, Monitor, NormalWorkspace, RequestError, SpecialWorkspace,
-    WindowAddress, WindowEvent, WindowFrameMode,
+    Client, EventRefusal, InstanceError, Monitor, RequestError, WindowAddress, WindowEvent,
+    WindowFrameMode,
 };
 use std::env;
 use std::io::{self, BufRead, BufReader, Write};
@@ -62,30 +62,6 @@ impl Instance {
         self.dispatch(&format!(
             "hl.dsp.window.close({{ window = \"{}\" }})",
             address.selector()
-        ))
-    }
-
-    pub fn move_window_to_special_workspace(
-        &self,
-        address: WindowAddress,
-        workspace: &SpecialWorkspace,
-    ) -> Result<(), RequestError> {
-        self.dispatch(&format!(
-            "hl.dsp.window.move({{ window = \"{}\", workspace = \"{}\", follow = false }})",
-            address.selector(),
-            workspace.selector()
-        ))
-    }
-
-    pub fn move_window_to_workspace(
-        &self,
-        address: WindowAddress,
-        workspace: &NormalWorkspace,
-    ) -> Result<(), RequestError> {
-        self.dispatch(&format!(
-            "hl.dsp.window.move({{ window = \"{}\", workspace = \"{}\", follow = false }})",
-            address.selector(),
-            workspace.selector()
         ))
     }
 

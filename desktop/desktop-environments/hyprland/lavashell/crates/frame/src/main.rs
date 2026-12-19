@@ -7,13 +7,10 @@ mod title_bar;
 mod window_commands;
 
 use framed_windows::FramedWindows;
-use hyprland_ipc::{
-    Instance, InstanceError, RequestError, SpecialWorkspace, SpecialWorkspaceRefusal,
-};
+use hyprland_ipc::{Instance, InstanceError, RequestError};
 use hyprland_watch::{HyprlandLost, HyprlandReport};
 use lavashell::errors::message_chain;
 use lavashell::prelude::*;
-use std::env::{self, VarError};
 use std::io;
 use std::process::ExitCode;
 use std::sync::mpsc;
@@ -31,10 +28,7 @@ fn main() -> ExitCode {
     }
 }
 
-const MINIMIZED_WORKSPACE: &str = "HYPRLAND_FRAME_MINIMIZED_WORKSPACE";
-
 fn draw_title_bars() -> Result<(), FrameError> {
-    let minimized = minimized_workspace()?;
     let instance = Instance::from_environment()?;
     let window_rounding = Dp::new(f64::from(instance.window_rounding()?));
     let events = instance.events()?;
@@ -49,9 +43,8 @@ fn draw_title_bars() -> Result<(), FrameError> {
             hyprland_watch::follow(instance, events, &reports);
         })?;
         let (commands, requested) = mpsc::sync_channel(0);
-        let minimized = &minimized;
         spawn(scope, "window-commands", move || {
-            window_commands::carry_out_requested(instance, minimized, requested);
+            window_commands::carry_out_requested(instance, requested);
         })?;
         let bars = TitleBars {
             windows: windows.clone(),
@@ -74,18 +67,11 @@ fn draw_title_bars() -> Result<(), FrameError> {
     }
 }
 
-fn minimized_workspace() -> Result<SpecialWorkspace, FrameError> {
-    let name = env::var(MINIMIZED_WORKSPACE).map_err(FrameError::MinimizedWorkspaceUnset)?;
-    name.parse().map_err(FrameError::MinimizedWorkspace)
-}
-
 fn window_button_icons() -> WindowButtonIcons {
-    let Ok(minimize) = lavashell_lucide::MINUS.icon();
     let Ok(maximize) = lavashell_lucide::SQUARE.icon();
     let Ok(restore) = lavashell_lucide::COPY.icon();
     let Ok(close) = lavashell_lucide::X.icon();
     WindowButtonIcons {
-        minimize,
         maximize,
         restore,
         close,
@@ -128,10 +114,6 @@ fn spawn<'scope>(
 
 #[derive(Debug, thiserror::Error)]
 enum FrameError {
-    #[error("{MINIMIZED_WORKSPACE} names the workspace minimized windows go to and must be set")]
-    MinimizedWorkspaceUnset(#[source] VarError),
-    #[error("{MINIMIZED_WORKSPACE} names no special workspace")]
-    MinimizedWorkspace(#[source] SpecialWorkspaceRefusal),
     #[error(transparent)]
     Instance(#[from] InstanceError),
     #[error(transparent)]

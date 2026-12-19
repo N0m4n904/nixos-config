@@ -24,16 +24,6 @@ pub struct FrameModeRefusal(pub String);
 pub struct BarOpeningRefusal(pub String);
 
 #[derive(Debug, thiserror::Error)]
-pub enum SpecialWorkspaceRefusal {
-    #[error("a special workspace needs a name")]
-    Unnamed,
-    #[error(
-        "the special workspace name {name:?} contains {character:?}, but only letters, digits, - and _"
-    )]
-    Character { name: String, character: char },
-}
-
-#[derive(Debug, thiserror::Error)]
 pub enum EventRefusal {
     #[error("the event line {0:?} has no >> between its name and its data")]
     NoSeparator(String),

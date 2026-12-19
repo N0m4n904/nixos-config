@@ -2,7 +2,7 @@
 use super::arrangement::{Arrangement, Desktop, DockTile};
 use crate::settings::MonitorDescription;
 use crate::sources::pictures;
-use hyprland_ipc::{Instance, RequestError, SpecialWorkspace};
+use hyprland_ipc::{Instance, RequestError};
 use hyprland_shell_data::apps::{App, AppCatalog, DesktopId};
 use lavashell::prelude::Image;
 use std::collections::HashMap;
@@ -23,7 +23,6 @@ pub struct DockSources<'a> {
     pub instance: &'a Instance,
     pub catalog: &'a AppCatalog,
     pub pinned: &'a [App],
-    pub minimized: &'a SpecialWorkspace,
     pub monitor: &'a MonitorDescription,
 }
 
@@ -37,7 +36,6 @@ impl DockSources<'_> {
         let desktop = Desktop {
             clients: &clients,
             shown_workspace,
-            minimized: self.minimized,
         };
         let arrangement = Arrangement::of(self.pinned, &desktop, |class| {
             self.catalog.app_of_window(class)

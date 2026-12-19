@@ -23,7 +23,6 @@ pub struct TitleBars {
 
 #[derive(Clone, Copy)]
 pub struct WindowButtonIcons {
-    pub minimize: &'static Icon,
     pub maximize: &'static Icon,
     pub restore: &'static Icon,
     pub close: &'static Icon,
@@ -138,13 +137,12 @@ impl TitleBars {
         address: WindowAddress,
         window: Option<&WindowHandle>,
         state: WindowState,
-    ) -> [TitleBarButton; 3] {
+    ) -> [TitleBarButton; 2] {
         let WindowState {
             maximized,
             activation,
             ..
         } = state;
-        let minimize = self.commands.clone();
         let close = self.commands.clone();
         let window = window.cloned();
         let (resize_icon, resize_name) = if maximized {
@@ -153,12 +151,6 @@ impl TitleBars {
             (self.icons.maximize, "Maximize")
         };
         [
-            TitleBarButton {
-                icon: self.icons.minimize,
-                name: "Minimize",
-                look: ButtonLook::plain(activation),
-                action: Box::new(move || send(&minimize, WindowCommand::Minimize(address))),
-            },
             TitleBarButton {
                 icon: resize_icon,
                 name: resize_name,

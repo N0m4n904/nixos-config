@@ -50,7 +50,6 @@ fn run_shell() -> Result<(), ShellError> {
         clipboard_history,
         dock_apps,
         command_lines,
-        minimized_workspace,
     } = Settings::from_environment()?;
     let instance = Instance::from_environment()?;
     let catalog = AppCatalog::read_installed();
@@ -94,7 +93,6 @@ fn run_shell() -> Result<(), ShellError> {
             instance: &instance,
             catalog: &catalog,
             pinned: &pinned,
-            minimized: &minimized_workspace,
             monitor: &bar_monitor,
         };
         spawn(scope, "hyprland-watch", move || {
@@ -107,7 +105,6 @@ fn run_shell() -> Result<(), ShellError> {
         let (windows, window_requests) = mpsc::sync_channel(0);
         let window_commands = WindowCommands {
             instance: &instance,
-            monitor: &bar_monitor,
             command_lines: &command_lines,
         };
         spawn(scope, "window-commands", move || {

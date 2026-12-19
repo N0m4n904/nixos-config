@@ -11,8 +11,6 @@ pub const SIDE: Dp = Dp::new(60.0);
 const MARK_ROOM: Dp = Dp::new((SIDE.get() - ICON.get()) / 2.0);
 const DOT: Size = Size::new(Dp::new(5.0), Dp::new(3.0));
 const WIDE_DOT: Size = Size::new(Dp::new(12.0), Dp::new(3.0));
-const HOLLOW_DOT: Size = Size::new(Dp::new(7.0), Dp::new(4.0));
-const HOLLOW_DOT_LINE: Dp = Dp::new(1.0);
 
 pub fn compose(ui: &mut Ui, shown: &ShownTile, actions: &Actions) {
     let ShownTile { tile, icon } = shown;
@@ -49,14 +47,6 @@ fn compose_mark(ui: &mut Ui, mark: RunningMark) {
         RunningMark::None => return,
         RunningMark::Dot => filled(DOT),
         RunningMark::WideDot => filled(WIDE_DOT),
-        RunningMark::HollowDot => (
-            HOLLOW_DOT,
-            Modifier::new().border(
-                tint::ACCENT,
-                HOLLOW_DOT_LINE,
-                Corners::all(HOLLOW_DOT.height / 2.0),
-            ),
-        ),
     };
     ui.spacer(Dp::ZERO, (MARK_ROOM - size.height) / 2.0, Modifier::new());
     ui.spacer(size.width, size.height, look);

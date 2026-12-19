@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::*;
-use hyprland_ipc::{SpecialWorkspaceRefusal, WindowAddressRefusal};
+use hyprland_ipc::WindowAddressRefusal;
 use hyprland_shell_data::apps::{DesktopId, DesktopIdRefusal};
 
 #[derive(Debug, thiserror::Error)]
@@ -9,8 +9,6 @@ enum DockTestFailure {
     Address(#[from] WindowAddressRefusal),
     #[error(transparent)]
     Id(#[from] DesktopIdRefusal),
-    #[error(transparent)]
-    Workspace(#[from] SpecialWorkspaceRefusal),
 }
 
 type TestResult = Result<(), DockTestFailure>;
@@ -70,12 +68,6 @@ fn on_workspace(id: i64) -> Workspace {
     })
 }
 
-fn minimized_workspace() -> Workspace {
-    Workspace::Special {
-        name: "special:minimized".to_owned(),
-    }
-}
-
 fn session() -> Result<Vec<Client>, WindowAddressRefusal> {
     let mut zen = window("0x5d9cc9e04a80", "zen-beta", on_workspace(2))?;
     zen.focus_history = 0;
@@ -83,18 +75,16 @@ fn session() -> Result<Vec<Client>, WindowAddressRefusal> {
         window("0x5d9cc9cf1200", "org.gnome.Terminal", on_workspace(1))?,
         zen,
         window("0x5d9cc9e1b3c0", "zen-beta", on_workspace(2))?,
-        window("0x5d9cc9f0e300", "spotify", minimized_workspace())?,
+        window("0x5d9cc9f0e300", "spotify", on_workspace(3))?,
         window("0x5d9cc9f2a100", "thunderbird", on_workspace(2))?,
         window("0x5d9cc9f4b200", "hyprland-frame", on_workspace(2))?,
     ])
 }
 
 fn arranged(clients: &[Client]) -> Result<Arrangement, DockTestFailure> {
-    let minimized: SpecialWorkspace = "minimized".parse()?;
     let desktop = Desktop {
         clients,
         shown_workspace: Some(&SHOWN),
-        minimized: &minimized,
     };
     Ok(Arrangement::of(&pinned()?, &desktop, installed))
 }
@@ -123,7 +113,7 @@ fn pinned_apps_come_first_in_their_order_then_running_ones() -> TestResult {
 }
 
 #[test]
-fn the_mark_shows_whether_an_app_has_none_one_several_or_only_minimized_windows() -> TestResult {
+fn the_mark_shows_whether_an_app_has_none_one_or_several_windows() -> TestResult {
     let arrangement = arranged(&session()?)?;
     let marks: Vec<RunningMark> = (arrangement.tiles.iter())
         .map(DockTile::running_mark)
@@ -134,7 +124,7 @@ fn the_mark_shows_whether_an_app_has_none_one_several_or_only_minimized_windows(
             RunningMark::None,
             RunningMark::Dot,
             RunningMark::WideDot,
-            RunningMark::HollowDot,
+            RunningMark::Dot,
             RunningMark::Dot,
         ]
     );
@@ -142,7 +132,7 @@ fn the_mark_shows_whether_an_app_has_none_one_several_or_only_minimized_windows(
 }
 
 #[test]
-fn a_press_starts_focuses_cycles_or_brings_back() -> TestResult {
+fn a_press_starts_focuses_or_cycles() -> TestResult {
     let arrangement = arranged(&session()?)?;
     let commands: Vec<Option<WindowCommand>> =
         ["Signal", "Terminal", "Zen Browser (Beta)", "Spotify"]
@@ -157,20 +147,8 @@ fn a_press_starts_focuses_cycles_or_brings_back() -> TestResult {
             )?)),
             Some(WindowCommand::Focus("0x5d9cc9cf1200".parse()?)),
             Some(WindowCommand::Focus("0x5d9cc9e1b3c0".parse()?)),
-            Some(WindowCommand::BringBack("0x5d9cc9f0e300".parse()?)),
+            Some(WindowCommand::Focus("0x5d9cc9f0e300".parse()?)),
         ]
-    );
-    Ok(())
-}
-
-#[test]
-fn cycling_reaches_a_minimized_window_and_brings_it_back() -> TestResult {
-    let mut clients = session()?;
-    clients[2].workspace = minimized_workspace();
-    let arrangement = arranged(&clients)?;
-    assert_eq!(
-        tile(&arrangement, "Zen Browser (Beta)").map(DockTile::command_on_press),
-        Some(WindowCommand::BringBack("0x5d9cc9e1b3c0".parse()?))
     );
     Ok(())
 }

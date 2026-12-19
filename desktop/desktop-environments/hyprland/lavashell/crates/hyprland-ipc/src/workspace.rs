@@ -13,10 +13,3 @@ pub struct NormalWorkspace {
     pub id: i64,
     pub name: String,
 }
-
-impl NormalWorkspace {
-    #[must_use]
-    pub fn selector(&self) -> String {
-        self.id.to_string()
-    }
-}
