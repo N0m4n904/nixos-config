@@ -4,7 +4,8 @@ mod tests;
 
 use hyprland_shell_data::media::NowPlaying;
 use hyprland_shell_data::quantity::{
-    BitsPerSecond, BytesPerSecond, Celsius, Fraction, Gigahertz, Percent,
+    BYTES_PER_KIBIBYTE, BYTES_PER_MEBIBYTE, BitsPerSecond, BytesPerSecond, Celsius, Fraction,
+    Gigahertz, Percent,
 };
 use jiff::ZonedDateTime;
 
@@ -43,6 +44,18 @@ pub fn rate(throughput: BytesPerSecond) -> String {
     };
     let tenths = bytes.saturating_add(tenth / 2) / tenth;
     format!("{}.{} {unit}", tenths / TENTHS, tenths % TENTHS)
+}
+
+pub fn binary_size(bytes: u64) -> String {
+    let (unit_bytes, unit) = if bytes >= BYTES_PER_MEBIBYTE {
+        (BYTES_PER_MEBIBYTE, "MiB")
+    } else if bytes >= BYTES_PER_KIBIBYTE {
+        (BYTES_PER_KIBIBYTE, "KiB")
+    } else {
+        (1, "B")
+    };
+    let units = bytes.saturating_add(unit_bytes / 2) / unit_bytes;
+    format!("{units} {unit}")
 }
 
 pub fn link_speed(speed: BitsPerSecond) -> String {

@@ -10,6 +10,10 @@ use futures_lite::future;
 use hyprland_shell_data::audio::{self, AudioCommand, AudioReading, Output, Volume};
 use hyprland_shell_data::battery::{self, Battery};
 use hyprland_shell_data::bluetooth::{self, Bluetooth, BluetoothCommand};
+use hyprland_shell_data::clipboard::{
+    self, ClipboardCommand, ClipboardEntry, ClipboardPrograms, ClipboardReading, CopyOutcome,
+    EntryContent, EntryId, PictureFormat,
+};
 use hyprland_shell_data::clock;
 use hyprland_shell_data::media::{self, MediaCommand, NowPlaying};
 use hyprland_shell_data::network::{self, JoinAttempt, Network, NetworkCommand};
@@ -20,7 +24,9 @@ use hyprland_shell_data::vitals::{self, Vitals};
 use jiff::ZonedDateTime;
 use lavashell::errors::message_chain;
 use lavashell::prelude::{Image, MessageSender};
+use std::collections::BTreeMap;
 use std::convert::Infallible;
+use std::mem;
 use std::sync::mpsc;
 use zbus::Connection;
 
@@ -31,6 +37,8 @@ pub enum Reading {
     Network(Option<Network>),
     NetworkJoin(JoinAttempt),
     Bluetooth(Option<Bluetooth>),
+    ClipboardHistory(Option<Vec<ShownClipboardEntry>>),
+    ClipboardCopy(CopyOutcome),
     Media(Option<ShownMedia>),
     Volume(Option<Volume>),
     AudioOutputs(Option<Vec<Output>>),
@@ -47,6 +55,14 @@ pub struct ShownMedia {
     pub playing: NowPlaying,
     pub art: Option<Image>,
 }
+
+#[derive(Clone)]
+pub struct ShownClipboardEntry {
+    pub entry: ClipboardEntry,
+    pub thumbnail: Option<Image>,
+}
+
+pub struct ClipboardCopied;
 
 #[derive(Clone)]
 pub struct ShownTrayItem {
@@ -168,6 +184,69 @@ pub fn follow_audio(readings: &MessageSender<Reading>, commands: &mpsc::Receiver
     }
 }
 
+pub fn follow_clipboard(
+    programs: &ClipboardPrograms,
+    commands: &mpsc::Receiver<ClipboardCommand>,
+    readings: &MessageSender<Reading>,
+    copied: &MessageSender<ClipboardCopied>,
+) {
+    let mut thumbnails = ClipboardThumbnails::default();
+    clipboard::follow(programs, commands, |reading| match reading {
+        ClipboardReading::History(entries) => {
+            let shown = entries.map(|entries| thumbnails.show(programs, entries));
+            send(readings, Reading::ClipboardHistory(shown));
+        }
+        ClipboardReading::Copy(outcome) => {
+            if let CopyOutcome::Copied(_) = outcome {
+                send(copied, ClipboardCopied);
+            }
+            send(readings, Reading::ClipboardCopy(outcome));
+        }
+    });
+}
+
+#[derive(Default)]
+struct ClipboardThumbnails(BTreeMap<EntryId, Option<Image>>);
+
+impl ClipboardThumbnails {
+    fn show(
+        &mut self,
+        programs: &ClipboardPrograms,
+        entries: Vec<ClipboardEntry>,
+    ) -> Vec<ShownClipboardEntry> {
+        let mut earlier = mem::take(&mut self.0);
+        (entries.into_iter())
+            .map(|entry| {
+                let thumbnail = match &entry.content {
+                    EntryContent::Picture(picture) => (self.0.entry(entry.id))
+                        .or_insert_with(|| {
+                            (earlier.remove(&entry.id)).unwrap_or_else(|| {
+                                clipboard_thumbnail(programs, entry.id, picture.format)
+                            })
+                        })
+                        .clone(),
+                    EntryContent::Text(_) => None,
+                };
+                ShownClipboardEntry { entry, thumbnail }
+            })
+            .collect()
+    }
+}
+
+fn clipboard_thumbnail(
+    programs: &ClipboardPrograms,
+    entry: EntryId,
+    format: PictureFormat,
+) -> Option<Image> {
+    if format != PictureFormat::Png {
+        return None;
+    }
+    let picture = (programs.decode(entry))
+        .inspect_err(|failure| log::warn!("{}", message_chain(failure)))
+        .ok()?;
+    pictures::png_thumbnail(&picture)
+}
+
 fn follow_session<'a>(
     executor: &LocalExecutor<'a>,
     session: &'a Connection,
@@ -241,8 +320,8 @@ fn connect(bus: &str, connection: zbus::Result<Connection>) -> Option<Connection
         .ok()
 }
 
-fn send(readings: &MessageSender<Reading>, reading: Reading) {
-    if let Err(refusal) = readings.send(reading) {
+fn send<M>(messages: &MessageSender<M>, message: M) {
+    if let Err(refusal) = messages.send(message) {
         log::debug!("{refusal}");
     }
 }

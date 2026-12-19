@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::dock::shown::ShownDock;
 use crate::hyprland_watch::HyprlandLost;
-use crate::sources::{Reading, ShownMedia, ShownNotification, ShownTrayItem};
+use crate::sources::{Reading, ShownClipboardEntry, ShownMedia, ShownNotification, ShownTrayItem};
 use hyprland_shell_data::audio::{Output, Volume};
 use hyprland_shell_data::battery::Battery;
 use hyprland_shell_data::bluetooth::Bluetooth;
+use hyprland_shell_data::clipboard::CopyOutcome;
 use hyprland_shell_data::network::{JoinAttempt, Network};
 use hyprland_shell_data::tray::TrayMenu;
 use hyprland_shell_data::vitals::Vitals;
@@ -19,6 +20,8 @@ pub struct Readings {
     pub network: State<Option<Network>>,
     pub network_join: State<Option<JoinAttempt>>,
     pub bluetooth: State<Option<Bluetooth>>,
+    pub clipboard: State<Option<Vec<ShownClipboardEntry>>>,
+    pub clipboard_copy: State<Option<CopyOutcome>>,
     pub media: State<Option<ShownMedia>>,
     pub volume: State<Option<Volume>>,
     pub audio_outputs: State<Option<Vec<Output>>>,
@@ -39,6 +42,8 @@ impl Readings {
             network: State::new(None),
             network_join: State::new(None),
             bluetooth: State::new(None),
+            clipboard: State::new(None),
+            clipboard_copy: State::new(None),
             media: State::new(None),
             volume: State::new(None),
             audio_outputs: State::new(None),
@@ -59,6 +64,8 @@ impl Readings {
             Reading::Network(network) => self.network.set(network),
             Reading::NetworkJoin(attempt) => self.network_join.set(Some(attempt)),
             Reading::Bluetooth(bluetooth) => self.bluetooth.set(bluetooth),
+            Reading::ClipboardHistory(entries) => self.clipboard.set(entries),
+            Reading::ClipboardCopy(outcome) => self.clipboard_copy.set(Some(outcome)),
             Reading::Media(media) => self.media.set(media),
             Reading::Volume(volume) => self.volume.set(volume),
             Reading::AudioOutputs(outputs) => self.audio_outputs.set(outputs),

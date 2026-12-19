@@ -19,17 +19,6 @@ let
   hyprlandCfg = config.foundrix.components.desktop-environments.hyprland;
   toLua = lib.generators.toLua { };
 
-  # Mirrors the $mainMod SHIFT+V binding foundrix installs, so the bar's clipboard
-  # button and the keybinding open the same picker.
-  clipboardHistory = pkgs.writeShellScript "clipboard-history" (
-    lib.concatStringsSep " " [
-      "${cliphist} list |"
-      "wofi --gtk-dark --normal-window -i --dmenu -p 'Search clipboard history…' -M multi-contains -i |"
-      "${cliphist} decode |"
-      wlCopy
-    ]
-  );
-
   applicationLauncher = "${hyprlandCfg.menu} --show drun -p 'Search applications…' -M multi-contains -i -O alphabetical";
 
   # The ultrawide, which carries the bar, the dock and the panels.
@@ -267,7 +256,9 @@ in
             # Quoted, because systemd splits unquoted assignments at spaces.
             Environment = map (assignment: ''"${assignment}"'') [
               "HYPRLAND_SHELL_BAR_MONITOR=${mainMonitor}"
-              "HYPRLAND_SHELL_CLIPBOARD_HISTORY=${clipboardHistory}"
+              # The clipboard panel reads the history foundrix stores with cliphist.
+              "HYPRLAND_SHELL_CLIPHIST=${cliphist}"
+              "HYPRLAND_SHELL_WL_COPY=${wlCopy}"
               # The same pinned applications GNOME's dash shows, from one shared list.
               "HYPRLAND_SHELL_DOCK_APPS=${lib.concatStringsSep ":" (import ../../favourite-apps.nix)}"
               # Started as systemd units, like everything else in the session.

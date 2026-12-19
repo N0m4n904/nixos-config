@@ -42,6 +42,10 @@ pub fn clipboard() -> &'static Icon {
     loaded(&lucide::CLIPBOARD)
 }
 
+pub fn picture() -> &'static Icon {
+    loaded(&lucide::IMAGE)
+}
+
 pub fn launcher() -> &'static Icon {
     loaded(&lucide::LAYOUT_GRID)
 }

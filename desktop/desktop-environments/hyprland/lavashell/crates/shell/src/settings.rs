@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::window_commands::CommandLines;
 use hyprland_shell_data::apps::{DesktopId, DesktopIdRefusal};
+use hyprland_shell_data::clipboard::ClipboardPrograms;
 use lavashell::prelude::{MonitorInfo, State};
 use std::env::{self, VarError};
-use std::path::PathBuf;
 
 const BAR_MONITOR: &str = "HYPRLAND_SHELL_BAR_MONITOR";
-const CLIPBOARD_HISTORY: &str = "HYPRLAND_SHELL_CLIPBOARD_HISTORY";
+const CLIPHIST: &str = "HYPRLAND_SHELL_CLIPHIST";
+const WL_COPY: &str = "HYPRLAND_SHELL_WL_COPY";
 const DOCK_APPS: &str = "HYPRLAND_SHELL_DOCK_APPS";
 const APP_LAUNCH: &str = "HYPRLAND_SHELL_APP_LAUNCH";
 const LAUNCHER: &str = "HYPRLAND_SHELL_LAUNCHER";
@@ -14,7 +15,7 @@ const DOCK_APPS_SEPARATOR: char = ':';
 
 pub struct Settings {
     pub bar_monitor: MonitorDescription,
-    pub clipboard_history: PathBuf,
+    pub clipboard_programs: ClipboardPrograms,
     pub dock_apps: Vec<DesktopId>,
     pub command_lines: CommandLines,
 }
@@ -38,7 +39,10 @@ impl Settings {
     pub fn from_environment() -> Result<Self, SettingsError> {
         Ok(Self {
             bar_monitor: MonitorDescription(read(BAR_MONITOR)?),
-            clipboard_history: read(CLIPBOARD_HISTORY)?.into(),
+            clipboard_programs: ClipboardPrograms {
+                cliphist: read(CLIPHIST)?.into(),
+                wl_copy: read(WL_COPY)?.into(),
+            },
             dock_apps: dock_apps(&read(DOCK_APPS)?)?,
             command_lines: CommandLines {
                 app_launch: read(APP_LAUNCH)?,

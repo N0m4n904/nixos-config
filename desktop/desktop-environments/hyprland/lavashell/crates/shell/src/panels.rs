@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 mod audio;
 mod bluetooth;
+mod clipboard;
 mod host;
 mod network;
 mod page_parts;
@@ -15,6 +16,7 @@ use lavashell::prelude::State;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Panel {
+    Clipboard,
     Bluetooth,
     Network,
     Audio,
@@ -31,6 +33,10 @@ impl OpenPanels {
 
     pub fn close_all(&self) {
         self.0.set(Vec::new());
+    }
+
+    pub fn close(&self, panel: Panel) {
+        self.0.update(|open| open.retain(|shown| *shown != panel));
     }
 
     pub fn toggle(&self, panel: Panel) {

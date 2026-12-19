@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use super::{OpenPanels, Panel, audio, bluetooth, network, quick_settings};
+use super::{OpenPanels, Panel, audio, bluetooth, clipboard, network, quick_settings};
 use crate::actions::Actions;
 use crate::readings::Readings;
 use hyprland_glass as glass;
@@ -19,7 +19,11 @@ struct HostedPanel {
     content: PanelContent,
 }
 
-const STACKED_LEFT_TO_RIGHT: [HostedPanel; 4] = [
+const STACKED_LEFT_TO_RIGHT: [HostedPanel; 5] = [
+    HostedPanel {
+        panel: Panel::Clipboard,
+        content: clipboard::compose,
+    },
     HostedPanel {
         panel: Panel::Bluetooth,
         content: bluetooth::compose,

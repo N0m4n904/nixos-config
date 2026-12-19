@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use crate::clipboard_history::{self, OpenRequest};
 use crate::panels::{OpenPanels, Panel};
 use crate::window_commands::WindowCommand;
 use async_channel::Sender;
 use hyprland_shell_data::audio::AudioCommand;
 use hyprland_shell_data::bluetooth::BluetoothCommand;
+use hyprland_shell_data::clipboard::ClipboardCommand;
 use hyprland_shell_data::media::MediaCommand;
 use hyprland_shell_data::network::NetworkCommand;
 use hyprland_shell_data::notifications::NotificationCommand;
@@ -20,7 +20,7 @@ pub struct Actions(Rc<Senders>);
 pub struct Senders {
     pub bus: BusSenders,
     pub audio: mpsc::Sender<AudioCommand>,
-    pub clipboard_history: SyncSender<OpenRequest>,
+    pub clipboard: mpsc::Sender<ClipboardCommand>,
     pub notifications: Sender<NotificationCommand>,
     pub panels: OpenPanels,
     pub windows: SyncSender<WindowCommand>,
@@ -70,8 +70,8 @@ impl Actions {
         report_refusal(self.0.notifications.try_send(command), command);
     }
 
-    pub fn open_clipboard_history(&self) {
-        clipboard_history::request_opening(&self.0.clipboard_history);
+    pub fn clipboard(&self, command: ClipboardCommand) {
+        report_refusal(self.0.clipboard.send(command), command);
     }
 
     pub fn toggle_panel(&self, panel: Panel) {

@@ -10,6 +10,7 @@ mod vitals;
 
 use crate::actions::Actions;
 use crate::icons;
+use crate::panels::Panel;
 use crate::readings::Readings;
 use crate::tray_menu::{self, MenuPlacement};
 use button::BarButton;
@@ -92,6 +93,6 @@ fn compose_clipboard(ui: &mut Ui, actions: &Actions) {
     };
     let actions = actions.clone();
     button::compose(ui, opener, Modifier::new(), move || {
-        actions.open_clipboard_history();
+        actions.toggle_panel(Panel::Clipboard);
     });
 }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use super::{celsius, clock, date, gigahertz, link_speed, now_playing, rate};
+use super::{binary_size, celsius, clock, date, gigahertz, link_speed, now_playing, rate};
 use hyprland_shell_data::media::{NowPlaying, Playback};
 use hyprland_shell_data::quantity::{BitsPerSecond, BytesPerSecond, Celsius, Gigahertz};
 use jiff::ZonedDateTime;
@@ -66,4 +66,12 @@ fn link_speeds_read_in_megabits_below_a_gigabit_and_gigabits_from_there() {
     assert_eq!(speed(866), "866 Mbps");
     assert_eq!(speed(1000), "1 Gbps");
     assert_eq!(speed(2500), "2.5 Gbps");
+}
+
+#[test]
+fn sizes_read_in_the_largest_binary_unit_they_fill_like_cliphist_names_them() {
+    assert_eq!(binary_size(512), "512 B");
+    assert_eq!(binary_size(412 * 1024), "412 KiB");
+    assert_eq!(binary_size(2 * 1024 * 1024), "2 MiB");
+    assert_eq!(binary_size(1024 * 1024 + 600 * 1024), "2 MiB");
 }

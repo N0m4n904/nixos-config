@@ -2,7 +2,6 @@
 #![forbid(unsafe_code)]
 mod actions;
 mod bar;
-mod clipboard_history;
 mod dock;
 mod format;
 mod hyprland_watch;
@@ -23,9 +22,10 @@ use hyprland_shell_data::apps::{self, AppCatalog, DesktopId};
 use hyprland_watch::{FocusMoved, HyprlandLost, WatchReports};
 use lavashell::errors::message_chain;
 use lavashell::prelude::*;
-use panels::OpenPanels;
+use panels::{OpenPanels, Panel};
 use readings::Readings;
 use settings::{MonitorDescription, Settings, SettingsError};
+use sources::ClipboardCopied;
 use std::convert::Infallible;
 use std::io;
 use std::process::ExitCode;
@@ -47,7 +47,7 @@ fn main() -> ExitCode {
 fn run_shell() -> Result<(), ShellError> {
     let Settings {
         bar_monitor,
-        clipboard_history,
+        clipboard_programs,
         dock_apps,
         command_lines,
     } = Settings::from_environment()?;
@@ -65,11 +65,15 @@ fn run_shell() -> Result<(), ShellError> {
         let open_panels = OpenPanels::new();
         let closing = open_panels.clone();
         let focus_moved = app.on_message(move |FocusMoved| closing.close_all());
+        let closing = open_panels.clone();
+        let clipboard_copied =
+            app.on_message(move |ClipboardCopied| closing.close(Panel::Clipboard));
         let (bus, bus_commands) = sources::bus_channels();
         let (audio, audio_commands) = mpsc::channel();
-        let (clipboard_requests, opening) = mpsc::sync_channel(0);
+        let (clipboard, clipboard_commands) = mpsc::channel();
         let (notification_commands, notification_requests) = async_channel::unbounded();
-        let (on_bus, on_audio, on_notifications, on_hyprland) = (
+        let (on_bus, on_audio, on_clipboard, on_notifications, on_hyprland) = (
+            reported.clone(),
             reported.clone(),
             reported.clone(),
             reported.clone(),
@@ -85,9 +89,14 @@ fn run_shell() -> Result<(), ShellError> {
         spawn(scope, "shell-audio", move || {
             sources::follow_audio(&on_audio, &audio_commands);
         })?;
-        let picker = &clipboard_history;
-        spawn(scope, "clipboard-history", move || {
-            clipboard_history::open_on_request(picker, &opening);
+        let programs = &clipboard_programs;
+        spawn(scope, "shell-clipboard", move || {
+            sources::follow_clipboard(
+                programs,
+                &clipboard_commands,
+                &on_clipboard,
+                &clipboard_copied,
+            );
         })?;
         let dock_sources = DockSources {
             instance: &instance,
@@ -113,7 +122,7 @@ fn run_shell() -> Result<(), ShellError> {
         let actions = Actions::new(Senders {
             bus,
             audio,
-            clipboard_history: clipboard_requests,
+            clipboard,
             notifications: notification_commands,
             panels: open_panels.clone(),
             windows,
