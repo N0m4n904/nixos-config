@@ -125,13 +125,12 @@ pub async fn serve<T: Clone + PartialEq, C>(
         match future::or(next_change, next_command).await {
             None => return,
             Some(Some(command)) => obey(&reported, command).await,
-            Some(None) => {
-                let current = read().await;
-                if current != reported {
-                    reported = current;
-                    report(reported.clone());
-                }
-            }
+            Some(None) => {}
+        }
+        let current = read().await;
+        if current != reported {
+            reported = current;
+            report(reported.clone());
         }
     }
 }
