@@ -1,20 +1,30 @@
 {
-  "tag": "cachyos-11.0-20261015-slr",
+  "tag": "cachyos-11.0-20261204-slr",
   "assets": {
     "arm64": {
-      "name": "proton-cachyos-11.0-20261015-slr-arm64.tar.xz",
-      "url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20261015-slr/proton-cachyos-11.0-20261015-slr-arm64.tar.xz",
-      "digest": "sha256:c2849f62026a494bf6a43a36b35a63b3b796d480d141eea125d117b40f0f4107"
+      "name": "proton-cachyos-11.0-20261204-slr-arm64.tar.xz",
+      "url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20261204-slr/proton-cachyos-11.0-20261204-slr-arm64.tar.xz",
+      "digest": "sha256:71d33d0144bf6baf30fc8f99fcced94d65f475b5d80be5e88ded54d8ba579d8d"
+    },
+    "x86_64-llvm": {
+      "name": "proton-cachyos-11.0-20261204-slr-x86_64-llvm.tar.xz",
+      "url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20261204-slr/proton-cachyos-11.0-20261204-slr-x86_64-llvm.tar.xz",
+      "digest": "sha256:506fbcc1d114285bbc170e4427c018de409e8aa5df5acd11cf9b81a2123442be"
     },
     "x86_64": {
-      "name": "proton-cachyos-11.0-20261015-slr-x86_64.tar.xz",
-      "url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20261015-slr/proton-cachyos-11.0-20261015-slr-x86_64.tar.xz",
-      "digest": "sha256:35e16eab636724e3ed7aa8e2dbc33eb8e102e0c63bbc28b5a39af544c75d5bd3"
+      "name": "proton-cachyos-11.0-20261204-slr-x86_64.tar.xz",
+      "url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20261204-slr/proton-cachyos-11.0-20261204-slr-x86_64.tar.xz",
+      "digest": "sha256:16c7ce58c51379210e80c6ea90df688b86bcae7bfe3824acf7d558446a2b5cf9"
+    },
+    "x86_64_v3-llvm": {
+      "name": "proton-cachyos-11.0-20261204-slr-x86_64_v3-llvm.tar.xz",
+      "url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20261204-slr/proton-cachyos-11.0-20261204-slr-x86_64_v3-llvm.tar.xz",
+      "digest": "sha256:ec773ddf48c860bb91a398670169851156b10d52e4a4ea078d65f87e0cc76cea"
     },
     "x86_64_v3": {
-      "name": "proton-cachyos-11.0-20261015-slr-x86_64_v3.tar.xz",
-      "url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20261015-slr/proton-cachyos-11.0-20261015-slr-x86_64_v3.tar.xz",
-      "digest": "sha256:4f125bd7d2c724dc7d2d0553ca42f18c67022a6006e8629fe7f78d160a9ebdfb"
+      "name": "proton-cachyos-11.0-20261204-slr-x86_64_v3.tar.xz",
+      "url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20261204-slr/proton-cachyos-11.0-20261204-slr-x86_64_v3.tar.xz",
+      "digest": "sha256:875d5f4fd82afc9f0a1270073092fd84855e32bcb7b48979f6e4eb2cafb872e9"
     }
   }
 }
