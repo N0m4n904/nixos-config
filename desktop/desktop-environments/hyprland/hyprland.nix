@@ -150,10 +150,6 @@ in
 
       settings = {
         config = {
-          # GNOME focuses on click; foundrix defaults to focus-follows-mouse, which
-          # makes keystrokes land in whatever the pointer happens to be resting over.
-          input.follow_mouse = lib.mkForce 0;
-
           # Off globally so a VRR-capable panel only gets it by opting in through its
           # monitor rule. The reverse - on globally, off per monitor - would leave the
           # G-Sync Dell flickering if the per-monitor value lost the merge.
