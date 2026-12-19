@@ -7,13 +7,12 @@ use crate::bar::button::{self, BarButton, ButtonSize};
 use crate::icons;
 use crate::sources::ShownNotification;
 use hyprland_glass::{self as glass, tint, type_size};
-use hyprland_shell_data::notifications::{NotificationCommand, TextRun, Urgency};
+use hyprland_shell_data::notifications::{NotificationCommand, TextRun};
 use lavashell::prelude::*;
 
 const WIDTH: Dp = Dp::new(380.0);
 const ROUNDING: Dp = Dp::new(18.0);
 const PADDING: Dp = Dp::new(12.0);
-const STRIPE_ROOM: Dp = Dp::new(4.0);
 const ICON: Dp = Dp::new(24.0);
 const LINE_GAP: Dp = Dp::new(2.0);
 const BODY_LINES: usize = 4;
@@ -21,12 +20,6 @@ const CLOSE: ButtonSize = ButtonSize {
     diameter: Dp::new(20.0),
     icon: Dp::new(13.0),
 };
-const STRIPE_OFFSET: Point = Point::new(Dp::new(3.0), Dp::ZERO);
-const LOW_STRIPE: Shadow = constant!(Shadow::new(tint::MUTED, Dp::ZERO, STRIPE_OFFSET)).inset(true);
-const NORMAL_STRIPE: Shadow =
-    constant!(Shadow::new(tint::BLUE, Dp::ZERO, STRIPE_OFFSET)).inset(true);
-const CRITICAL_STRIPE: Shadow =
-    constant!(Shadow::new(tint::RED, Dp::ZERO, STRIPE_OFFSET)).inset(true);
 
 pub fn compose(ui: &mut Ui, shown: &ShownNotification, actions: &Actions) {
     let ShownNotification { notification, icon } = shown;
@@ -34,7 +27,7 @@ pub fn compose(ui: &mut Ui, shown: &ShownNotification, actions: &Actions) {
     let card = Modifier::new()
         .width(WIDTH)
         .material(
-            glass::bar(WindowActivation::Active, WIDTH).shadow(stripe(content.urgency)),
+            glass::bar(WindowActivation::Active, WIDTH),
             Corners::all(ROUNDING),
         )
         .accessible_name(content.summary.clone());
@@ -45,12 +38,7 @@ pub fn compose(ui: &mut Ui, shown: &ShownNotification, actions: &Actions) {
         |ui| {
             let line = Modifier::new()
                 .fill_max_width()
-                .insets(Insets {
-                    top: PADDING,
-                    right: PADDING,
-                    bottom: PADDING,
-                    left: PADDING + STRIPE_ROOM,
-                })
+                .insets(Insets::all(PADDING))
                 .gap(PADDING)
                 .align_items(Align::Start);
             ui.row(line, |ui| {
@@ -121,12 +109,4 @@ fn styled_body(body: &[TextRun]) -> (String, Vec<TextSpan>) {
         }
     }
     (text, spans)
-}
-
-const fn stripe(urgency: Urgency) -> Shadow {
-    match urgency {
-        Urgency::Low => LOW_STRIPE,
-        Urgency::Normal => NORMAL_STRIPE,
-        Urgency::Critical => CRITICAL_STRIPE,
-    }
 }
