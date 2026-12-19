@@ -12,7 +12,7 @@ pub enum IconFile {
 }
 
 impl AppIcon {
-    pub(super) fn new(value: &str) -> Self {
+    pub(crate) fn new(value: &str) -> Self {
         Self(value.to_owned())
     }
 

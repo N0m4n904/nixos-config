@@ -20,6 +20,7 @@ libpulse-binding.workspace = true
 log.workspace = true
 num-traits.workspace = true
 procfs.workspace = true
+roxmltree.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 url.workspace = true

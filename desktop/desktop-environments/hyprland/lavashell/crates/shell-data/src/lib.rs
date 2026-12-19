@@ -9,6 +9,7 @@ pub mod clock;
 mod icon_theme;
 pub mod media;
 pub mod network;
+pub mod notifications;
 pub mod power;
 pub mod quantity;
 pub mod tray;
