@@ -4,7 +4,7 @@ use crate::actions::Actions;
 use crate::icons;
 use crate::panels::page_parts::{self as parts, Pill, PillLook};
 use crate::panels::page_stack::Navigation;
-use hyprland_glass::{self as glass, tint, type_size};
+use hyprland_glass::tint;
 use hyprland_shell_data::network::{
     Device, JoinOutcome, JoinRequest, NetworkCommand, Passphrase, WifiNetwork,
 };
@@ -15,8 +15,6 @@ const PASSWORD: &str = "Password";
 const ENTER_PASSWORD: &str = "Enter password";
 const CONNECT: &str = "Connect";
 const CONNECTING: &str = "Connecting…";
-const FIELD_HEIGHT: Dp = Dp::new(36.0);
-const FIELD_PADDING: Dp = Dp::new(14.0);
 const MASK: char = '•';
 
 pub fn open(
@@ -121,13 +119,7 @@ fn compose_field(ui: &mut Ui, passphrase: &ProtectedText, mut join: impl FnMut()
         }
         enter
     };
-    let field = Modifier::new()
-        .fill_max_width()
-        .height(FIELD_HEIGHT)
-        .material(glass::field(), Corners::all(FIELD_HEIGHT / 2.0))
-        .padding_xy(FIELD_PADDING, Dp::ZERO)
-        .font_size(type_size::BODY)
-        .color(tint::TEXT)
+    let field = parts::field_frame()
         .accessible_name(PASSWORD)
         .on_key(submit)
         .tag(PASSWORD_FIELD);

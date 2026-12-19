@@ -2,7 +2,9 @@
 mod controls;
 mod facts;
 
-pub use controls::{Pill, PillLook, compose_pill_button, compose_scan_button, compose_switch};
+pub use controls::{
+    Pill, PillLook, compose_pill_button, compose_scan_button, compose_switch, field_frame,
+};
 pub use facts::{Fact, compose_facts};
 
 use crate::icons;
