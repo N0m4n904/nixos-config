@@ -10,6 +10,8 @@ const PARTS_PER_MILLION: u32 = 1_000_000;
 const MEGAHERTZ_PER_GIGAHERTZ: f64 = 1000.0;
 const BITS_PER_KILOBIT: u64 = 1000;
 const BITS_PER_MEGABIT: u64 = 1_000_000;
+pub const BYTES_PER_KIBIBYTE: u64 = 1024;
+pub const BYTES_PER_MEBIBYTE: u64 = BYTES_PER_KIBIBYTE * BYTES_PER_KIBIBYTE;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Celsius {

@@ -967,6 +967,7 @@ dependencies = [
  "freedesktop-icons",
  "futures-lite",
  "jiff",
+ "lavashell-error-chain",
  "libpulse-binding",
  "log",
  "num-traits",

@@ -5,6 +5,7 @@ pub mod audio;
 pub mod battery;
 pub mod bluetooth;
 mod bus;
+pub mod clipboard;
 pub mod clock;
 mod icon_theme;
 pub mod media;
