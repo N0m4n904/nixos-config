@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use hyprland_shell_data::audio::Volume;
 use hyprland_shell_data::battery::Battery;
-use hyprland_shell_data::bluetooth::BluetoothSummary;
+use hyprland_shell_data::bluetooth::{BluetoothSummary, DeviceKind};
 use hyprland_shell_data::media::{LoopStatus, Playback};
 use hyprland_shell_data::quantity::Percent;
 use lavashell::prelude::Icon;
@@ -94,6 +94,31 @@ pub fn bluetooth(summary: &BluetoothSummary) -> &'static Icon {
         BluetoothSummary::On => loaded(&lucide::BLUETOOTH),
         BluetoothSummary::Off | BluetoothSummary::NoAdapter => loaded(&lucide::BLUETOOTH_OFF),
     }
+}
+
+pub fn bluetooth_adapter(powered: bool) -> &'static Icon {
+    if powered {
+        loaded(&lucide::BLUETOOTH)
+    } else {
+        loaded(&lucide::BLUETOOTH_OFF)
+    }
+}
+
+pub fn bluetooth_device(kind: DeviceKind) -> &'static Icon {
+    match kind {
+        DeviceKind::Headphones => loaded(&lucide::HEADPHONES),
+        DeviceKind::Speaker => loaded(&lucide::SPEAKER),
+        DeviceKind::Keyboard => loaded(&lucide::KEYBOARD),
+        DeviceKind::Mouse => loaded(&lucide::MOUSE),
+        DeviceKind::GameController => loaded(&lucide::GAMEPAD_2),
+        DeviceKind::Phone => loaded(&lucide::SMARTPHONE),
+        DeviceKind::Computer => loaded(&lucide::LAPTOP),
+        DeviceKind::Other => loaded(&lucide::BLUETOOTH),
+    }
+}
+
+pub fn paired() -> &'static Icon {
+    loaded(&lucide::LINK)
 }
 
 pub fn network(connected: bool) -> &'static Icon {

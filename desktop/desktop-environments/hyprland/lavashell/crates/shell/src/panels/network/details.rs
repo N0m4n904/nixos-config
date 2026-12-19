@@ -24,6 +24,7 @@ pub fn compose(ui: &mut Ui, device: &Device, context: &PageContext<'_>) {
         lit: false,
         name: ROUTES,
         detail: None,
+        level: None,
         mark: None,
         end: RowEnd::Opens,
     };

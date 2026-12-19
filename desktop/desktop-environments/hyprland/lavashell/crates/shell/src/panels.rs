@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 mod audio;
+mod bluetooth;
 mod host;
 mod network;
 mod page_parts;

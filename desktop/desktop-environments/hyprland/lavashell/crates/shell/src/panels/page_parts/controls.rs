@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use super::sized;
+use super::{INSET, sized};
 use crate::icons;
 use crate::panels::page_stack::started_once;
 use hyprland_glass::{self as glass, tint, type_size};
@@ -10,6 +10,11 @@ const BUTTON_HEIGHT: Dp = Dp::new(38.0);
 const SCAN_ICON: Dp = Dp::new(13.0);
 const SPIN_TURN: Duration = Duration::from_secs(1);
 const SCAN_AGAIN: &str = "Scan again";
+const SWITCH_LINE_HEIGHT: Dp = Dp::new(32.0);
+const TRACK_WIDTH: Dp = Dp::new(40.0);
+const TRACK_HEIGHT: Dp = Dp::new(22.0);
+const THUMB_INSET: Dp = Dp::new(2.0);
+const THUMB_DIAMETER: Dp = Dp::new(18.0);
 
 pub struct Pill<'a> {
     pub label: &'a str,
@@ -77,4 +82,50 @@ pub fn compose_scan_button(ui: &mut Ui, scanning: bool, scan: impl FnMut() + 'st
     }
     let button = icon.accessible_name(SCAN_AGAIN);
     ui.icon_button(icons::scan(), sized(SCAN_ICON), button, scan);
+}
+
+pub fn compose_switch(ui: &mut Ui, label: &str, on: bool, change: impl FnMut(bool) + 'static) {
+    let switch = Modifier::new()
+        .fill_max_width()
+        .height(SWITCH_LINE_HEIGHT)
+        .accessible_name(label);
+    let line = Modifier::new()
+        .fill_max_width()
+        .fill_max_height()
+        .padding_xy(INSET, Dp::ZERO)
+        .align_items(Align::Center);
+    ui.toggle(on, switch, change, |ui, on| {
+        ui.row(line, |ui| {
+            let text = Modifier::new()
+                .weight(1.0)
+                .max_lines(1)
+                .font_size(type_size::BODY)
+                .color(tint::TEXT);
+            ui.text(label, text);
+            let track = if on {
+                glass::lit(TRACK_HEIGHT)
+            } else {
+                glass::field()
+            };
+            let frame = Modifier::new()
+                .width(TRACK_WIDTH)
+                .height(TRACK_HEIGHT)
+                .material(track, Corners::all(TRACK_HEIGHT / 2.0))
+                .padding(THUMB_INSET)
+                .align_items(Align::Center);
+            ui.row(frame, |ui| {
+                if on {
+                    ui.space(Modifier::new());
+                }
+                let thumb = Modifier::new()
+                    .width(THUMB_DIAMETER)
+                    .height(THUMB_DIAMETER)
+                    .material(
+                        glass::button(THUMB_DIAMETER),
+                        Corners::all(THUMB_DIAMETER / 2.0),
+                    );
+                ui.row(thumb, |_| {});
+            });
+        });
+    });
 }

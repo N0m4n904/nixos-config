@@ -20,6 +20,7 @@ pub fn compose(ui: &mut Ui, devices: &[Device], context: &PageContext<'_>) {
             lit: device.connected,
             name: labels::device_name(device),
             detail: Some(labels::connection_state(device.connected).to_owned()),
+            level: None,
             mark: device.primary.then(icons::default_route),
             end: RowEnd::Opens,
         };

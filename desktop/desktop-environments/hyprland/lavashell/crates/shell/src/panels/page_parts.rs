@@ -2,7 +2,7 @@
 mod controls;
 mod facts;
 
-pub use controls::{Pill, PillLook, compose_pill_button, compose_scan_button};
+pub use controls::{Pill, PillLook, compose_pill_button, compose_scan_button, compose_switch};
 pub use facts::{Fact, compose_facts};
 
 use crate::icons;
@@ -25,21 +25,33 @@ const END_ICON: Dp = Dp::new(14.0);
 const LABEL_HEIGHT: Dp = Dp::new(24.0);
 pub const INSET: Dp = Dp::new(4.0);
 const NOTE_HEIGHT: Dp = Dp::new(60.0);
+const SUMMARY_ICON_DIAMETER: Dp = Dp::new(28.0);
+const CODE_SIZE: Sp = Sp::new(26.0);
 const BACK: &str = "Back";
+const SEPARATOR: &str = "•";
+const DETAIL_GAP: Dp = Dp::new(4.0);
 
 pub struct GlassRow<'a> {
     pub icon: &'static Icon,
     pub lit: bool,
     pub name: &'a str,
     pub detail: Option<String>,
+    pub level: Option<TintedText>,
     pub mark: Option<&'static Icon>,
     pub end: RowEnd,
+}
+
+pub struct TintedText {
+    pub text: String,
+    pub ink: Color,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum RowEnd {
     Opens,
     Checked,
+    CheckedOpens,
+    Linked,
     Nothing,
 }
 
@@ -128,21 +140,51 @@ fn compose_row_content(ui: &mut Ui, row: &GlassRow<'_>) {
             .font_weight(FontWeight::MEDIUM)
             .color(tint::TEXT);
         ui.text(row.name, name);
-        if let Some(detail) = &row.detail {
-            ui.text(detail.clone(), caption(tint::SECONDARY).max_lines(1));
-        }
+        ui.row(Modifier::new().gap(DETAIL_GAP), |ui| {
+            if let Some(detail) = &row.detail {
+                ui.text(detail.clone(), caption(tint::SECONDARY).max_lines(1));
+            }
+            if let Some(level) = &row.level {
+                ui.text(SEPARATOR, caption(tint::FAINT));
+                ui.text(level.text.clone(), caption(level.ink).max_lines(1));
+            }
+        });
     });
     if let Some(mark) = row.mark {
         ui.icon(mark, sized(MARK_ICON), Modifier::new().color(tint::ACCENT));
     }
-    let end = match row.end {
-        RowEnd::Opens => Some((icons::submenu(), tint::MUTED)),
-        RowEnd::Checked => Some((icons::checked(), tint::ACCENT)),
-        RowEnd::Nothing => None,
+    let opens = (icons::submenu(), tint::MUTED);
+    let checked = (icons::checked(), tint::ACCENT);
+    let ends: &[(&'static Icon, Color)] = match row.end {
+        RowEnd::Opens => &[opens],
+        RowEnd::Checked => &[checked],
+        RowEnd::CheckedOpens => &[checked, opens],
+        RowEnd::Linked => &[(icons::paired(), tint::MUTED)],
+        RowEnd::Nothing => &[],
     };
-    if let Some((icon, ink)) = end {
+    for &(icon, ink) in ends {
         ui.icon(icon, sized(END_ICON), Modifier::new().color(ink));
     }
+}
+
+pub fn compose_summary(ui: &mut Ui, icon: &'static Icon, name: &str, detail: &str) {
+    let line = Modifier::new()
+        .fill_max_width()
+        .padding_xy(INSET, Dp::new(2.0))
+        .gap(Dp::new(8.0))
+        .align_items(Align::Center);
+    ui.row(line, |ui| {
+        compose_round_icon(ui, icon, true, SUMMARY_ICON_DIAMETER);
+        ui.column(Modifier::new().weight(1.0), |ui| {
+            let name_text = Modifier::new()
+                .max_lines(1)
+                .font_size(type_size::BODY)
+                .font_weight(FontWeight::MEDIUM)
+                .color(tint::TEXT);
+            ui.text(name, name_text);
+            ui.text(detail, caption(tint::SECONDARY).max_lines(1));
+        });
+    });
 }
 
 pub fn compose_round_icon(ui: &mut Ui, icon: &'static Icon, lit: bool, diameter: Dp) {
@@ -183,6 +225,21 @@ pub fn compose_note(ui: &mut Ui, note: &str) {
         ui.text(note, caption(tint::MUTED));
         ui.space(Modifier::new());
     });
+}
+
+pub fn compose_centered(ui: &mut Ui, text: &str, look: Modifier) {
+    ui.row(Modifier::new().fill_max_width(), |ui| {
+        ui.space(Modifier::new());
+        ui.text(text, look);
+        ui.space(Modifier::new());
+    });
+}
+
+pub fn code_text() -> Modifier {
+    Modifier::new()
+        .font_size(CODE_SIZE)
+        .font_weight(FontWeight::SEMI_BOLD)
+        .color(tint::TEXT)
 }
 
 pub fn compose_error(ui: &mut Ui, message: &str) {

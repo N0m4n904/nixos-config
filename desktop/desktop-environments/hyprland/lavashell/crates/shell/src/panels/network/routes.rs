@@ -23,6 +23,7 @@ pub fn compose(ui: &mut Ui, device: &Device, context: &PageContext<'_>) {
             lit: route.destination.is_default(),
             name: &destination,
             detail: labels::route_summary(route),
+            level: None,
             mark: None,
             end: RowEnd::Nothing,
         };

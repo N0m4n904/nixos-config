@@ -2,7 +2,7 @@
 use super::{Page, PageContext, labels};
 use crate::actions::Actions;
 use crate::icons;
-use crate::panels::page_parts::{self as parts, INSET, Pill, PillLook, caption};
+use crate::panels::page_parts::{self as parts, Pill, PillLook};
 use crate::panels::page_stack::Navigation;
 use hyprland_glass::{self as glass, tint, type_size};
 use hyprland_shell_data::network::{
@@ -15,7 +15,6 @@ const PASSWORD: &str = "Password";
 const ENTER_PASSWORD: &str = "Enter password";
 const CONNECT: &str = "Connect";
 const CONNECTING: &str = "Connecting…";
-const SUMMARY_ICON_DIAMETER: Dp = Dp::new(28.0);
 const FIELD_HEIGHT: Dp = Dp::new(36.0);
 const FIELD_PADDING: Dp = Dp::new(14.0);
 const MASK: char = '•';
@@ -109,25 +108,9 @@ impl JoinIntent {
 }
 
 fn compose_summary(ui: &mut Ui, network: &WifiNetwork) {
-    let line = Modifier::new()
-        .fill_max_width()
-        .padding_xy(INSET, Dp::new(2.0))
-        .gap(Dp::new(8.0))
-        .align_items(Align::Center);
-    ui.row(line, |ui| {
-        let icon = icons::wifi_signal(network.signal);
-        parts::compose_round_icon(ui, icon, true, SUMMARY_ICON_DIAMETER);
-        ui.column(Modifier::new().weight(1.0), |ui| {
-            let name = Modifier::new()
-                .max_lines(1)
-                .font_size(type_size::BODY)
-                .font_weight(FontWeight::MEDIUM)
-                .color(tint::TEXT);
-            ui.text(network.name.clone(), name);
-            let summary = labels::network_signal_summary(network);
-            ui.text(summary, caption(tint::SECONDARY).max_lines(1));
-        });
-    });
+    let icon = icons::wifi_signal(network.signal);
+    let summary = labels::network_signal_summary(network);
+    parts::compose_summary(ui, icon, &network.name, &summary);
 }
 
 fn compose_field(ui: &mut Ui, passphrase: &ProtectedText, mut join: impl FnMut() + 'static) {

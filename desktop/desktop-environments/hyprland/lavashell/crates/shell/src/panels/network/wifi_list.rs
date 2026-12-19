@@ -61,6 +61,7 @@ pub fn compose(ui: &mut Ui, device: &Device, networks: &WifiNetworks, context: &
             } else {
                 labels::network_summary(network)
             }),
+            level: None,
             mark: None,
             end: if joined {
                 RowEnd::Checked
