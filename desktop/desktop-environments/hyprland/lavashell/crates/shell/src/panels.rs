@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 mod audio;
 mod host;
+mod network;
 mod quick_settings;
 mod socket;
 #[cfg(test)]

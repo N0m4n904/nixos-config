@@ -1,0 +1,199 @@
+// SPDX-License-Identifier: GPL-3.0-only
+use super::labels;
+use crate::icons;
+use hyprland_glass::{self as glass, tint, type_size};
+use hyprland_shell_data::network::JoinFailure;
+use lavashell::prelude::*;
+
+const TITLE_SIZE: Sp = Sp::new(15.0);
+const HEADER_HEIGHT: Dp = Dp::new(26.0);
+const BACK_DIAMETER: Dp = Dp::new(26.0);
+const BACK_ICON: Dp = Dp::new(14.0);
+const ROW_HEIGHT: Dp = Dp::new(52.0);
+const ROW_ROUNDING: Dp = Dp::new(18.0);
+const ROW_LEFT: Dp = Dp::new(8.0);
+const ROW_RIGHT: Dp = Dp::new(12.0);
+const ROW_GAP: Dp = Dp::new(10.0);
+const ROW_ICON_DIAMETER: Dp = Dp::new(32.0);
+const ROW_ICON: Dp = Dp::new(16.0);
+const MARK_ICON: Dp = Dp::new(10.0);
+const END_ICON: Dp = Dp::new(14.0);
+const LABEL_HEIGHT: Dp = Dp::new(24.0);
+const INSET: Dp = Dp::new(4.0);
+const NOTE_HEIGHT: Dp = Dp::new(60.0);
+const BACK: &str = "Back";
+
+pub struct GlassRow<'a> {
+    pub icon: &'static Icon,
+    pub lit: bool,
+    pub name: &'a str,
+    pub detail: Option<String>,
+    pub default_route: bool,
+    pub end: RowEnd,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum RowEnd {
+    Opens,
+    Joined,
+    Nothing,
+}
+
+pub fn compose_title(ui: &mut Ui, title: &str) {
+    ui.row(header_line(), |ui| compose_title_text(ui, title));
+}
+
+pub fn compose_page_header(
+    ui: &mut Ui,
+    title: &str,
+    subtitle: Option<&str>,
+    back: impl FnMut() + 'static,
+) {
+    ui.row(header_line().gap(Dp::new(8.0)), |ui| {
+        let circle = Modifier::new()
+            .material(
+                glass::button(BACK_DIAMETER),
+                Corners::all(BACK_DIAMETER / 2.0),
+            )
+            .padding((BACK_DIAMETER - BACK_ICON) / 2.0)
+            .accessible_name(BACK)
+            .color(tint::SECONDARY);
+        ui.icon_button(icons::back(), sized(BACK_ICON), circle, back);
+        ui.column(Modifier::new().weight(1.0), |ui| {
+            compose_title_text(ui, title);
+            if let Some(subtitle) = subtitle {
+                ui.text(subtitle, caption(tint::SECONDARY).max_lines(1));
+            }
+        });
+    });
+}
+
+fn header_line() -> Modifier {
+    Modifier::new()
+        .fill_max_width()
+        .min_size(Dp::ZERO, HEADER_HEIGHT)
+        .padding_xy(Dp::new(2.0), Dp::ZERO)
+        .align_items(Align::Center)
+}
+
+fn compose_title_text(ui: &mut Ui, title: &str) {
+    let text = Modifier::new()
+        .max_lines(1)
+        .font_size(TITLE_SIZE)
+        .font_weight(FontWeight::SEMI_BOLD)
+        .color(tint::TEXT);
+    ui.text(title, text);
+}
+
+pub fn compose_row_button(ui: &mut Ui, row: &GlassRow<'_>, press: impl FnMut() + 'static) {
+    let button = row_frame().accessible_name(row.name);
+    ui.button(button, press, |ui| {
+        let line = Modifier::new()
+            .fill_max_width()
+            .fill_max_height()
+            .gap(ROW_GAP)
+            .align_items(Align::Center);
+        ui.row(line, |ui| compose_row_content(ui, row));
+    });
+}
+
+pub fn compose_row(ui: &mut Ui, row: &GlassRow<'_>) {
+    ui.row(row_frame().gap(ROW_GAP).align_items(Align::Center), |ui| {
+        compose_row_content(ui, row);
+    });
+}
+
+fn row_frame() -> Modifier {
+    Modifier::new()
+        .fill_max_width()
+        .height(ROW_HEIGHT)
+        .material(glass::card(ROW_HEIGHT), Corners::all(ROW_ROUNDING))
+        .insets(Insets {
+            left: ROW_LEFT,
+            right: ROW_RIGHT,
+            ..Insets::default()
+        })
+}
+
+fn compose_row_content(ui: &mut Ui, row: &GlassRow<'_>) {
+    compose_round_icon(ui, row.icon, row.lit, ROW_ICON_DIAMETER);
+    ui.column(Modifier::new().weight(1.0), |ui| {
+        let name = Modifier::new()
+            .max_lines(1)
+            .font_size(type_size::BODY)
+            .font_weight(FontWeight::MEDIUM)
+            .color(tint::TEXT);
+        ui.text(row.name, name);
+        if let Some(detail) = &row.detail {
+            ui.text(detail.clone(), caption(tint::SECONDARY).max_lines(1));
+        }
+    });
+    if row.default_route {
+        let mark = Modifier::new().color(tint::ACCENT);
+        ui.icon(icons::default_route(), sized(MARK_ICON), mark);
+    }
+    let end = match row.end {
+        RowEnd::Opens => Some((icons::submenu(), tint::MUTED)),
+        RowEnd::Joined => Some((icons::checked(), tint::ACCENT)),
+        RowEnd::Nothing => None,
+    };
+    if let Some((icon, ink)) = end {
+        ui.icon(icon, sized(END_ICON), Modifier::new().color(ink));
+    }
+}
+
+pub fn compose_round_icon(ui: &mut Ui, icon: &'static Icon, lit: bool, diameter: Dp) {
+    let (material, ink) = if lit {
+        (glass::lit(diameter), tint::ON_LIT)
+    } else {
+        (glass::button(diameter), tint::TEXT)
+    };
+    let circle = Modifier::new()
+        .material(material, Corners::all(diameter / 2.0))
+        .padding((diameter - ROW_ICON) / 2.0)
+        .color(ink);
+    ui.icon(icon, sized(ROW_ICON), circle);
+}
+
+pub fn compose_section_label(ui: &mut Ui, label: &str, accessory: impl FnOnce(&mut Ui)) {
+    let line = Modifier::new()
+        .fill_max_width()
+        .height(LABEL_HEIGHT)
+        .padding_xy(INSET, Dp::ZERO)
+        .align_items(Align::Center);
+    ui.row(line, |ui| {
+        let text = caption(tint::SECONDARY)
+            .weight(1.0)
+            .font_weight(FontWeight::SEMI_BOLD);
+        ui.text(label, text);
+        accessory(ui);
+    });
+}
+
+pub fn compose_note(ui: &mut Ui, note: &str) {
+    let area = Modifier::new()
+        .fill_max_width()
+        .height(NOTE_HEIGHT)
+        .align_items(Align::Center);
+    ui.row(area, |ui| {
+        ui.space(Modifier::new());
+        ui.text(note, caption(tint::MUTED));
+        ui.space(Modifier::new());
+    });
+}
+
+pub fn compose_failure(ui: &mut Ui, failure: JoinFailure) {
+    let text = caption(tint::ERROR).padding_xy(INSET, Dp::ZERO);
+    ui.text(labels::join_failure(failure), text);
+}
+
+pub fn caption(ink: Color) -> Modifier {
+    Modifier::new().font_size(type_size::CAPTION).color(ink)
+}
+
+pub fn sized(size: Dp) -> IconOptions {
+    IconOptions {
+        size: Some(size),
+        ..IconOptions::default()
+    }
+}

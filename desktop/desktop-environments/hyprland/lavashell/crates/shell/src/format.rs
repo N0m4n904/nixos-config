@@ -3,12 +3,16 @@
 mod tests;
 
 use hyprland_shell_data::media::NowPlaying;
-use hyprland_shell_data::quantity::{BytesPerSecond, Celsius, Fraction, Gigahertz, Percent};
+use hyprland_shell_data::quantity::{
+    BitsPerSecond, BytesPerSecond, Celsius, Fraction, Gigahertz, Percent,
+};
 use jiff::ZonedDateTime;
 
 const BYTES_PER_KILOBYTE: u64 = 1_000;
 const BYTES_PER_MEGABYTE: u64 = 1_000_000;
 const TENTHS: u64 = 10;
+const BITS_PER_MEGABIT: u64 = 1_000_000;
+const BITS_PER_GIGABIT: u64 = 1_000_000_000;
 const ARTIST_SEPARATOR: &str = ", ";
 const ARTIST_BEFORE_TITLE: &str = " ᛫ ";
 const CLOCK: &str = "%H:%M:%S";
@@ -39,6 +43,22 @@ pub fn rate(throughput: BytesPerSecond) -> String {
     };
     let tenths = bytes.saturating_add(tenth / 2) / tenth;
     format!("{}.{} {unit}", tenths / TENTHS, tenths % TENTHS)
+}
+
+pub fn link_speed(speed: BitsPerSecond) -> String {
+    let bits = speed.bits();
+    if bits >= BITS_PER_GIGABIT {
+        let tenths =
+            bits.saturating_add(BITS_PER_GIGABIT / TENTHS / 2) / (BITS_PER_GIGABIT / TENTHS);
+        let (whole, tenth) = (tenths / TENTHS, tenths % TENTHS);
+        if tenth == 0 {
+            format!("{whole} Gbps")
+        } else {
+            format!("{whole}.{tenth} Gbps")
+        }
+    } else {
+        format!("{} Mbps", bits / BITS_PER_MEGABIT)
+    }
 }
 
 pub fn clock(now: &ZonedDateTime) -> String {

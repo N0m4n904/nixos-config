@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use super::{OpenPanels, Panel, audio, quick_settings};
+use super::{OpenPanels, Panel, audio, network, quick_settings};
 use crate::actions::Actions;
 use crate::readings::Readings;
 use hyprland_glass as glass;
@@ -19,7 +19,11 @@ struct HostedPanel {
     content: PanelContent,
 }
 
-const STACKED_LEFT_TO_RIGHT: [HostedPanel; 2] = [
+const STACKED_LEFT_TO_RIGHT: [HostedPanel; 3] = [
+    HostedPanel {
+        panel: Panel::Network,
+        content: network::compose,
+    },
     HostedPanel {
         panel: Panel::Audio,
         content: audio::compose,

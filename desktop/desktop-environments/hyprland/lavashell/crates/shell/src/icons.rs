@@ -3,6 +3,7 @@ use hyprland_shell_data::audio::Volume;
 use hyprland_shell_data::battery::Battery;
 use hyprland_shell_data::bluetooth::Bluetooth;
 use hyprland_shell_data::media::{LoopStatus, Playback};
+use hyprland_shell_data::quantity::Percent;
 use lavashell::prelude::Icon;
 use lavashell_lucide as lucide;
 
@@ -10,6 +11,8 @@ const BATTERY_FULL_PERCENT: f64 = 75.0;
 const BATTERY_MEDIUM_PERCENT: f64 = 45.0;
 const BATTERY_LOW_PERCENT: f64 = 10.0;
 const VOLUME_LOUD_PERCENT: f64 = 50.0;
+const SIGNAL_STRONG_PERCENT: f64 = 70.0;
+const SIGNAL_FAIR_PERCENT: f64 = 40.0;
 
 pub fn cpu_temperature() -> &'static Icon {
     loaded(&lucide::THERMOMETER)
@@ -111,6 +114,30 @@ pub fn wifi(enabled: bool) -> &'static Icon {
 
 pub fn ethernet() -> &'static Icon {
     loaded(&lucide::ETHERNET_PORT)
+}
+
+pub fn wifi_signal(signal: Option<Percent>) -> &'static Icon {
+    match signal.map(Percent::value) {
+        Some(level) if level >= SIGNAL_STRONG_PERCENT => loaded(&lucide::WIFI),
+        Some(level) if level >= SIGNAL_FAIR_PERCENT => loaded(&lucide::WIFI_HIGH),
+        Some(_) | None => loaded(&lucide::WIFI_LOW),
+    }
+}
+
+pub fn back() -> &'static Icon {
+    loaded(&lucide::CHEVRON_LEFT)
+}
+
+pub fn default_route() -> &'static Icon {
+    loaded(&lucide::DIAMOND)
+}
+
+pub fn scan() -> &'static Icon {
+    loaded(&lucide::REFRESH_CW)
+}
+
+pub fn routes() -> &'static Icon {
+    loaded(&lucide::CORNER_DOWN_RIGHT)
 }
 
 pub fn log_out() -> &'static Icon {

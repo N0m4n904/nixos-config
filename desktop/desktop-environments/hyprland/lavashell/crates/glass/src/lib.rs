@@ -159,6 +159,20 @@ pub fn card(height: Dp) -> Material {
 }
 
 #[must_use]
+pub fn field() -> Material {
+    Material::new(SHADOW_BLACK.with_alpha(0.25))
+        .border(Stroke::solid(Color::WHITE.with_alpha(0.12), HAIRLINE))
+        .shadow(
+            constant!(Shadow::new(
+                SHADOW_BLACK.with_alpha(0.35),
+                Dp::new(2.0),
+                Point::new(Dp::ZERO, Dp::new(1.0)),
+            ))
+            .inset(true),
+        )
+}
+
+#[must_use]
 pub fn lit(height: Dp) -> Material {
     Material::new(Color::rgb(0xc2_d5_e3))
         .shading(vertical_shading(

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use super::{celsius, clock, date, gigahertz, now_playing, rate};
+use super::{celsius, clock, date, gigahertz, link_speed, now_playing, rate};
 use hyprland_shell_data::media::{NowPlaying, Playback};
-use hyprland_shell_data::quantity::{BytesPerSecond, Celsius, Gigahertz};
+use hyprland_shell_data::quantity::{BitsPerSecond, BytesPerSecond, Celsius, Gigahertz};
 use jiff::ZonedDateTime;
 use std::time::Duration;
 use zbus::names::{BusName, OwnedBusName, WellKnownName};
@@ -58,4 +58,12 @@ fn artists_come_before_the_title() {
         now_playing(&playing),
         "Daft Punk, Julian Casablancas ᛫ Instant Crush"
     );
+}
+
+#[test]
+fn link_speeds_read_in_megabits_below_a_gigabit_and_gigabits_from_there() {
+    let speed = |megabits| link_speed(BitsPerSecond::from_megabits(megabits));
+    assert_eq!(speed(866), "866 Mbps");
+    assert_eq!(speed(1000), "1 Gbps");
+    assert_eq!(speed(2500), "2.5 Gbps");
 }
