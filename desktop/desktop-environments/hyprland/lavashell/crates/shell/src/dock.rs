@@ -18,6 +18,7 @@ const PADDING: Dp = Dp::new(6.0);
 const SIDE_PADDING: Dp = Dp::new(14.0);
 const HEIGHT: Dp = Dp::new(tile::SIDE.get() + 2.0 * PADDING.get());
 const EDGE_GAP: Dp = Dp::new(2.0 * BAR_MARGIN.get());
+pub const ROOM: Dp = Dp::new(HEIGHT.get() + EDGE_GAP.get());
 const SEPARATOR_WIDTH: Dp = Dp::new(1.0);
 const SEPARATOR_HEIGHT: Dp = Dp::new(0.6 * tile::ICON.get());
 const LAUNCHER: ButtonSize = ButtonSize {

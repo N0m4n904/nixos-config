@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::dock::shown::ShownDock;
 use crate::hyprland_watch::HyprlandLost;
+use crate::overview::shown::{self, ShownApp, ShownWindow};
 use crate::sources::{Reading, ShownClipboardEntry, ShownMedia, ShownNotification, ShownTrayItem};
 use hyprland_shell_data::audio::{Output, Volume};
 use hyprland_shell_data::battery::Battery;
@@ -28,6 +29,8 @@ pub struct Readings {
     pub tray: State<Vec<ShownTrayItem>>,
     pub tray_menu: State<Option<TrayMenu>>,
     pub dock: State<Option<ShownDock>>,
+    pub overview_apps: State<Vec<ShownApp>>,
+    pub overview_windows: State<Vec<ShownWindow>>,
     pub notifications: State<Vec<ShownNotification>>,
     pub focused_monitor: State<Option<String>>,
     pub hyprland_lost: State<Option<HyprlandLost>>,
@@ -50,6 +53,8 @@ impl Readings {
             tray: State::new(Vec::new()),
             tray_menu: State::new(None),
             dock: State::new(None),
+            overview_apps: State::new(Vec::new()),
+            overview_windows: State::new(Vec::new()),
             notifications: State::new(Vec::new()),
             focused_monitor: State::new(None),
             hyprland_lost: State::new(None),
@@ -72,6 +77,16 @@ impl Readings {
             Reading::Tray(items) => self.tray.set(items),
             Reading::TrayMenu(menu) => self.tray_menu.set(Some(menu)),
             Reading::Dock(dock) => self.dock.set(Some(dock)),
+            Reading::OverviewApps(apps) => self.overview_apps.set(apps),
+            Reading::OverviewWindows(mut windows) => self.overview_windows.update(|earlier| {
+                shown::keep_earlier_pictures(&mut windows, earlier);
+                *earlier = windows;
+            }),
+            Reading::WindowPicture { window, picture } => self.overview_windows.update(|windows| {
+                if let Some(shown) = windows.iter_mut().find(|shown| shown.address == window) {
+                    shown.picture = Some(picture);
+                }
+            }),
             Reading::Notifications(open) => self.notifications.set(open),
             Reading::FocusedMonitor(name) => self.focused_monitor.set(Some(name)),
             Reading::HyprlandLost(lost) => self.hyprland_lost.set(Some(lost)),

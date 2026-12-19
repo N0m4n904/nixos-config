@@ -57,7 +57,7 @@ impl DockSources<'_> {
 pub struct IconCache(HashMap<DesktopId, Option<Image>>);
 
 impl IconCache {
-    fn image_of(&mut self, app: &App) -> Option<Image> {
+    pub fn image_of(&mut self, app: &App) -> Option<Image> {
         (self.0.entry(app.id.clone()))
             .or_insert_with(|| app.icon.as_ref().and_then(pictures::app_icon))
             .clone()

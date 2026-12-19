@@ -1,12 +1,48 @@
 // SPDX-License-Identifier: GPL-3.0-only
+mod app_grid;
+mod found;
+mod item_look;
+mod keys;
+mod layout;
 mod search_field;
+mod selection;
+pub mod shown;
+mod window_picture;
+mod window_results;
+mod window_row;
 
-use hyprland_glass as glass;
+use crate::actions::Actions;
+use crate::dock;
+use crate::readings::Readings;
+use crate::window_commands::WindowCommand;
+use app_grid::AppGrid;
+use found::Found;
+use hyprland_glass::{self as glass, tint, type_size};
+use hyprland_shell_data::apps::search::SearchText;
+use keys::{Chosen, OverviewKeys, Scrolls};
 use lavashell::prelude::*;
+use selection::{Section, SectionShape, Selection, Shapes};
+use std::num::{NonZeroU16, NonZeroUsize};
+use window_results::WindowResults;
+use window_row::WindowRow;
 
 const NAMESPACE: &str = "hyprland-shell-overview";
 const TOP_GAP: Dp = Dp::new(20.0);
 const SECTION_GAP: Dp = Dp::new(36.0);
+const HEADING_GAP: Dp = Dp::new(12.0);
+const SIDE_MARGIN: Dp = Dp::new(24.0);
+const MOST_COLUMNS: NonZeroU16 = match NonZeroU16::new(10) {
+    Some(most) => most,
+    None => NonZeroU16::MIN,
+};
+const PICTURE_SHARE: f64 = 0.2;
+// Window pictures are captured at most 640 pixels high, which stays sharp up to scale 2.
+const TALLEST_PICTURE: Dp = Dp::new(320.0);
+const RESULTS_IN_VIEW: usize = 2;
+const NOTE_SIZE: Sp = Sp::new(15.0);
+const APPS: &str = "Apps";
+const WINDOWS: &str = "Windows";
+const NO_MATCHES: &str = "No matching apps or windows";
 
 pub struct OverviewToggled;
 
@@ -44,7 +80,20 @@ impl Overview {
     }
 }
 
-pub fn layer(overview: &Overview) -> Layer {
+#[derive(Clone)]
+struct Opener {
+    actions: Actions,
+    overview: Overview,
+}
+
+impl Opener {
+    fn open(&self, command: WindowCommand) {
+        self.actions.window(command);
+        self.overview.close();
+    }
+}
+
+pub fn layer(overview: &Overview, readings: &Readings, actions: &Actions) -> Layer {
     let shown = overview.clone();
     let surface = LayerSurface::new(NAMESPACE)
         .placement(AxisPlacement::Fill, AxisPlacement::Fill)
@@ -53,28 +102,185 @@ pub fn layer(overview: &Overview) -> Layer {
         .keyboard(true)
         .focus_grab(overview.focus_grab())
         .shown_when(move || shown.is_shown());
-    let overview = overview.clone();
-    Layer::new(surface, move |ui| compose(ui, &overview))
+    let (readings, opener) = (
+        readings.clone(),
+        Opener {
+            actions: actions.clone(),
+            overview: overview.clone(),
+        },
+    );
+    Layer::new(surface, move |ui| compose(ui, &readings, &opener))
 }
 
-fn compose(ui: &mut Ui, overview: &Overview) {
-    let closing = overview.clone();
+fn compose(ui: &mut Ui, readings: &Readings, opener: &Opener) {
+    let closing = opener.overview.clone();
     ui.on_shortcut(Shortcut::key(Key::Escape), move || closing.close());
-    let closing = overview.clone();
+    let listing = opener.actions.clone();
+    drop(ui.state("opened", move || listing.list_overview_windows()));
+    let query = ui.state("query", String::new);
+    let chosen = ui.state("chosen", || None::<Chosen>);
+    let scrolls = Scrolls {
+        apps: ui.state("apps", || ScrollState::new(Axis::Vertical)).peek(),
+        windows: (ui.state("windows", || ScrollState::new(Axis::Horizontal))).peek(),
+    };
+    let (apps, windows) = (
+        readings.overview_apps.get(),
+        readings.overview_windows.get(),
+    );
+    let typed = query.get();
+    let text = SearchText::new(&typed);
+    let found = Found::of(&apps, &windows, text.as_ref());
+    let room = Room::of(ui.viewport().size);
+    let shapes = Shapes {
+        windows: SectionShape {
+            count: found.windows.len(),
+            columns: NonZeroUsize::new(found.windows.len()).unwrap_or(NonZeroUsize::MIN),
+        },
+        apps: SectionShape {
+            count: found.apps.len(),
+            columns: room.columns,
+        },
+    };
+    let earlier = chosen.get().filter(|chosen| chosen.query == typed);
+    let selection = shapes.resolve(earlier.map(|chosen| chosen.selection), text.is_some());
+    let keys = OverviewKeys {
+        shapes,
+        selection,
+        selected: selection.and_then(|selection| found.command(selection)),
+        query: typed,
+        chosen,
+        scrolls: scrolls.clone(),
+        opener: opener.clone(),
+    };
+    let closing = opener.overview.clone();
     let backdrop = Modifier::new()
         .fill_max_width()
         .fill_max_height()
         .material(glass::scrim(), Corners::all(Dp::ZERO))
-        .padding_xy(Dp::ZERO, TOP_GAP)
+        .insets(Insets {
+            top: TOP_GAP,
+            bottom: dock::ROOM,
+            ..Insets::default()
+        })
         .gap(SECTION_GAP)
         .align_items(Align::Center)
+        .input_propagation(InputPropagation::Pass(
+            InputFilter::default().intercept(move |input| keys.press(input)),
+        ))
         .on_activate(move |_| closing.close());
+    let shown = Shown {
+        found: &found,
+        selection,
+        room,
+        scrolls: &scrolls,
+    };
     ui.column(backdrop, |ui| {
-        let query = ui.state("query", String::new);
         search_field::compose(ui, &query);
-        ui.column(
-            Modifier::new().weight(1.0),
-            |_| { /* window row and app grid */ },
-        );
+        if text.is_some() {
+            compose_found(ui, &shown, opener);
+        } else {
+            compose_everything(ui, &shown, opener);
+        }
+    });
+}
+
+#[derive(Clone, Copy)]
+struct Room {
+    columns: NonZeroUsize,
+    grid_width: Dp,
+    tallest_picture: Dp,
+}
+
+impl Room {
+    fn of(viewport: Size) -> Self {
+        let width = viewport.width - SIDE_MARGIN * 2.0;
+        let columns = layout::column_count(width, app_grid::CELL.width, MOST_COLUMNS);
+        Self {
+            columns,
+            grid_width: app_grid::width(columns.get(), columns),
+            tallest_picture: (viewport.height * PICTURE_SHARE).min(TALLEST_PICTURE),
+        }
+    }
+}
+
+struct Shown<'a> {
+    found: &'a Found<'a>,
+    selection: Option<Selection>,
+    room: Room,
+    scrolls: &'a Scrolls,
+}
+
+impl Shown<'_> {
+    fn selected_in(&self, section: Section) -> Option<usize> {
+        (self.selection)
+            .filter(|selection| selection.section == section)
+            .map(|selection| selection.index)
+    }
+
+    fn app_grid(&self) -> AppGrid<'_> {
+        AppGrid {
+            apps: &self.found.apps,
+            columns: self.room.columns,
+            selected: self.selected_in(Section::Apps),
+            scroll: &self.scrolls.apps,
+        }
+    }
+}
+
+fn compose_everything(ui: &mut Ui, shown: &Shown<'_>, opener: &Opener) {
+    if !shown.found.windows.is_empty() {
+        let row = WindowRow {
+            windows: &shown.found.windows,
+            selected: shown.selected_in(Section::Windows),
+            width: shown.room.grid_width,
+            tallest: shown.room.tallest_picture,
+        };
+        window_row::compose(ui, &row, opener);
+    }
+    app_grid::compose(ui, &shown.app_grid(), Modifier::new().weight(1.0), opener);
+}
+
+fn compose_found(ui: &mut Ui, shown: &Shown<'_>, opener: &Opener) {
+    let found = shown.found;
+    if found.is_empty() {
+        let note = Modifier::new().font_size(NOTE_SIZE).color(tint::SECONDARY);
+        ui.text(NO_MATCHES, note);
+        return;
+    }
+    let grid = shown.app_grid();
+    let width = (app_grid::width(found.apps.len(), grid.columns))
+        .max(window_results::width(RESULTS_IN_VIEW))
+        .min(shown.room.grid_width);
+    let column = Modifier::new()
+        .weight_up_to(1.0)
+        .width(width)
+        .gap(SECTION_GAP);
+    ui.column(column, |ui| {
+        if !found.apps.is_empty() {
+            compose_section(ui, APPS, Modifier::new().weight_up_to(1.0), |ui| {
+                app_grid::compose(ui, &grid, Modifier::new().weight_up_to(1.0), opener);
+            });
+        }
+        if !found.windows.is_empty() {
+            compose_section(ui, WINDOWS, Modifier::new(), |ui| {
+                let results = WindowResults {
+                    windows: &found.windows,
+                    selected: shown.selected_in(Section::Windows),
+                    scroll: &shown.scrolls.windows,
+                };
+                window_results::compose(ui, &results, opener);
+            });
+        }
+    });
+}
+
+fn compose_section(ui: &mut Ui, heading: &str, frame: Modifier, content: impl FnOnce(&mut Ui)) {
+    ui.column(frame.fill_max_width().gap(HEADING_GAP), |ui| {
+        let label = Modifier::new()
+            .font_size(type_size::BODY)
+            .font_weight(FontWeight::SEMI_BOLD)
+            .color(tint::SECONDARY);
+        ui.text(heading, label);
+        content(ui);
     });
 }

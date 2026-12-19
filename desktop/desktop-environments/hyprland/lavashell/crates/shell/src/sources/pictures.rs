@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use hyprland_shell_data::apps::{AppIcon, IconFile};
 use hyprland_shell_data::tray::{IconImage, Pixmap, TrayIcon};
+use hyprland_shell_data::window_capture::WindowPicture;
 use lavashell::prelude::{Image, PixelFormat, PixelSize};
 use lavashell_draw_image::EncodedImage;
 use resvg::{tiny_skia, usvg};
@@ -11,6 +12,9 @@ use std::path::Path;
 const TRAY_ICON_PIXELS: u16 = 32;
 // Dock icons are drawn 48 logical pixels wide; this many pixels stay sharp up to scale 2.
 const APP_ICON_PIXELS: u16 = 96;
+// Overview app grid icons are drawn 64 logical pixels wide; this many pixels stay sharp up to
+// scale 2.
+const GRID_ICON_PIXELS: u16 = 128;
 // Clipboard thumbnails are drawn at most 40 logical pixels high and 120 wide; these stay sharp
 // up to scale 2.
 const THUMBNAIL_HEIGHT_PIXELS: u16 = 80;
@@ -28,9 +32,31 @@ pub fn tray_icon(icon: &TrayIcon) -> Option<Image> {
 }
 
 pub fn app_icon(icon: &AppIcon) -> Option<Image> {
-    match icon.file(APP_ICON_PIXELS)? {
+    app_icon_of_side(icon, APP_ICON_PIXELS)
+}
+
+pub fn grid_app_icon(icon: &AppIcon) -> Option<Image> {
+    app_icon_of_side(icon, GRID_ICON_PIXELS)
+}
+
+pub fn window_picture(picture: WindowPicture) -> Option<Image> {
+    let size = PixelSize {
+        width: picture.width,
+        height: picture.height,
+    };
+    Image::from_pixels(
+        picture.premultiplied_rgba,
+        size,
+        PixelFormat::PremultipliedSrgbRgba8,
+    )
+    .inspect_err(|failure| log::debug!("a window picture cannot be shown: {failure}"))
+    .ok()
+}
+
+fn app_icon_of_side(icon: &AppIcon, pixels_per_side: u16) -> Option<Image> {
+    match icon.file(pixels_per_side)? {
         IconFile::Png(file) => encoded_file(&file),
-        IconFile::Svg(file) => drawn_svg(&file, APP_ICON_PIXELS),
+        IconFile::Svg(file) => drawn_svg(&file, pixels_per_side),
     }
 }
 

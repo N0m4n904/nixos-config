@@ -23,11 +23,13 @@ use hyprland_shell_data::apps::{self, AppCatalog, DesktopId};
 use hyprland_watch::{FocusMoved, HyprlandLost, WatchReports};
 use lavashell::errors::message_chain;
 use lavashell::prelude::*;
+use overview::shown::OverviewSources;
 use overview::{Overview, OverviewToggled};
 use panels::{OpenPanels, Panel};
 use readings::Readings;
 use settings::{MonitorDescription, Settings, SettingsError};
-use sources::ClipboardCopied;
+use sources::overview::ListWindows;
+use sources::{ClipboardCopied, Reading};
 use std::convert::Infallible;
 use std::io;
 use std::process::ExitCode;
@@ -81,7 +83,7 @@ fn run_shell() -> Result<(), ShellError> {
             reported.clone(),
             reported.clone(),
             reported.clone(),
-            reported,
+            reported.clone(),
         );
         let stopped = &stopped;
         spawn(scope, "shell-sources", move || {
@@ -128,6 +130,7 @@ fn run_shell() -> Result<(), ShellError> {
             notifications: notification_commands,
             panels: open_panels.clone(),
             overview: overview.clone(),
+            overview_windows: spawn_overview(scope, &instance, &catalog, reported)?,
             windows,
         });
         let lost = readings.hyprland_lost.clone();
@@ -172,7 +175,7 @@ fn add_layers(
             let panel_grab = panels::focus_grab(&open_panels);
             layers.extend(bar::layers(&readings, &actions, output, &panel_grab));
             layers.push(panels::layer(&readings, &actions, &open_panels, panel_grab));
-            layers.push(overview::layer(&overview));
+            layers.push(overview::layer(&overview, &readings, &actions));
             layers.push(dock::layer(&readings, &actions, &overview));
         }
         layers
@@ -189,6 +192,20 @@ fn pinned_apps(catalog: &AppCatalog, dock_apps: &[DesktopId]) -> Vec<apps::App> 
             app
         })
         .collect()
+}
+
+fn spawn_overview<'scope>(
+    scope: &'scope Scope<'scope, '_>,
+    instance: &'scope Instance,
+    catalog: &'scope AppCatalog,
+    readings: MessageSender<Reading>,
+) -> Result<mpsc::Sender<ListWindows>, ShellError> {
+    let (overview_windows, requests) = mpsc::channel();
+    let overview_sources = OverviewSources { instance, catalog };
+    spawn(scope, "overview", move || {
+        sources::overview::follow_overview(&overview_sources, &requests, &readings);
+    })?;
+    Ok(overview_windows)
 }
 
 fn spawn_window_commands<'scope>(

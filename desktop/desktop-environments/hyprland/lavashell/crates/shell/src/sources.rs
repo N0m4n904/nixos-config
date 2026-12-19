@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
+pub mod overview;
 pub mod pictures;
 
 use crate::actions::BusSenders;
 use crate::dock::shown::ShownDock;
 use crate::hyprland_watch::HyprlandLost;
+use crate::overview::shown::{ShownApp, ShownWindow};
 use async_channel::Receiver;
 use async_executor::{LocalExecutor, Task};
 use futures_lite::future;
+use hyprland_ipc::WindowAddress;
 use hyprland_shell_data::audio::{self, AudioCommand, AudioReading, Output, Volume};
 use hyprland_shell_data::battery::{self, Battery};
 use hyprland_shell_data::bluetooth::{self, Bluetooth, BluetoothCommand};
@@ -45,6 +48,12 @@ pub enum Reading {
     Tray(Vec<ShownTrayItem>),
     TrayMenu(TrayMenu),
     Dock(ShownDock),
+    OverviewApps(Vec<ShownApp>),
+    OverviewWindows(Vec<ShownWindow>),
+    WindowPicture {
+        window: WindowAddress,
+        picture: Image,
+    },
     Notifications(Vec<ShownNotification>),
     FocusedMonitor(String),
     HyprlandLost(HyprlandLost),
