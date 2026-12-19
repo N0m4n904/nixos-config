@@ -31,7 +31,15 @@ fn catalog() -> Result<AppCatalog, DecodeError> {
         )?,
         entry(
             "/run/current-system/sw/share/applications/org.gnome.Terminal.desktop",
-            "Name=Terminal\nIcon=/run/current-system/sw/share/icons/terminal.svg",
+            "Name=Terminal\nComment=Use the command line\nKeywords=shell;prompt;\nIcon=/run/current-system/sw/share/icons/terminal.svg",
+        )?,
+        entry(
+            "/run/current-system/sw/share/applications/htop.desktop",
+            "Name=Htop\nNoDisplay=true",
+        )?,
+        entry(
+            "/run/current-system/sw/share/applications/removed.desktop",
+            "Name=Removed\nHidden=true",
         )?,
         entry(
             "/run/current-system/sw/share/applications/nameless.desktop",
@@ -48,6 +56,8 @@ fn a_pinned_id_names_the_entry_first_in_the_data_directory_order() -> Result<(),
         Some(App {
             id: spotify,
             name: "Spotify (patched)".to_owned(),
+            description: None,
+            keywords: Vec::new(),
             icon: Some(AppIcon::new("spotify-client")),
         })
     );
@@ -69,6 +79,32 @@ fn a_window_class_finds_its_app_by_startup_class_then_by_id() -> Result<(), AppT
             Some("org.gnome.Terminal.desktop".to_owned()),
             None,
         ]
+    );
+    Ok(())
+}
+
+#[test]
+fn the_shown_apps_skip_hidden_entries_and_follow_the_name() -> Result<(), AppTestFailure> {
+    let names: Vec<String> = (catalog()?.shown_apps().into_iter())
+        .map(|app| app.name)
+        .collect();
+    assert_eq!(
+        names,
+        ["Spotify (patched)", "Terminal", "Zen Browser (Beta)"]
+    );
+    Ok(())
+}
+
+#[test]
+fn a_shown_app_carries_its_comment_and_keywords() -> Result<(), AppTestFailure> {
+    let terminal = DesktopId::from_file_name("org.gnome.Terminal.desktop")?;
+    let app = catalog()?.app(&terminal);
+    assert_eq!(
+        app.map(|app| (app.description, app.keywords)),
+        Some((
+            Some("Use the command line".to_owned()),
+            vec!["shell".to_owned(), "prompt".to_owned()]
+        ))
     );
     Ok(())
 }

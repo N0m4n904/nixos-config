@@ -22,6 +22,8 @@ fn app(file_name: &str, name: &str) -> Result<App, DesktopIdRefusal> {
     Ok(App {
         id: DesktopId::from_file_name(file_name)?,
         name: name.to_owned(),
+        description: None,
+        keywords: Vec::new(),
         icon: None,
     })
 }
