@@ -2,10 +2,9 @@ require('cairo')
 require('cairo_xlib')
 
 -- Paints the frosted panel the window itself cannot provide: conky windows are
--- rectangles, so the rounded outline has to be drawn. The quickshell bar's #121212
--- but at 85% alpha rather than its 55%: the bar's translucency works because the
--- compositor blurs what is behind it, and Mutter blurs nothing for an X11 window,
--- so the wallpaper would otherwise show through sharp and fight the text.
+-- rectangles, so the rounded outline has to be drawn. #121212 at 85% alpha, because
+-- Mutter blurs nothing behind an X11 window, so a more translucent panel would let
+-- the wallpaper show through sharp and fight the text.
 function conky_draw_panel()
     if conky_window == nil then
         return

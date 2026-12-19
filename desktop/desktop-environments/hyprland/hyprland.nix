@@ -11,7 +11,6 @@
 
 let
   systemctl = lib.getExe' pkgs.systemd "systemctl";
-  loginctl = lib.getExe' pkgs.systemd "loginctl";
   cliphist = lib.getExe pkgs.cliphist;
   wlCopy = lib.getExe' pkgs.wl-clipboard "wl-copy";
   uwsm = lib.getExe pkgs.uwsm;
@@ -52,7 +51,6 @@ in
 {
   imports = [
     foundrixModules.components.desktop-environments.hyprland
-    foundrixModules.components.gui.quickshell
     # Imported here rather than alongside the other overlays because it exists purely
     # to undo an assumption this session breaks.
     ../../../modules/overlays/signal-password-store.nix
@@ -114,10 +112,6 @@ in
         }
       ];
 
-      # Window placement reads its state over Hyprland's IPC socket, which changes
-      # identity when the compositor's socket is re-created.
-      hyprWorkspacedOnReconnectRestart = "quickshell-topbar.service";
-
       additionalBinds = [
         # Tapping the modifier on its own opens the launcher, the way tapping Super
         # opens the overview in GNOME. A release binding fires when the key comes up,
@@ -146,24 +140,6 @@ in
       '';
     };
 
-    gui.quickshell.instances.topbar = {
-      configPath = ./quickshell/topbar;
-      modules.common = ./quickshell/common;
-
-      # The shell resolves no binaries itself: every action it can trigger arrives as
-      # a store path, so a missing tool fails the build instead of a button.
-      environment = {
-        # The panels belong on the main screen only. Matched on part of the model
-        # rather than the connector, which is not stable across cable moves.
-        QS_BAR_SCREEN = "AW3423DW";
-
-        QS_PANEL_SOCKET_NAME = "quickshell-panels.sock";
-        QS_LOCK_COMMAND = "${loginctl} lock-session";
-        QS_LOGOUT_COMMAND = "${uwsm} stop";
-        QS_REBOOT_COMMAND = "${systemctl} reboot";
-        QS_POWEROFF_COMMAND = "${systemctl} poweroff";
-      };
-    };
   };
 
   home-manager = applyHomeManagerShared {
@@ -211,8 +187,6 @@ in
               xray = false;
             })
             [
-              "topbar"
-              "quickshell"
               "hyprland-shell-bar"
               "hyprland-shell-menu"
             ]
@@ -288,7 +262,6 @@ in
         hypridle = boundToSession;
         hyprpolkitagent = boundToSession;
         hypr-workspaced = boundToSession;
-        quickshell-topbar = boundToSession;
 
         hyprland-shell = boundToSession // {
           Unit = {

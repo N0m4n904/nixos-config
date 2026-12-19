@@ -24,10 +24,6 @@
       url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    quickshell = {
-      url = "git+https://git.outfoxxed.me/quickshell/quickshell";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     led-matrix-monitoring = {
       url = "github:MidnightJava/led-matrix";
       inputs.nixpkgs.follows = "nixpkgs";
