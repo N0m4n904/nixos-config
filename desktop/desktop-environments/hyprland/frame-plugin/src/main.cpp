@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "DecorationRequests.hpp"
+#include "EdgeSnap.hpp"
 #include "FrameModes.hpp"
 #include "PluginHandle.hpp"
 #include "PointerRouting.hpp"
@@ -7,6 +8,7 @@
 #include "TopBarZone.hpp"
 
 #include <hyprland/src/desktop/view/window/Window.hpp>
+#include <hyprland/src/layout/supplementary/DragController.hpp>
 #include <hyprland/src/layout/target/WindowTarget.hpp>
 #include <hyprland/src/managers/input/InputManager.hpp>
 #include <hyprland/src/plugins/HookSystem.hpp>
@@ -27,12 +29,14 @@ namespace {
         Frame::CPointerRouting      pointerRouting{titleBars};
         Frame::CDecorationRequests  decorationRequests;
         Frame::CFrameModes          frameModes{decorationRequests};
+        Frame::CEdgeSnap            edgeSnap;
         std::vector<CFunctionHook*> hooks;
         CFunctionHook*              mapWindowHook         = nullptr;
         CFunctionHook*              mouseMoveHook         = nullptr;
         CFunctionHook*              xdgDecorationGoneHook = nullptr;
         CFunctionHook*              kdeDecorationGoneHook = nullptr;
         CFunctionHook*              placeWindowHook       = nullptr;
+        CFunctionHook*              updateDragWindowHook  = nullptr;
     };
 
     UP<SFramePlugin> g_plugin;
@@ -89,6 +93,12 @@ namespace {
         reinterpret_cast<PlaceWindow>(g_plugin->placeWindowHook->m_original)(target, Frame::placedBelowTopBar(*target, box), flags);
     }
 
+    bool restoreSnappedBeforeDrag(Layout::Supplementary::CDragStateController* drag) {
+        g_plugin->edgeSnap.restoreBeforeDrag(*drag);
+        using UpdateDragWindow = bool (*)(Layout::Supplementary::CDragStateController*);
+        return reinterpret_cast<UpdateDragWindow>(g_plugin->updateDragWindowHook->m_original)(drag);
+    }
+
     CFunctionHook* hookMember(std::string_view member, void* replacement) {
         const auto NAME = std::string{member.substr(member.rfind("::") + 2)};
         for (const auto& match : HyprlandAPI::findFunctionsByName(Frame::g_handle, NAME)) {
@@ -135,6 +145,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         hookMember("CServerDecorationKDE::kdeModeOnRequestCSD", reinterpret_cast<void*>(&answerKdeRequest));
         g_plugin->kdeDecorationGoneHook = hookMember("CServerDecorationKDEProtocol::destroyResource", reinterpret_cast<void*>(&forgetKdeDecoration));
         g_plugin->placeWindowHook       = hookMember("Layout::CWindowTarget::setPositionGlobal", reinterpret_cast<void*>(&placeWindowBelowTopBar));
+        g_plugin->updateDragWindowHook  = hookMember("Layout::Supplementary::CDragStateController::updateDragWindow", reinterpret_cast<void*>(&restoreSnappedBeforeDrag));
     } catch (...) {
         removeHooks();
         g_plugin.reset();
