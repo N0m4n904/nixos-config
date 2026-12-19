@@ -102,7 +102,9 @@ fn compose_panel(ui: &mut Ui, hosted: &HostedPanel, readings: &Readings, actions
         )
         .padding(PADDING)
         .gap(PADDING);
-    ui.column(sliding, |ui| {
-        ui.column(card, |ui| (hosted.content)(ui, readings, actions));
+    ui.key(hosted.panel, Modifier::new(), |ui| {
+        ui.column(sliding, |ui| {
+            ui.column(card, |ui| (hosted.content)(ui, readings, actions));
+        });
     });
 }
