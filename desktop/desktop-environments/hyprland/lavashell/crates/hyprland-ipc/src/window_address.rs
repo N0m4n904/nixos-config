@@ -23,6 +23,12 @@ impl WindowAddress {
     }
 }
 
+impl From<u64> for WindowAddress {
+    fn from(address: u64) -> Self {
+        Self(address)
+    }
+}
+
 impl fmt::Display for WindowAddress {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(formatter, "0x{:x}", self.0)

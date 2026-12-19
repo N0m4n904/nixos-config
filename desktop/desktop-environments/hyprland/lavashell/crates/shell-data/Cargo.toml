@@ -18,12 +18,24 @@ jiff.workspace = true
 lavashell-error-chain.workspace = true
 freedesktop-desktop-entry.workspace = true
 freedesktop-icons.workspace = true
+hyprland-ipc.workspace = true
 libpulse-binding.workspace = true
 log.workspace = true
 num-traits.workspace = true
 procfs.workspace = true
+rustix.workspace = true
 roxmltree.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 url.workspace = true
+wayland-client.workspace = true
+wayland-protocols.workspace = true
+wayland-protocols-wlr.workspace = true
+wayland-scanner.workspace = true
 zbus.workspace = true
+
+[dev-dependencies]
+png.workspace = true
+
+[build-dependencies]
+thiserror.workspace = true

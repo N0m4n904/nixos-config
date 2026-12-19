@@ -15,3 +15,4 @@ pub mod power;
 pub mod quantity;
 pub mod tray;
 pub mod vitals;
+pub mod window_capture;
