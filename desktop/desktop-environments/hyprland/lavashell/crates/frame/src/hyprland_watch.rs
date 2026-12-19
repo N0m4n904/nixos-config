@@ -73,6 +73,7 @@ fn report_changes(
             Ok(
                 WindowEvent::Moved(_)
                 | WindowEvent::Focused
+                | WindowEvent::MonitorFocused(_)
                 | WindowEvent::FullscreenChanged
                 | WindowEvent::WorkspaceShown,
             ) => {}

@@ -4,9 +4,11 @@ use serde::Deserialize;
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct Monitor {
+    pub name: String,
     pub description: String,
     #[serde(rename = "activeWorkspace")]
     pub active_workspace: NormalWorkspace,
+    pub focused: bool,
 }
 
 impl Monitor {

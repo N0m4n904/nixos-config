@@ -19,6 +19,7 @@ pub enum WindowEvent {
     },
     Moved(WindowAddress),
     Focused,
+    MonitorFocused(String),
     FullscreenChanged,
     WorkspaceShown,
 }
@@ -30,6 +31,7 @@ const REFRAMED: &str = "framemode";
 const BAR_OPENING: &str = "framebaropening";
 const MOVED: &str = "movewindowv2";
 const FOCUSED: &str = "activewindowv2";
+const MONITOR_FOCUSED: &str = "focusedmonv2";
 const FULLSCREEN_CHANGED: &str = "fullscreen";
 const WORKSPACE_SHOWN: &str = "workspacev2";
 
@@ -70,6 +72,11 @@ impl WindowEvent {
             }
             MOVED => Self::Moved(split_address(MOVED, data)?.0),
             FOCUSED => Self::Focused,
+            MONITOR_FOCUSED => Self::MonitorFocused(
+                split_field(MONITOR_FOCUSED, data, "after the monitor name")?
+                    .0
+                    .to_owned(),
+            ),
             FULLSCREEN_CHANGED => Self::FullscreenChanged,
             WORKSPACE_SHOWN => Self::WorkspaceShown,
             _ => return Ok(None),
@@ -82,14 +89,21 @@ fn split_address<'a>(
     event: &'static str,
     data: &'a str,
 ) -> Result<(WindowAddress, &'a str), EventRefusal> {
-    let (digits, rest) = data
-        .split_once(',')
+    let (digits, rest) = split_field(event, data, "after the address")?;
+    Ok((address(event, digits)?, rest))
+}
+
+fn split_field<'a>(
+    event: &'static str,
+    data: &'a str,
+    field: &'static str,
+) -> Result<(&'a str, &'a str), EventRefusal> {
+    data.split_once(',')
         .ok_or_else(|| EventRefusal::MissingField {
             event,
-            field: "after the address",
+            field,
             data: data.to_owned(),
-        })?;
-    Ok((address(event, digits)?, rest))
+        })
 }
 
 fn address(event: &'static str, digits: &str) -> Result<WindowAddress, EventRefusal> {

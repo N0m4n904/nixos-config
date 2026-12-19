@@ -47,7 +47,7 @@ fn a_new_title_keeps_every_comma_after_the_address() -> Result<(), EventTestFail
 
 #[test]
 fn events_about_other_things_are_skipped() -> Result<(), EventRefusal> {
-    assert_eq!(WindowEvent::parse("focusedmonv2>>DP-2,2")?, None);
+    assert_eq!(WindowEvent::parse("focusedmon>>DP-2,2")?, None);
     assert_eq!(WindowEvent::parse("submap>>resize")?, None);
     Ok(())
 }
@@ -147,6 +147,15 @@ fn focus_fullscreen_and_shown_workspace_changes_are_read_without_their_details()
             Some(WindowEvent::FullscreenChanged),
             Some(WindowEvent::WorkspaceShown),
         ]
+    );
+    Ok(())
+}
+
+#[test]
+fn a_focused_monitor_is_read_by_its_name() -> Result<(), EventRefusal> {
+    assert_eq!(
+        WindowEvent::parse("focusedmonv2>>DP-2,2")?,
+        Some(WindowEvent::MonitorFocused("DP-2".to_owned()))
     );
     Ok(())
 }

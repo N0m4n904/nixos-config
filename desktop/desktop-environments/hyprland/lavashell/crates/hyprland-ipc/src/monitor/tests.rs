@@ -11,15 +11,17 @@ const ULTRAWIDE: &str = r#"[{
 }]"#;
 
 #[test]
-fn a_monitor_keeps_its_description_and_shown_workspace() -> Result<(), RequestError> {
+fn a_monitor_keeps_its_name_description_shown_workspace_and_focus() -> Result<(), RequestError> {
     assert_eq!(
         Monitor::list_from_json(ULTRAWIDE)?,
         [Monitor {
+            name: "DP-2".to_owned(),
             description: "Dell Inc. Dell AW3423DW #GTIYMxgwABhF".to_owned(),
             active_workspace: NormalWorkspace {
                 id: 2,
                 name: "2".to_owned(),
             },
+            focused: true,
         }]
     );
     Ok(())
