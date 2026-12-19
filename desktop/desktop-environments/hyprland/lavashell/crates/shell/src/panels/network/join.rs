@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use super::parts::{self, caption};
-use super::{Navigation, Page, PageContext, labels};
+use super::{Page, PageContext, labels};
 use crate::actions::Actions;
 use crate::icons;
+use crate::panels::page_parts::{self as parts, INSET, Pill, PillLook, caption};
+use crate::panels::page_stack::Navigation;
 use hyprland_glass::{self as glass, tint, type_size};
 use hyprland_shell_data::network::{
     Device, JoinOutcome, JoinRequest, NetworkCommand, Passphrase, WifiNetwork,
@@ -16,13 +17,11 @@ const CONNECT: &str = "Connect";
 const CONNECTING: &str = "Connecting…";
 const SUMMARY_ICON_DIAMETER: Dp = Dp::new(28.0);
 const FIELD_HEIGHT: Dp = Dp::new(36.0);
-const BUTTON_HEIGHT: Dp = Dp::new(38.0);
 const FIELD_PADDING: Dp = Dp::new(14.0);
-const INSET: Dp = Dp::new(4.0);
 const MASK: char = '•';
 
 pub fn open(
-    navigation: &Navigation,
+    navigation: &Navigation<Page>,
     focus: &FocusRequests,
     interface: &str,
     network: &WifiNetwork,
@@ -61,38 +60,22 @@ pub fn compose(
     let join = move || request.send(&actions);
     compose_field(ui, &passphrase, join.clone());
     if let Some(JoinOutcome::Failed(failure)) = outcome {
-        parts::compose_failure(ui, failure);
+        parts::compose_error(ui, labels::join_failure(failure));
     }
     compose_connect(ui, ready, pending, join);
 }
 
 fn compose_connect(ui: &mut Ui, ready: bool, pending: bool, join: impl FnMut() + 'static) {
-    let (material, ink) = if ready {
-        (glass::lit(BUTTON_HEIGHT), tint::ON_LIT)
-    } else {
-        (glass::button(BUTTON_HEIGHT), tint::MUTED)
+    let pill = Pill {
+        label: if pending { CONNECTING } else { CONNECT },
+        look: if ready {
+            PillLook::Lit
+        } else {
+            PillLook::Plain(tint::MUTED)
+        },
+        enabled: ready,
     };
-    let button = Modifier::new()
-        .fill_max_width()
-        .height(BUTTON_HEIGHT)
-        .material(material, Corners::all(BUTTON_HEIGHT / 2.0))
-        .accessible_name(CONNECT)
-        .enabled(ready);
-    ui.button(button, join, |ui| {
-        let line = Modifier::new()
-            .fill_max_width()
-            .fill_max_height()
-            .align_items(Align::Center);
-        ui.row(line, |ui| {
-            ui.space(Modifier::new());
-            let text = Modifier::new()
-                .font_size(type_size::BODY)
-                .font_weight(FontWeight::SEMI_BOLD)
-                .color(ink);
-            ui.text(if pending { CONNECTING } else { CONNECT }, text);
-            ui.space(Modifier::new());
-        });
-    });
+    parts::compose_pill_button(ui, &pill, join);
 }
 
 fn long_enough(passphrase: &ProtectedText) -> bool {

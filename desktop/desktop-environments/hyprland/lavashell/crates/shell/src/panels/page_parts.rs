@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use super::labels;
+mod controls;
+mod facts;
+
+pub use controls::{Pill, PillLook, compose_pill_button, compose_scan_button};
+pub use facts::{Fact, compose_facts};
+
 use crate::icons;
 use hyprland_glass::{self as glass, tint, type_size};
-use hyprland_shell_data::network::JoinFailure;
 use lavashell::prelude::*;
 
 const TITLE_SIZE: Sp = Sp::new(15.0);
@@ -19,7 +23,7 @@ const ROW_ICON: Dp = Dp::new(16.0);
 const MARK_ICON: Dp = Dp::new(10.0);
 const END_ICON: Dp = Dp::new(14.0);
 const LABEL_HEIGHT: Dp = Dp::new(24.0);
-const INSET: Dp = Dp::new(4.0);
+pub const INSET: Dp = Dp::new(4.0);
 const NOTE_HEIGHT: Dp = Dp::new(60.0);
 const BACK: &str = "Back";
 
@@ -28,14 +32,14 @@ pub struct GlassRow<'a> {
     pub lit: bool,
     pub name: &'a str,
     pub detail: Option<String>,
-    pub default_route: bool,
+    pub mark: Option<&'static Icon>,
     pub end: RowEnd,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum RowEnd {
     Opens,
-    Joined,
+    Checked,
     Nothing,
 }
 
@@ -128,13 +132,12 @@ fn compose_row_content(ui: &mut Ui, row: &GlassRow<'_>) {
             ui.text(detail.clone(), caption(tint::SECONDARY).max_lines(1));
         }
     });
-    if row.default_route {
-        let mark = Modifier::new().color(tint::ACCENT);
-        ui.icon(icons::default_route(), sized(MARK_ICON), mark);
+    if let Some(mark) = row.mark {
+        ui.icon(mark, sized(MARK_ICON), Modifier::new().color(tint::ACCENT));
     }
     let end = match row.end {
         RowEnd::Opens => Some((icons::submenu(), tint::MUTED)),
-        RowEnd::Joined => Some((icons::checked(), tint::ACCENT)),
+        RowEnd::Checked => Some((icons::checked(), tint::ACCENT)),
         RowEnd::Nothing => None,
     };
     if let Some((icon, ink)) = end {
@@ -182,9 +185,9 @@ pub fn compose_note(ui: &mut Ui, note: &str) {
     });
 }
 
-pub fn compose_failure(ui: &mut Ui, failure: JoinFailure) {
+pub fn compose_error(ui: &mut Ui, message: &str) {
     let text = caption(tint::ERROR).padding_xy(INSET, Dp::ZERO);
-    ui.text(labels::join_failure(failure), text);
+    ui.text(message, text);
 }
 
 pub fn caption(ink: Color) -> Modifier {

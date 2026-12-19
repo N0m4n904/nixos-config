@@ -1,23 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use super::parts::{self, GlassRow, RowEnd};
-use super::{Page, PageContext, join, labels, started_once};
+use super::{Page, PageContext, join, labels};
 use crate::icons;
-use hyprland_glass::tint;
+use crate::panels::page_parts::{self as parts, GlassRow, RowEnd};
 use hyprland_shell_data::network::{
     Device, JoinFailure, JoinOutcome, JoinRequest, NetworkCommand, WifiNetwork, WifiNetworks,
 };
 use lavashell::prelude::*;
-use std::time::Duration;
 
 const AVAILABLE: &str = "Available networks";
 const SCANNING: &str = "Scanning…";
 const NO_NETWORKS: &str = "No networks found";
 const CONNECTING: &str = "Connecting…";
-const SCAN_AGAIN: &str = "Scan again";
 // The quickshell panel listed at most ten networks; the draft keeps that.
 const SHOWN_NETWORKS: usize = 10;
-const SCAN_ICON: Dp = Dp::new(13.0);
-const SPIN_TURN: Duration = Duration::from_secs(1);
 
 pub fn compose(ui: &mut Ui, device: &Device, networks: &WifiNetworks, context: &PageContext<'_>) {
     parts::compose_page_header(ui, labels::device_name(device), None, context.back());
@@ -36,7 +31,9 @@ pub fn compose(ui: &mut Ui, device: &Device, networks: &WifiNetworks, context: &
                 let focus = ui.focus_requests();
                 join::open(context.navigation, &focus, &device.interface, network, true);
             }
-            Some(JoinOutcome::Failed(failure)) => parts::compose_failure(ui, failure),
+            Some(JoinOutcome::Failed(failure)) => {
+                parts::compose_error(ui, labels::join_failure(failure));
+            }
             Some(JoinOutcome::Pending | JoinOutcome::Joined) | None => {}
         }
     }
@@ -64,9 +61,9 @@ pub fn compose(ui: &mut Ui, device: &Device, networks: &WifiNetworks, context: &
             } else {
                 labels::network_summary(network)
             }),
-            default_route: false,
+            mark: None,
             end: if joined {
-                RowEnd::Joined
+                RowEnd::Checked
             } else {
                 RowEnd::Opens
             },
@@ -109,35 +106,10 @@ fn chooser(
 }
 
 fn compose_scan(ui: &mut Ui, device: &Device, scanning: bool, context: &PageContext<'_>) {
-    let icon = Modifier::new().color(tint::SECONDARY);
-    if scanning {
-        ui.key("scan-spinner", Modifier::new(), |ui| {
-            let spin = started_once(ui, Radians::new(0.0), |spin| {
-                let turn = Keyframes::new([
-                    Keyframe::new(Duration::ZERO, Radians::new(0.0)).easing(Easing::Linear),
-                    Keyframe::new(SPIN_TURN, Radians::TAU),
-                ])?;
-                let forever = Playback {
-                    repeat: Repeat::Forever,
-                    ..Playback::default()
-                };
-                spin.play(turn, forever);
-                Ok::<(), KeyframesError>(())
-            });
-            let spinning = match spin {
-                Some(spin) => icon.animated_rotation(spin),
-                None => icon,
-            };
-            ui.icon(icons::scan(), parts::sized(SCAN_ICON), spinning);
-        });
-        return;
-    }
     let (actions, interface) = (context.actions.clone(), device.interface.clone());
-    let scan = move || {
+    parts::compose_scan_button(ui, scanning, move || {
         actions.network(NetworkCommand::Scan {
             interface: interface.clone(),
         });
-    };
-    let button = icon.accessible_name(SCAN_AGAIN);
-    ui.icon_button(icons::scan(), parts::sized(SCAN_ICON), button, scan);
+    });
 }

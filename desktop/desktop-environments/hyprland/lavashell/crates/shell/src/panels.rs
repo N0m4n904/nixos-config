@@ -2,6 +2,8 @@
 mod audio;
 mod host;
 mod network;
+mod page_parts;
+mod page_stack;
 mod quick_settings;
 mod socket;
 #[cfg(test)]

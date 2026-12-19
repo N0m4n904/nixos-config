@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use super::parts::{self, GlassRow, RowEnd};
 use super::{Page, PageContext, labels};
 use crate::icons;
+use crate::panels::page_parts::{self as parts, GlassRow, RowEnd};
 use hyprland_shell_data::network::{Device, Medium, NetworkCommand};
 use lavashell::prelude::*;
 
@@ -20,7 +20,7 @@ pub fn compose(ui: &mut Ui, devices: &[Device], context: &PageContext<'_>) {
             lit: device.connected,
             name: labels::device_name(device),
             detail: Some(labels::connection_state(device.connected).to_owned()),
-            default_route: device.primary,
+            mark: device.primary.then(icons::default_route),
             end: RowEnd::Opens,
         };
         parts::compose_row_button(ui, &row, opener(device, context));

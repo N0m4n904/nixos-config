@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use super::parts::{self, GlassRow, RowEnd};
 use super::{PageContext, labels};
 use crate::icons;
+use crate::panels::page_parts::{self as parts, GlassRow, RowEnd};
 use hyprland_shell_data::network::Device;
 use lavashell::prelude::*;
 
@@ -23,7 +23,7 @@ pub fn compose(ui: &mut Ui, device: &Device, context: &PageContext<'_>) {
             lit: route.destination.is_default(),
             name: &destination,
             detail: labels::route_summary(route),
-            default_route: false,
+            mark: None,
             end: RowEnd::Nothing,
         };
         parts::compose_row(ui, &row);
