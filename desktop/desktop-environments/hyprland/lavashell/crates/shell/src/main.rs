@@ -7,6 +7,7 @@ mod format;
 mod hyprland_watch;
 mod icons;
 mod notifications;
+mod overview;
 mod panels;
 mod readings;
 mod settings;
@@ -22,6 +23,7 @@ use hyprland_shell_data::apps::{self, AppCatalog, DesktopId};
 use hyprland_watch::{FocusMoved, HyprlandLost, WatchReports};
 use lavashell::errors::message_chain;
 use lavashell::prelude::*;
+use overview::{Overview, OverviewToggled};
 use panels::{OpenPanels, Panel};
 use readings::Readings;
 use settings::{MonitorDescription, Settings, SettingsError};
@@ -29,9 +31,9 @@ use sources::ClipboardCopied;
 use std::convert::Infallible;
 use std::io;
 use std::process::ExitCode;
-use std::sync::mpsc;
+use std::sync::mpsc::{self, SyncSender};
 use std::thread::{self, Scope};
-use window_commands::WindowCommands;
+use window_commands::{WindowCommand, WindowCommands};
 
 fn main() -> ExitCode {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).init();
@@ -63,8 +65,10 @@ fn run_shell() -> Result<(), ShellError> {
         let taken = readings.clone();
         let reported = app.on_message(move |reading| taken.take(reading));
         let open_panels = OpenPanels::new();
-        let closing = open_panels.clone();
+        let overview = Overview::new();
+        let (closing, toggling) = (open_panels.clone(), overview.clone());
         let focus_moved = app.on_message(move |FocusMoved| closing.close_all());
+        let overview_toggled = app.on_message(move |OverviewToggled| toggling.toggle());
         let closing = open_panels.clone();
         let clipboard_copied =
             app.on_message(move |ClipboardCopied| closing.close(Panel::Clipboard));
@@ -108,23 +112,22 @@ fn run_shell() -> Result<(), ShellError> {
             let reports = WatchReports {
                 readings: &on_hyprland,
                 focus_moved: &focus_moved,
+                overview_toggled: &overview_toggled,
             };
             hyprland_watch::follow(&dock_sources, events, &reports);
         })?;
-        let (windows, window_requests) = mpsc::sync_channel(0);
         let window_commands = WindowCommands {
             instance: &instance,
             command_lines: &command_lines,
         };
-        spawn(scope, "window-commands", move || {
-            window_commands.carry_out_requested(window_requests);
-        })?;
+        let windows = spawn_window_commands(scope, window_commands)?;
         let actions = Actions::new(Senders {
             bus,
             audio,
             clipboard,
             notifications: notification_commands,
             panels: open_panels.clone(),
+            overview: overview.clone(),
             windows,
         });
         let lost = readings.hyprland_lost.clone();
@@ -132,6 +135,7 @@ fn run_shell() -> Result<(), ShellError> {
             readings,
             actions,
             open_panels,
+            overview,
         };
         add_layers(&mut app, bar_monitor.clone(), shown)?;
         let watched = lost.clone();
@@ -148,6 +152,7 @@ struct ShownLayers {
     readings: Readings,
     actions: Actions,
     open_panels: OpenPanels,
+    overview: Overview,
 }
 
 fn add_layers(
@@ -159,6 +164,7 @@ fn add_layers(
         readings,
         actions,
         open_panels,
+        overview,
     } = shown;
     app.layers_per_output(move |output| {
         let mut layers = vec![notifications::layer(&readings, &actions, &output)];
@@ -166,7 +172,8 @@ fn add_layers(
             let panel_grab = panels::focus_grab(&open_panels);
             layers.extend(bar::layers(&readings, &actions, output, &panel_grab));
             layers.push(panels::layer(&readings, &actions, &open_panels, panel_grab));
-            layers.push(dock::layer(&readings, &actions));
+            layers.push(overview::layer(&overview));
+            layers.push(dock::layer(&readings, &actions, &overview));
         }
         layers
     })
@@ -182,6 +189,17 @@ fn pinned_apps(catalog: &AppCatalog, dock_apps: &[DesktopId]) -> Vec<apps::App> 
             app
         })
         .collect()
+}
+
+fn spawn_window_commands<'scope>(
+    scope: &'scope Scope<'scope, '_>,
+    window_commands: WindowCommands<'scope>,
+) -> Result<SyncSender<WindowCommand>, ShellError> {
+    let (windows, window_requests) = mpsc::sync_channel(0);
+    spawn(scope, "window-commands", move || {
+        window_commands.carry_out_requested(window_requests);
+    })?;
+    Ok(windows)
 }
 
 fn spawn<'scope>(

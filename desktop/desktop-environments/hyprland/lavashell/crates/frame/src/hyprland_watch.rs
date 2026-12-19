@@ -75,7 +75,8 @@ fn report_changes(
                 | WindowEvent::Focused
                 | WindowEvent::MonitorFocused(_)
                 | WindowEvent::FullscreenChanged
-                | WindowEvent::WorkspaceShown,
+                | WindowEvent::WorkspaceShown
+                | WindowEvent::OverviewToggled,
             ) => {}
             Err(refusal) => log::warn!("{}", message_chain(refusal)),
         }

@@ -159,3 +159,13 @@ fn a_focused_monitor_is_read_by_its_name() -> Result<(), EventRefusal> {
     );
     Ok(())
 }
+
+#[test]
+fn only_the_overview_custom_event_is_read() -> Result<(), EventRefusal> {
+    assert_eq!(
+        WindowEvent::parse(&format!("custom>>{OVERVIEW_TOGGLED}"))?,
+        Some(WindowEvent::OverviewToggled)
+    );
+    assert_eq!(WindowEvent::parse("custom>>screenshot")?, None);
+    Ok(())
+}

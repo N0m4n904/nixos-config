@@ -22,6 +22,7 @@ pub enum WindowEvent {
     MonitorFocused(String),
     FullscreenChanged,
     WorkspaceShown,
+    OverviewToggled,
 }
 
 const OPENED: &str = "openwindow";
@@ -34,6 +35,8 @@ const FOCUSED: &str = "activewindowv2";
 const MONITOR_FOCUSED: &str = "focusedmonv2";
 const FULLSCREEN_CHANGED: &str = "fullscreen";
 const WORKSPACE_SHOWN: &str = "workspacev2";
+const CUSTOM: &str = "custom";
+const OVERVIEW_TOGGLED: &str = env!("HYPRLAND_OVERVIEW_EVENT");
 
 impl WindowEvent {
     pub(crate) fn parse(line: &str) -> Result<Option<Self>, EventRefusal> {
@@ -79,6 +82,7 @@ impl WindowEvent {
             ),
             FULLSCREEN_CHANGED => Self::FullscreenChanged,
             WORKSPACE_SHOWN => Self::WorkspaceShown,
+            CUSTOM if data == OVERVIEW_TOGGLED => Self::OverviewToggled,
             _ => return Ok(None),
         };
         Ok(Some(event))

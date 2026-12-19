@@ -6,8 +6,8 @@ mod tile;
 use crate::actions::Actions;
 use crate::bar::{BAR_MARGIN, button};
 use crate::icons;
+use crate::overview::Overview;
 use crate::readings::Readings;
-use crate::window_commands::WindowCommand;
 use button::{BarButton, ButtonSize};
 use hyprland_glass::{self as glass, tint};
 use lavashell::prelude::*;
@@ -25,7 +25,7 @@ const LAUNCHER: ButtonSize = ButtonSize {
     icon: Dp::new(28.0),
 };
 
-pub fn layer(readings: &Readings, actions: &Actions) -> Layer {
+pub fn layer(readings: &Readings, actions: &Actions, overview: &Overview) -> Layer {
     let surface = LayerSurface::new(NAMESPACE)
         .level(LayerLevel::Overlay)
         .placement(
@@ -33,17 +33,24 @@ pub fn layer(readings: &Readings, actions: &Actions) -> Layer {
             AxisPlacement::End(Extent::Content),
         )
         .exclusive_zone(ExclusiveZone::IgnoreOthers)
-        .background_blur(BackgroundBlur::Backdrops);
-    let (dock, actions) = (readings.dock.clone(), actions.clone());
+        .background_blur(BackgroundBlur::Backdrops)
+        .admitted_to_focus_grab(overview.focus_grab());
+    let (dock, actions, overview) = (readings.dock.clone(), actions.clone(), overview.clone());
     let pointer = State::new(InteractionState::default());
     Layer::new(surface, move |ui| {
         if let Some(shown) = dock.get() {
-            compose(ui, &shown, &pointer, &actions);
+            compose(ui, &shown, &pointer, &actions, &overview);
         }
     })
 }
 
-fn compose(ui: &mut Ui, dock: &ShownDock, pointer: &State<InteractionState>, actions: &Actions) {
+fn compose(
+    ui: &mut Ui,
+    dock: &ShownDock,
+    pointer: &State<InteractionState>,
+    actions: &Actions,
+    overview: &Overview,
+) {
     let revealed = !dock.fullscreen_shown
         || pointer.with(|interaction| interaction.pointer.is_hovered_within());
     let hidden_by = if revealed {
@@ -85,7 +92,7 @@ fn compose(ui: &mut Ui, dock: &ShownDock, pointer: &State<InteractionState>, act
                     tile::compose(ui, shown, actions);
                 }
                 compose_separator(ui);
-                compose_launcher(ui, actions);
+                compose_launcher(ui, actions, overview.is_shown());
             });
         });
     });
@@ -98,15 +105,24 @@ fn compose_separator(ui: &mut Ui) {
     });
 }
 
-fn compose_launcher(ui: &mut Ui, actions: &Actions) {
+fn compose_launcher(ui: &mut Ui, actions: &Actions, overview_shown: bool) {
     let launcher = BarButton {
         icon: icons::launcher(),
         name: "Applications",
-        tint: tint::SECONDARY,
+        tint: if overview_shown {
+            tint::ON_LIT
+        } else {
+            tint::SECONDARY
+        },
         size: LAUNCHER,
     };
+    let lit = Modifier::new().material(
+        glass::lit(LAUNCHER.diameter),
+        Corners::all(LAUNCHER.diameter / 2.0),
+    );
+    let look = if overview_shown { lit } else { Modifier::new() };
     let actions = actions.clone();
-    button::compose(ui, launcher, Modifier::new(), move || {
-        actions.window(WindowCommand::OpenLauncher);
+    button::compose(ui, launcher, look, move || {
+        actions.toggle_overview();
     });
 }

@@ -8,13 +8,11 @@ use std::sync::mpsc::Receiver;
 pub enum WindowCommand {
     Launch(DesktopId),
     Focus(WindowAddress),
-    OpenLauncher,
     LogOut,
 }
 
 pub struct CommandLines {
     pub app_launch: String,
-    pub launcher: String,
 }
 
 pub struct WindowCommands<'a> {
@@ -42,7 +40,6 @@ impl WindowCommands<'_> {
                 instance.run_command(&line)?;
             }
             WindowCommand::Focus(window) => instance.focus_window(*window)?,
-            WindowCommand::OpenLauncher => instance.run_command(&self.command_lines.launcher)?,
             WindowCommand::LogOut => instance.exit()?,
         }
         Ok(())

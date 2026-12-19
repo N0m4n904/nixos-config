@@ -19,8 +19,6 @@ let
   hyprlandCfg = config.foundrix.components.desktop-environments.hyprland;
   toLua = lib.generators.toLua { };
 
-  applicationLauncher = "${hyprlandCfg.menu} --show drun -p 'Search applications…' -M multi-contains -i -O alphabetical";
-
   # The ultrawide, which carries the bar, the dock and the panels.
   mainMonitor = "Dell Inc. Dell AW3423DW";
 
@@ -97,12 +95,12 @@ in
       ];
 
       additionalBinds = [
-        # Tapping the modifier on its own opens the launcher, the way tapping Super
-        # opens the overview in GNOME. A release binding fires when the key comes up,
-        # so holding Super for a combination does not trigger it.
+        # Tapping the modifier on its own opens or closes the shell's overview, the
+        # way tapping Super does in GNOME. A release binding fires when the key comes
+        # up, so holding Super for a combination does not trigger it.
         {
           keys = "${hyprlandCfg.mainMod} + SUPER_L";
-          action.exec = applicationLauncher;
+          action.lua = "hl.dsp.event(${toLua (import ./overview-event.nix)})";
           flags.release = true;
         }
       ];
@@ -263,7 +261,6 @@ in
               "HYPRLAND_SHELL_DOCK_APPS=${lib.concatStringsSep ":" (import ../../favourite-apps.nix)}"
               # Started as systemd units, like everything else in the session.
               "HYPRLAND_SHELL_APP_LAUNCH=${uwsm} app --"
-              "HYPRLAND_SHELL_LAUNCHER=${applicationLauncher}"
             ];
             Restart = "on-failure";
           };

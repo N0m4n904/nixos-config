@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+use crate::overview::Overview;
 use crate::panels::{OpenPanels, Panel};
 use crate::window_commands::WindowCommand;
 use async_channel::Sender;
@@ -23,6 +24,7 @@ pub struct Senders {
     pub clipboard: mpsc::Sender<ClipboardCommand>,
     pub notifications: Sender<NotificationCommand>,
     pub panels: OpenPanels,
+    pub overview: Overview,
     pub windows: SyncSender<WindowCommand>,
 }
 
@@ -76,6 +78,10 @@ impl Actions {
 
     pub fn toggle_panel(&self, panel: Panel) {
         self.0.panels.toggle(panel);
+    }
+
+    pub fn toggle_overview(&self) {
+        self.0.overview.toggle();
     }
 
     pub fn window(&self, command: WindowCommand) {

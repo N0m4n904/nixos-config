@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::dock::shown::{DockSources, IconCache};
+use crate::overview::OverviewToggled;
 use crate::sources::Reading;
 use hyprland_ipc::{Events, RequestError, WindowEvent};
 use lavashell::errors::message_chain;
@@ -11,6 +12,7 @@ pub struct FocusMoved;
 pub struct WatchReports<'a> {
     pub readings: &'a MessageSender<Reading>,
     pub focus_moved: &'a MessageSender<FocusMoved>,
+    pub overview_toggled: &'a MessageSender<OverviewToggled>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -65,6 +67,7 @@ fn report_changes(
                 report_dock()?;
                 reports.focus_moved.send(FocusMoved)?;
             }
+            Ok(WindowEvent::OverviewToggled) => reports.overview_toggled.send(OverviewToggled)?,
             Ok(WindowEvent::MonitorFocused(name)) => {
                 reports.readings.send(Reading::FocusedMonitor(name))?;
             }

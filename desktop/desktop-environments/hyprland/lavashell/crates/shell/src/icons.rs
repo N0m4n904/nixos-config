@@ -50,6 +50,10 @@ pub fn launcher() -> &'static Icon {
     loaded(&lucide::LAYOUT_GRID)
 }
 
+pub fn search() -> &'static Icon {
+    loaded(&lucide::SEARCH)
+}
+
 pub fn more() -> &'static Icon {
     loaded(&lucide::ELLIPSIS)
 }
