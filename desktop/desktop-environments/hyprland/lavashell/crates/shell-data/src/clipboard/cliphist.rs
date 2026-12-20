@@ -10,6 +10,10 @@ const DELETE: &str = "delete";
 const PREVIEW_WIDTH: &str = "-preview-width";
 // The panel shows the first 300 characters of a text entry.
 const PREVIEW_CHARACTERS: u16 = 300;
+// cliphist reads from a database it only creates when it first stores an entry. Before that,
+// it ends with this message instead of listing nothing.
+// https://github.com/sentriz/cliphist/blob/v0.7.0/cliphist.go#L398 (checked 2026-12-20)
+const NOTHING_STORED_YET: &[u8] = b"opening db: please store something first\n";
 
 pub struct ClipboardPrograms {
     pub cliphist: PathBuf,
@@ -44,8 +48,17 @@ impl ClipboardPrograms {
     pub fn list(&self) -> Result<Vec<ClipboardEntry>, ClipboardError> {
         let listing = Command::new(&self.cliphist)
             .args([PREVIEW_WIDTH, &PREVIEW_CHARACTERS.to_string(), LIST])
-            .stderr(Stdio::inherit())
-            .output();
+            .output()
+            .map_err(|failure| ClipboardError::List(RunFailure::Start(failure)))?;
+        if listing.stderr == NOTHING_STORED_YET {
+            return Ok(Vec::new());
+        }
+        if !listing.stderr.is_empty() {
+            log::warn!(
+                "cliphist: {}",
+                String::from_utf8_lossy(&listing.stderr).trim_end()
+            );
+        }
         let listed = printed(listing).map_err(ClipboardError::List)?;
         Ok(listing::entries(&listed))
     }
@@ -54,8 +67,10 @@ impl ClipboardPrograms {
         let decoding = Command::new(&self.cliphist)
             .args([DECODE, &entry.to_string()])
             .stderr(Stdio::inherit())
-            .output();
-        printed(decoding).map_err(|failure| ClipboardError::Decode(entry, failure))
+            .output()
+            .map_err(RunFailure::Start)
+            .and_then(printed);
+        decoding.map_err(|failure| ClipboardError::Decode(entry, failure))
     }
 
     pub fn copy(&self, entry: EntryId) -> Result<(), ClipboardError> {
@@ -71,8 +86,7 @@ impl ClipboardPrograms {
     }
 }
 
-fn printed(run: io::Result<Output>) -> Result<Vec<u8>, RunFailure> {
-    let output = run.map_err(RunFailure::Start)?;
+fn printed(output: Output) -> Result<Vec<u8>, RunFailure> {
     succeeded(output.status)?;
     Ok(output.stdout)
 }
