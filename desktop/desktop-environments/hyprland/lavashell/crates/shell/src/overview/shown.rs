@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::dock::shown::IconCache;
 use crate::sources::pictures;
-use hyprland_ipc::{
-    Client, Instance, Monitor, RequestError, WindowAddress, WindowSize, Workspace,
-};
+use hyprland_ipc::{Client, Instance, Monitor, RequestError, WindowAddress, WindowSize, Workspace};
 use hyprland_shell_data::apps::{App, AppCatalog, AppIcon};
 use lavashell::prelude::{Dp, Image, Rect};
 use std::collections::HashMap;
@@ -86,13 +84,15 @@ impl ListedApps {
             })
             .collect();
         self.apps = apps;
-        Some((self.apps.iter())
-            .map(|app| ShownApp {
-                icon: (app.icon.as_ref())
-                    .and_then(|icon| self.icons.get(icon).cloned().flatten()),
-                app: app.clone(),
-            })
-            .collect())
+        Some(
+            (self.apps.iter())
+                .map(|app| ShownApp {
+                    icon: (app.icon.as_ref())
+                        .and_then(|icon| self.icons.get(icon).cloned().flatten()),
+                    app: app.clone(),
+                })
+                .collect(),
+        )
     }
 }
 

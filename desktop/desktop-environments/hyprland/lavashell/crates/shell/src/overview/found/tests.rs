@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::*;
 use hyprland_ipc::WindowAddressRefusal;
-use lavashell::prelude::{Dp, Rect};
 use hyprland_shell_data::apps::{App, DesktopId, DesktopIdRefusal};
+use lavashell::prelude::{Dp, Rect};
 
 #[derive(Debug, thiserror::Error)]
 enum FoundTestFailure {
@@ -98,8 +98,8 @@ fn names(found: &Found<'_>) -> Vec<String> {
 }
 
 #[test]
-fn without_search_text_every_app_and_the_shown_workspace_from_left_to_right_are_found()
--> TestResult {
+fn without_search_text_every_app_and_the_shown_workspace_from_left_to_right_are_found() -> TestResult
+{
     let (apps, windows) = (installed()?, open()?);
     let found = Found::of(&apps, &windows, None);
     assert_eq!(
@@ -108,7 +108,10 @@ fn without_search_text_every_app_and_the_shown_workspace_from_left_to_right_are_
     );
     assert_eq!(
         titles(&found),
-        ["noah@triceratops: ~/Documents", "Hyprland Wiki — Zen Browser"]
+        [
+            "noah@triceratops: ~/Documents",
+            "Hyprland Wiki — Zen Browser"
+        ]
     );
     Ok(())
 }

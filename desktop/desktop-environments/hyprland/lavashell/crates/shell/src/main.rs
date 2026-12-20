@@ -169,7 +169,12 @@ fn add_layers(
         let mut layers = vec![notifications::layer(&readings, &actions, &output)];
         if monitor.shows(&output) {
             let panel_grab = panels::focus_grab(&open_panels);
-            layers.extend(bar::layers(&readings, &actions, output.clone(), &panel_grab));
+            layers.extend(bar::layers(
+                &readings,
+                &actions,
+                output.clone(),
+                &panel_grab,
+            ));
             layers.push(panels::layer(&readings, &actions, &open_panels, panel_grab));
             layers.push(overview::layer(&overview, &readings, &actions, &output));
             layers.push(dock::layer(&readings, &actions, &overview));

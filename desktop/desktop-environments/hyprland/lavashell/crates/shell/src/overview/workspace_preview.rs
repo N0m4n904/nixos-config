@@ -22,7 +22,10 @@ pub struct WorkspacePreview<'a> {
 }
 
 pub fn compose(ui: &mut Ui, preview: &WorkspacePreview<'_>, opener: &Opener) {
-    let size = Size::new(shrunk(preview.monitor.width), shrunk(preview.monitor.height));
+    let size = Size::new(
+        shrunk(preview.monitor.width),
+        shrunk(preview.monitor.height),
+    );
     let corners = Corners::all(ROUNDING);
     let frame = Modifier::new()
         .size(size.width, size.height)

@@ -52,7 +52,8 @@ pub fn follow_overview(
                 log::warn!("the monitors cannot be read: {}", message_chain(failure));
             })
             .unwrap_or_default();
-        let overview_monitor = (monitors.iter()).find(|monitor| Some(&monitor.name) == output.as_ref());
+        let overview_monitor =
+            (monitors.iter()).find(|monitor| Some(&monitor.name) == output.as_ref());
         match sources.shown_windows(&catalog, &mut icons, &monitors, overview_monitor) {
             Ok(windows) => send(readings, Reading::OverviewWindows(windows)),
             Err(failure) => {
@@ -63,8 +64,8 @@ pub fn follow_overview(
                 continue;
             }
         }
-        let prepared = overview_monitor
-            .and_then(|monitor| wallpaper.changed(sources.wallpaper, monitor));
+        let prepared =
+            overview_monitor.and_then(|monitor| wallpaper.changed(sources.wallpaper, monitor));
         if let Some(prepared) = prepared {
             send(readings, Reading::OverviewWallpaper(prepared));
         }

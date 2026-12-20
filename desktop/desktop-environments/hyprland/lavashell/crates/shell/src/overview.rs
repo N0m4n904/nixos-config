@@ -13,11 +13,10 @@ mod window_results;
 mod workspace_preview;
 
 use crate::actions::Actions;
-use crate::sources::overview::OverviewOpened;
-use crate::{bar, dock};
 use crate::readings::Readings;
-use shown::{ShownWallpaper, ShownWindow};
+use crate::sources::overview::OverviewOpened;
 use crate::window_commands::WindowCommand;
+use crate::{bar, dock};
 use app_grid::AppGrid;
 use found::Found;
 use hyprland_glass::{tint, type_size};
@@ -25,6 +24,7 @@ use hyprland_shell_data::apps::search::SearchText;
 use keys::{Chosen, OverviewKeys, Scrolls};
 use lavashell::prelude::*;
 use selection::{Section, SectionShape, Selection, Shapes};
+use shown::{ShownWallpaper, ShownWindow};
 use std::num::{NonZeroU16, NonZeroUsize};
 use window_results::WindowResults;
 use workspace_preview::WorkspacePreview;
@@ -258,7 +258,9 @@ fn compose_everything(ui: &mut Ui, shown: &Shown<'_>, opener: &Opener) {
             .and_then(|index| shown.found.windows.get(index))
             .map(|window| window.address),
         monitor: shown.monitor,
-        wallpaper: shown.wallpaper.map(|wallpaper| &wallpaper.workspace_preview),
+        wallpaper: shown
+            .wallpaper
+            .map(|wallpaper| &wallpaper.workspace_preview),
     };
     workspace_preview::compose(ui, &preview, opener);
     app_grid::compose(ui, &shown.app_grid(), Modifier::new().weight(1.0), opener);
