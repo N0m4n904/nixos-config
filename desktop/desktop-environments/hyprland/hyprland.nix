@@ -249,9 +249,8 @@ in
           # Picture-in-Picture windows of Zen carry Zen's class too. A later rule
           # overrides an earlier one, so this one follows Zen's to keep videos without
           # the grip, whose bar would open over the video and catch its drags.
-          # Pinned, a video stays on top and follows across workspaces. Hyprland
-          # blocks input to every unpinned window sharing a workspace with a
-          # maximized one, which would leave the video unreachable.
+          # Pinned, a video stays on top of every window and follows across
+          # workspaces, also over a fullscreen game or video.
           {
             match.title = "^(Picture-in-Picture)$";
             float = true;
