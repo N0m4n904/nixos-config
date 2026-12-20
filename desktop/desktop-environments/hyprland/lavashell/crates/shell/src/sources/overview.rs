@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::{Reading, pictures, send};
 use crate::dock::shown::IconCache;
-use crate::overview::shown::OverviewSources;
+use crate::overview::shown::{ListedApps, OverviewSources};
+use hyprland_shell_data::apps::AppCatalog;
 use hyprland_shell_data::window_capture::{PictureBounds, WindowCapture};
 use lavashell::errors::message_chain;
 use lavashell::prelude::MessageSender;
@@ -30,11 +31,20 @@ pub fn follow_overview(
     requests: &Receiver<ListWindows>,
     readings: &MessageSender<Reading>,
 ) {
-    send(readings, Reading::OverviewApps(sources.shown_apps()));
+    let mut apps = ListedApps::default();
+    let mut list_apps = || {
+        let catalog = AppCatalog::read_installed();
+        if let Some(shown) = apps.changed(&catalog) {
+            send(readings, Reading::OverviewApps(shown));
+        }
+        catalog
+    };
+    drop(list_apps());
     let mut icons = IconCache::default();
     let mut capture = None;
     for ListWindows in requests {
-        match sources.shown_windows(&mut icons) {
+        let catalog = list_apps();
+        match sources.shown_windows(&catalog, &mut icons) {
             Ok(windows) => send(readings, Reading::OverviewWindows(windows)),
             Err(failure) => {
                 log::warn!(

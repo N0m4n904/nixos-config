@@ -130,7 +130,7 @@ fn run_shell() -> Result<(), ShellError> {
             notifications: notification_commands,
             panels: open_panels.clone(),
             overview: overview.clone(),
-            overview_windows: spawn_overview(scope, &instance, &catalog, reported)?,
+            overview_windows: spawn_overview(scope, &instance, reported)?,
             windows,
         });
         let lost = readings.hyprland_lost.clone();
@@ -197,11 +197,10 @@ fn pinned_apps(catalog: &AppCatalog, dock_apps: &[DesktopId]) -> Vec<apps::App> 
 fn spawn_overview<'scope>(
     scope: &'scope Scope<'scope, '_>,
     instance: &'scope Instance,
-    catalog: &'scope AppCatalog,
     readings: MessageSender<Reading>,
 ) -> Result<mpsc::Sender<ListWindows>, ShellError> {
     let (overview_windows, requests) = mpsc::channel();
-    let overview_sources = OverviewSources { instance, catalog };
+    let overview_sources = OverviewSources { instance };
     spawn(scope, "overview", move || {
         sources::overview::follow_overview(&overview_sources, &requests, &readings);
     })?;

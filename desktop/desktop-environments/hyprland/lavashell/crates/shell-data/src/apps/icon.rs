@@ -2,7 +2,7 @@
 use crate::icon_theme::themed_icon;
 use std::path::{Path, PathBuf};
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct AppIcon(String);
 
 #[derive(Clone, Debug, PartialEq, Eq)]
