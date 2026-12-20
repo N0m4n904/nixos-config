@@ -11,6 +11,11 @@ impl<T> Default for EntryCache<T> {
 }
 
 impl<T: Clone> EntryCache<T> {
+    #[must_use]
+    pub fn get(&self, entry: EntryId) -> Option<&T> {
+        self.0.get(&entry)
+    }
+
     pub fn get_or_insert_with(&mut self, entry: EntryId, read: impl FnOnce() -> T) -> T {
         self.0.entry(entry).or_insert_with(read).clone()
     }

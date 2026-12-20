@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 mod cliphist;
 mod entry_cache;
+mod history;
 mod listing;
 
 pub use cliphist::{ClipboardError, ClipboardPrograms, RunFailure};
 pub use entry_cache::EntryCache;
 pub use listing::{ClipboardEntry, EntryContent, EntryId, Picture, PictureFormat};
 
+use history::History;
 use lavashell_error_chain::message_chain;
-use std::sync::mpsc::Receiver;
+use std::sync::mpsc::{Receiver, RecvError, TryRecvError};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ClipboardCommand {
@@ -35,51 +37,65 @@ pub fn follow(
     mut report: impl FnMut(ClipboardReading),
 ) {
     let mut previews = EntryCache::default();
-    report(ClipboardReading::History(read_history(
-        programs,
-        &mut previews,
-    )));
-    for command in commands {
-        match command {
-            ClipboardCommand::Copy(entry) => {
-                report(ClipboardReading::Copy(copy(programs, entry)));
+    let mut history = History::read(programs, &mut previews);
+    report(ClipboardReading::History(
+        history.as_ref().map(History::entries),
+    ));
+    loop {
+        let decoding = history
+            .as_ref()
+            .filter(|read| read.has_flattened_previews());
+        let Ok(command) = next_command(commands, decoding.is_some()) else {
+            return;
+        };
+        match (command, &mut history) {
+            (Some(command), _) => {
+                run(programs, command, &mut report);
+                history = History::read(programs, &mut previews);
+                report(ClipboardReading::History(
+                    history.as_ref().map(History::entries),
+                ));
             }
-            ClipboardCommand::Remove(entry) => {
-                if let Err(failure) = programs.delete(entry) {
-                    log::warn!("{}", message_chain(failure));
+            (None, Some(read)) => {
+                read.decode_next_preview(programs, &mut previews);
+                if read.has_doubled_its_decoded_previews() {
+                    report(ClipboardReading::History(Some(read.entries())));
                 }
             }
-            ClipboardCommand::Reload => {}
+            (None, None) => {}
         }
-        report(ClipboardReading::History(read_history(
-            programs,
-            &mut previews,
-        )));
     }
 }
 
-fn read_history(
+fn next_command(
+    commands: &Receiver<ClipboardCommand>,
+    decoding: bool,
+) -> Result<Option<ClipboardCommand>, RecvError> {
+    if decoding {
+        match commands.try_recv() {
+            Ok(command) => Ok(Some(command)),
+            Err(TryRecvError::Empty) => Ok(None),
+            Err(TryRecvError::Disconnected) => Err(RecvError),
+        }
+    } else {
+        commands.recv().map(Some)
+    }
+}
+
+fn run(
     programs: &ClipboardPrograms,
-    previews: &mut EntryCache<String>,
-) -> Option<Vec<ClipboardEntry>> {
-    let listed = (programs.list())
-        .inspect_err(|failure| log::warn!("{}", message_chain(failure)))
-        .ok()?;
-    previews.keep_only(&listed);
-    let with_line_breaks = |ClipboardEntry { id, content }| {
-        let content = match content {
-            EntryContent::Text(flattened) => {
-                EntryContent::Text(previews.get_or_insert_with(id, || {
-                    (programs.text_preview(id))
-                        .inspect_err(|failure| log::warn!("{}", message_chain(failure)))
-                        .unwrap_or(flattened)
-                }))
+    command: ClipboardCommand,
+    report: &mut impl FnMut(ClipboardReading),
+) {
+    match command {
+        ClipboardCommand::Copy(entry) => report(ClipboardReading::Copy(copy(programs, entry))),
+        ClipboardCommand::Remove(entry) => {
+            if let Err(failure) = programs.delete(entry) {
+                log::warn!("{}", message_chain(failure));
             }
-            EntryContent::Picture(picture) => EntryContent::Picture(picture),
-        };
-        ClipboardEntry { id, content }
-    };
-    Some(listed.into_iter().map(with_line_breaks).collect())
+        }
+        ClipboardCommand::Reload => {}
+    }
 }
 
 fn copy(programs: &ClipboardPrograms, entry: EntryId) -> CopyOutcome {
