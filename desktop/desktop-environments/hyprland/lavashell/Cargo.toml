@@ -11,6 +11,7 @@ members = [
     "crates/shell-auth",
     "crates/shell-data",
     "crates/unlock-scene",
+    "crates/unlock-screens",
     "crates/wallpaper",
 ]
 
@@ -38,6 +39,7 @@ serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.151"
 hyprland-shell-auth = { path = "crates/shell-auth" }
 hyprland-unlock-scene = { path = "crates/unlock-scene" }
+hyprland-unlock-screens = { path = "crates/unlock-screens" }
 hyprland-shell-data = { path = "crates/shell-data" }
 hyprland-wallpaper = { path = "crates/wallpaper" }
 async-channel = "=2.5.0"

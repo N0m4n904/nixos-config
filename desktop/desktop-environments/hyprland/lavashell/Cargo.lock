@@ -970,12 +970,11 @@ dependencies = [
  "async-io",
  "env_logger",
  "futures-lite",
- "hyprland-ipc",
  "hyprland-pictures",
  "hyprland-shell-auth",
  "hyprland-shell-data",
  "hyprland-unlock-scene",
- "hyprland-wallpaper",
+ "hyprland-unlock-screens",
  "jiff",
  "lavashell",
  "log",
@@ -1068,6 +1067,17 @@ dependencies = [
  "lavashell-lucide",
  "log",
  "zeroize",
+]
+
+[[package]]
+name = "hyprland-unlock-screens"
+version = "0.1.0"
+dependencies = [
+ "hyprland-ipc",
+ "hyprland-unlock-scene",
+ "hyprland-wallpaper",
+ "lavashell",
+ "log",
 ]
 
 [[package]]

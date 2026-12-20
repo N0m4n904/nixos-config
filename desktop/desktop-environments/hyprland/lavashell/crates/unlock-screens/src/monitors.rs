@@ -1,32 +1,32 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use crate::settings::MonitorDescription;
-use crate::sources::Reading;
+use crate::settings::ScreenSettings;
 use hyprland_ipc::{Instance, Monitor, WindowEvent};
 use hyprland_wallpaper::{MonitorPixels, PreparedWallpapers, Wallpaper};
 use lavashell::errors::message_chain;
 use lavashell::prelude::{Image, MessageSender, PixelSize};
-use std::path::Path;
+use std::collections::HashMap;
 
 const SHARP_PERCENT: u32 = 100;
 
 #[derive(Clone)]
-pub struct LockWallpaper {
+pub struct ScreenWallpaper {
     pub backdrop: Image,
     pub sharp: Image,
 }
 
-fn lock_wallpaper(wallpaper: &Wallpaper, pixels: PixelSize) -> Option<LockWallpaper> {
-    Some(LockWallpaper {
+pub enum MonitorReading {
+    Wallpapers(HashMap<String, ScreenWallpaper>),
+    MainMonitorPresent(bool),
+}
+
+fn screen_wallpaper(wallpaper: &Wallpaper, pixels: PixelSize) -> Option<ScreenWallpaper> {
+    Some(ScreenWallpaper {
         backdrop: wallpaper.backdrop(pixels)?,
         sharp: wallpaper.covering_share(pixels, SHARP_PERCENT)?,
     })
 }
 
-pub fn follow(
-    wallpaper: Option<&Path>,
-    main_monitor: Option<&MonitorDescription>,
-    readings: &MessageSender<Reading>,
-) {
+pub fn follow<R: From<MonitorReading>>(settings: &ScreenSettings, readings: &MessageSender<R>) {
     let instance = match Instance::from_environment() {
         Ok(instance) => instance,
         Err(failure) => {
@@ -35,20 +35,20 @@ pub fn follow(
         }
     };
     let mut wallpapers =
-        wallpaper.map(|file| PreparedWallpapers::new(file.to_owned(), lock_wallpaper));
+        (settings.wallpaper.clone()).map(|file| PreparedWallpapers::new(file, screen_wallpaper));
     let mut report = |monitors: &[Monitor]| {
-        let present = main_monitor.is_some_and(|main| {
+        let present = settings.main_monitor.as_ref().is_some_and(|main| {
             monitors
                 .iter()
                 .any(|monitor| main.matches(&monitor.description))
         });
-        let mut sent = readings.send(Reading::MainMonitorPresent(present));
+        let mut sent = readings.send(MonitorReading::MainMonitorPresent(present).into());
         let pixels: Vec<_> = monitors.iter().map(MonitorPixels::from).collect();
         if let Some(prepared) = wallpapers
             .as_mut()
             .and_then(|wallpapers| wallpapers.changed(&pixels))
         {
-            sent = sent.and(readings.send(Reading::Wallpapers(prepared)));
+            sent = sent.and(readings.send(MonitorReading::Wallpapers(prepared).into()));
         }
         sent.is_ok()
     };

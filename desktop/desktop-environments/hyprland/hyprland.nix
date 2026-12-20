@@ -32,8 +32,8 @@ let
   lockscreen = pkgs.writeShellApplication {
     name = "hyprland-lockscreen";
     runtimeEnv = {
-      HYPRLAND_LOCKSCREEN_MONITOR = mainMonitor;
-      HYPRLAND_LOCKSCREEN_WALLPAPER = wallpaper;
+      HYPRLAND_UNLOCK_MONITOR = mainMonitor;
+      HYPRLAND_UNLOCK_WALLPAPER = wallpaper;
       HYPRLAND_LOCKSCREEN_PAM_SERVICE = lockscreenPamService;
     };
     text = ''exec ${lib.getExe' hyprland-lavashell "hyprland-lockscreen"} "$@"'';

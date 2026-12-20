@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::*;
-use settings::MonitorDescription;
 
 const DELL: &str = "Dell Inc. Dell AW3423DW #ABC123";
 const BENQ: &str = "BNQ BenQ GW2480 #DEF456";

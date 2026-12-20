@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-3.0-only
+[package]
+name = "hyprland-unlock-screens"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+hyprland-ipc.workspace = true
+hyprland-unlock-scene.workspace = true
+hyprland-wallpaper.workspace = true
+lavashell.workspace = true
+log.workspace = true

@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use crate::monitors::LockWallpaper;
 use async_channel::Receiver;
 use futures_lite::future;
 use hyprland_shell_data::clock;
 use hyprland_shell_data::media::{self, MediaCommand};
 use hyprland_shell_data::notifications::{NotificationArrival, follow_arrivals};
 use hyprland_unlock_scene::{CheckOutcome, ShownMedia};
+use hyprland_unlock_screens::MonitorReading;
 use jiff::ZonedDateTime;
 use lavashell::prelude::{Image, MessageSender};
-use std::collections::HashMap;
 use zbus::Connection;
 
 const APP_ICON_PIXELS: u16 = 96;
@@ -18,8 +17,13 @@ pub enum Reading {
     Clock(ZonedDateTime),
     Media(Option<ShownMedia>),
     Arrival(NotificationArrival, Option<Image>),
-    Wallpapers(HashMap<String, LockWallpaper>),
-    MainMonitorPresent(bool),
+    Monitors(MonitorReading),
+}
+
+impl From<MonitorReading> for Reading {
+    fn from(reading: MonitorReading) -> Self {
+        Self::Monitors(reading)
+    }
 }
 
 pub fn follow(readings: &MessageSender<Reading>, media_commands: Receiver<MediaCommand>) {
