@@ -873,6 +873,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "greetd_ipc"
+version = "0.10.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "700d2e5bfc91a042d1d531b46de245085c6a179debedf149aa97c7ca71492078"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 1.0.69",
+]
+
+[[package]]
 name = "half"
 version = "2.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1021,9 +1032,11 @@ dependencies = [
 name = "hyprland-shell-auth"
 version = "0.1.0"
 dependencies = [
+ "greetd_ipc",
  "log",
  "nonstick",
  "thiserror 2.0.21",
+ "zeroize",
 ]
 
 [[package]]

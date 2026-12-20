@@ -34,6 +34,9 @@ log = "=0.4.34"
 zeroize = "=1.9.1"
 # Checked on 2026-12-20: 0.1.2 is the newest release, with no known security advisory.
 nonstick = "=0.1.2"
+# Checked on 2026-12-20: 0.10.3 is the newest release and the version greetd itself is at, with
+# no known security advisory.
+greetd_ipc = { version = "=0.10.3", features = ["sync-codec"] }
 env_logger = { version = "=0.11.11", default-features = false }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.151"

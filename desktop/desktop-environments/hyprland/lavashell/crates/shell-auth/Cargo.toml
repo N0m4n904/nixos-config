@@ -9,7 +9,13 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+greetd = ["dep:greetd_ipc", "dep:zeroize"]
+pam = ["dep:nonstick"]
+
 [dependencies]
+greetd_ipc = { workspace = true, optional = true }
 log.workspace = true
-nonstick.workspace = true
+nonstick = { workspace = true, optional = true }
 thiserror.workspace = true
+zeroize = { workspace = true, optional = true }
