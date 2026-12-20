@@ -5,11 +5,22 @@
 #include <hyprland/src/layout/target/WindowTarget.hpp>
 #include <hyprland/src/managers/fullscreen/FullscreenController.hpp>
 #include <hyprland/src/output/Monitor.hpp>
+#include <hyprland/src/state/MonitorState.hpp>
 
 namespace Frame {
     namespace {
         CBox lowered(const CBox& box, double distance) {
             return box.empty() ? box : CBox{box}.translate({0.0, distance});
+        }
+
+        PHLMONITOR monitorHolding(const CBox& box) {
+            const auto MIDDLE  = box.middle();
+            const auto MONITOR = State::monitorState()->query().vec(MIDDLE).run();
+            return MONITOR && MONITOR->logicalBox().containsPoint(MIDDLE) ? MONITOR : nullptr;
+        }
+
+        bool arrivesFromAnotherMonitor(const CBox& current, const PHLMONITOR& monitor) {
+            return !current.empty() && !monitor->logicalBox().containsPoint(current.middle());
         }
     }
 
@@ -19,8 +30,9 @@ namespace Frame {
 
     Layout::STargetBox placedBelowTopBar(Layout::CWindowTarget& target, const Layout::STargetBox& box) {
         const auto WINDOW  = target.window();
-        const auto MONITOR = WINDOW ? WINDOW->m_monitor.lock() : nullptr;
-        if (!MONITOR || MONITOR->m_reservedArea.top() <= 0 || !target.floating() || Fullscreen::controller()->isFullscreen(WINDOW))
+        const auto MONITOR = monitorHolding(box.logicalBox);
+        if (!WINDOW || !MONITOR || MONITOR->m_reservedArea.top() <= 0 || !target.floating() || Fullscreen::controller()->isFullscreen(WINDOW) ||
+            arrivesFromAnotherMonitor(target.position(), MONITOR))
             return box;
 
         const auto LOWEST_TOP = freeAreaTop(MONITOR) + WINDOW->getWindowExtentsUnified(Desktop::View::RESERVED_EXTENTS).topLeft.y;
