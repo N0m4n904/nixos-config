@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+mod arrivals;
 mod markup;
 mod open;
 mod server;
@@ -6,6 +7,7 @@ mod server;
 mod tests;
 
 use crate::apps::AppIcon;
+pub use arrivals::{NotificationArrival, follow_arrivals};
 use async_io::Timer;
 use futures_lite::{Stream, StreamExt, future};
 pub use markup::{Emphasis, TextRun};
@@ -79,9 +81,22 @@ pub async fn serve(
         };
         let announcements = match event {
             Event::Requested(Request::Notify { arrival, reply }) => {
+                let app_name = arrival.content.app_name.clone();
+                let app_icon = arrival.content.app_icon.clone();
                 let id = open.accept(arrival, Instant::now());
                 if let Err(refusal) = reply.send(id).await {
                     log::debug!("the app left before it learned its notification id: {refusal}");
+                }
+                let arrived = NotificationArrival {
+                    id,
+                    app_name,
+                    app_icon,
+                };
+                if let Err(failure) = served.announce_arrival(&arrived).await {
+                    log::warn!(
+                        "a notification of {} cannot be announced: {failure}",
+                        arrived.app_name
+                    );
                 }
                 Vec::new()
             }

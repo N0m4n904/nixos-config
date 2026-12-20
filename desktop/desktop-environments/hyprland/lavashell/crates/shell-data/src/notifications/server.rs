@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+use super::arrivals::{ArrivalAnnouncer, NotificationArrival};
 use super::markup::text_runs;
 use super::open::{Announcement, Arrival, ClosedBecause};
 use super::{NotificationContent, NotificationId, Urgency};
@@ -15,8 +16,8 @@ use zbus::zvariant::OwnedValue;
 use zbus::{Connection, interface};
 
 // https://specifications.freedesktop.org/notification-spec/1.2/protocol.html (checked 2026-12-19)
-const NAME: &str = "org.freedesktop.Notifications";
-const PATH: &str = "/org/freedesktop/Notifications";
+pub const NAME: &str = "org.freedesktop.Notifications";
+pub const PATH: &str = "/org/freedesktop/Notifications";
 const SPEC_VERSION: &str = "1.2";
 const SERVER_NAME: &str = "hyprland-shell";
 const VENDOR: &str = "lavashell";
@@ -36,7 +37,10 @@ pub enum Request {
     Close(NotificationId),
 }
 
-pub struct ServedName(InterfaceRef<NotificationServer>);
+pub struct ServedName {
+    server: InterfaceRef<NotificationServer>,
+    arrivals: InterfaceRef<ArrivalAnnouncer>,
+}
 
 pub async fn serve(session: &Connection) -> zbus::Result<(ServedName, Receiver<Request>)> {
     let (requests, received) = async_channel::unbounded();
@@ -47,16 +51,27 @@ pub async fn serve(session: &Connection) -> zbus::Result<(ServedName, Receiver<R
         information: INFORMATION,
     };
     let placed = server.at(PATH, notification_server).await?;
+    let announcer_placed = server.at(PATH, ArrivalAnnouncer).await?;
     let owned = session
         .request_name_with_flags(NAME, RequestNameFlags::DoNotQueue.into())
         .await?;
-    log::debug!("the notification server was placed ({placed}) and owns its name ({owned:?})");
-    Ok((ServedName(server.interface(PATH).await?), received))
+    log::debug!(
+        "the notification server ({placed}) and its arrival announcer ({announcer_placed}) were placed, and the name is owned ({owned:?})"
+    );
+    let name = ServedName {
+        server: server.interface(PATH).await?,
+        arrivals: server.interface(PATH).await?,
+    };
+    Ok((name, received))
 }
 
 impl ServedName {
+    pub async fn announce_arrival(&self, arrival: &NotificationArrival) -> zbus::Result<()> {
+        ArrivalAnnouncer::announce(self.arrivals.signal_emitter(), arrival).await
+    }
+
     pub async fn announce(&self, announcement: Announcement) -> zbus::Result<()> {
-        let emitter = self.0.signal_emitter();
+        let emitter = self.server.signal_emitter();
         match announcement {
             Announcement::Closed(id, because) => {
                 NotificationServer::notification_closed(emitter, id.0.get(), reason(because)).await
@@ -161,7 +176,7 @@ fn urgency(hints: &HashMap<String, OwnedValue>) -> Urgency {
     }
 }
 
-fn icon_of(app_icon: &str) -> Option<AppIcon> {
+pub fn icon_of(app_icon: &str) -> Option<AppIcon> {
     if app_icon.is_empty() {
         return None;
     }

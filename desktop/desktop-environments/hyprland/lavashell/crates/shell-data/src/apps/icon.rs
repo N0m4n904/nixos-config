@@ -16,6 +16,10 @@ impl AppIcon {
         Self(value.to_owned())
     }
 
+    pub(crate) fn as_str(&self) -> &str {
+        &self.0
+    }
+
     #[must_use]
     pub fn file(&self, size_in_pixels: u16) -> Option<IconFile> {
         let path = Path::new(&self.0);
