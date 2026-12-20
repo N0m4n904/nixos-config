@@ -15,7 +15,7 @@ use hyprland_shell_data::battery::{self, Battery};
 use hyprland_shell_data::bluetooth::{self, Bluetooth, BluetoothCommand};
 use hyprland_shell_data::clipboard::{
     self, ClipboardCommand, ClipboardEntry, ClipboardPrograms, ClipboardReading, CopyOutcome,
-    EntryContent, EntryId, PictureFormat,
+    EntryCache, EntryContent, EntryId,
 };
 use hyprland_shell_data::clock;
 use hyprland_shell_data::media::{self, MediaCommand, NowPlaying};
@@ -27,9 +27,7 @@ use hyprland_shell_data::vitals::{self, Vitals};
 use jiff::ZonedDateTime;
 use lavashell::errors::message_chain;
 use lavashell::prelude::{Image, MessageSender};
-use std::collections::BTreeMap;
 use std::convert::Infallible;
-use std::mem;
 use std::sync::mpsc;
 use zbus::Connection;
 
@@ -199,10 +197,10 @@ pub fn follow_clipboard(
     readings: &MessageSender<Reading>,
     copied: &MessageSender<ClipboardCopied>,
 ) {
-    let mut thumbnails = ClipboardThumbnails::default();
+    let mut thumbnails = EntryCache::default();
     clipboard::follow(programs, commands, |reading| match reading {
         ClipboardReading::History(entries) => {
-            let shown = entries.map(|entries| thumbnails.show(programs, entries));
+            let shown = entries.map(|entries| show_clipboard(programs, &mut thumbnails, entries));
             send(readings, Reading::ClipboardHistory(shown));
         }
         ClipboardReading::Copy(outcome) => {
@@ -214,46 +212,29 @@ pub fn follow_clipboard(
     });
 }
 
-#[derive(Default)]
-struct ClipboardThumbnails(BTreeMap<EntryId, Option<Image>>);
-
-impl ClipboardThumbnails {
-    fn show(
-        &mut self,
-        programs: &ClipboardPrograms,
-        entries: Vec<ClipboardEntry>,
-    ) -> Vec<ShownClipboardEntry> {
-        let mut earlier = mem::take(&mut self.0);
-        (entries.into_iter())
-            .map(|entry| {
-                let thumbnail = match &entry.content {
-                    EntryContent::Picture(picture) => (self.0.entry(entry.id))
-                        .or_insert_with(|| {
-                            (earlier.remove(&entry.id)).unwrap_or_else(|| {
-                                clipboard_thumbnail(programs, entry.id, picture.format)
-                            })
-                        })
-                        .clone(),
-                    EntryContent::Text(_) => None,
-                };
-                ShownClipboardEntry { entry, thumbnail }
-            })
-            .collect()
-    }
+fn show_clipboard(
+    programs: &ClipboardPrograms,
+    thumbnails: &mut EntryCache<Option<Image>>,
+    entries: Vec<ClipboardEntry>,
+) -> Vec<ShownClipboardEntry> {
+    thumbnails.keep_only(&entries);
+    (entries.into_iter())
+        .map(|entry| {
+            let thumbnail = match &entry.content {
+                EntryContent::Picture(_) => thumbnails
+                    .get_or_insert_with(entry.id, || clipboard_thumbnail(programs, entry.id)),
+                EntryContent::Text(_) => None,
+            };
+            ShownClipboardEntry { entry, thumbnail }
+        })
+        .collect()
 }
 
-fn clipboard_thumbnail(
-    programs: &ClipboardPrograms,
-    entry: EntryId,
-    format: PictureFormat,
-) -> Option<Image> {
-    if format != PictureFormat::Png {
-        return None;
-    }
+fn clipboard_thumbnail(programs: &ClipboardPrograms, entry: EntryId) -> Option<Image> {
     let picture = (programs.decode(entry))
         .inspect_err(|failure| log::warn!("{}", message_chain(failure)))
         .ok()?;
-    pictures::png_thumbnail(&picture)
+    pictures::clipboard_thumbnail(&picture)
 }
 
 fn follow_session<'a>(

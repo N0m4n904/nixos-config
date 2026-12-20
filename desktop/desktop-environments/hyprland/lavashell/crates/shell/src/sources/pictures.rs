@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
+#[cfg(test)]
+mod tests;
+
 use hyprland_shell_data::apps::{AppIcon, IconFile};
 use hyprland_shell_data::tray::{IconImage, Pixmap, TrayIcon};
 use hyprland_shell_data::window_capture::WindowPicture;
@@ -60,25 +63,25 @@ fn app_icon_of_side(icon: &AppIcon, pixels_per_side: u16) -> Option<Image> {
     }
 }
 
-pub fn png_thumbnail(png: &[u8]) -> Option<Image> {
-    let picture = tiny_skia::Pixmap::decode_png(png)
-        .inspect_err(|failure| log::debug!("a clipboard picture is no PNG: {failure}"))
+pub fn clipboard_thumbnail(encoded: &[u8]) -> Option<Image> {
+    let picture = image::load_from_memory(encoded)
+        .inspect_err(|failure| log::debug!("a clipboard picture cannot be decoded: {failure}"))
         .ok()?;
     let width = u16::try_from(picture.width()).ok()?;
     let height = u16::try_from(picture.height()).ok()?;
     let (thumbnail_width, thumbnail_height) = thumbnail_size(width, height)?;
-    let mut canvas =
-        tiny_skia::Pixmap::new(u32::from(thumbnail_width), u32::from(thumbnail_height))?;
-    let scale = tiny_skia::Transform::from_scale(
-        f32::from(thumbnail_width) / f32::from(width),
-        f32::from(thumbnail_height) / f32::from(height),
+    let thumbnail = image::imageops::thumbnail(
+        &picture,
+        u32::from(thumbnail_width),
+        u32::from(thumbnail_height),
     );
-    let smooth = tiny_skia::PixmapPaint {
-        quality: tiny_skia::FilterQuality::Bicubic,
-        ..tiny_skia::PixmapPaint::default()
+    let size = PixelSize {
+        width: thumbnail.width(),
+        height: thumbnail.height(),
     };
-    canvas.draw_pixmap(0, 0, picture.as_ref(), &smooth, scale, None);
-    canvas_image(canvas)
+    Image::from_pixels(thumbnail.into_raw(), size, PixelFormat::StraightSrgbRgba8)
+        .inspect_err(|failure| log::debug!("a clipboard thumbnail cannot be shown: {failure}"))
+        .ok()
 }
 
 fn thumbnail_size(width: u16, height: u16) -> Option<(u16, u16)> {

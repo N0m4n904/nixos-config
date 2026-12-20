@@ -18,6 +18,7 @@ futures-lite.workspace = true
 hyprland-glass.workspace = true
 hyprland-ipc.workspace = true
 hyprland-shell-data.workspace = true
+image.workspace = true
 jiff.workspace = true
 lavashell.workspace = true
 lavashell-draw-image.workspace = true
