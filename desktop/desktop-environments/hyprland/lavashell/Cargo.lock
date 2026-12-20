@@ -1036,6 +1036,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "hyprland-unlock-scene"
+version = "0.1.0"
+dependencies = [
+ "hyprland-glass",
+ "hyprland-shell-data",
+ "jiff",
+ "lavashell",
+ "lavashell-lucide",
+ "log",
+ "zeroize",
+]
+
+[[package]]
 name = "hyprland-wallpaper"
 version = "0.1.0"
 dependencies = [
