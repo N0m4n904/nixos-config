@@ -23,8 +23,8 @@ let
   mainMonitor = monitors.main;
 
   # Which of the wallpapers Hyprland ships it draws behind the windows. The shell
-  # draws the same picture, blurred, behind its overview, and the lock screen
-  # behind its password field.
+  # draws the same picture, blurred, behind its overview, and the lock screen and
+  # the greeter behind their password field.
   defaultWallpaper = 0;
   wallpaper = "${config.programs.hyprland.package}/share/hypr/wall${toString defaultWallpaper}.png";
 
@@ -53,6 +53,7 @@ in
     # Imported here rather than alongside the other overlays because it exists purely
     # to undo an assumption this session breaks.
     ../../../modules/overlays/signal-password-store.nix
+    ./greeter.nix
   ];
 
   # foundrix's hyprland component brings up greetd, whose unit is aliased to
@@ -61,6 +62,8 @@ in
   # replacement, so GDM stays the display manager and offers "Hyprland (UWSM)"
   # in its session picker.
   services.greetd.enable = lib.mkForce false;
+
+  hyprlandGreeter.wallpaper = wallpaper;
 
   # NetworkState reads the network through "jc nmcli device status" and
   # "jc ip route get", so without jc on PATH the network panel and its tiles have
