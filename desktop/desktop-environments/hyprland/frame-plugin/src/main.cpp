@@ -9,6 +9,7 @@
 #include "TitleBars.hpp"
 #include "TopBarZone.hpp"
 #include "WindowPlacements.hpp"
+#include "X11MoveResizeRequests.hpp"
 
 #include <hyprland/src/desktop/view/window/Window.hpp>
 #include <hyprland/src/layout/supplementary/DragController.hpp>
@@ -46,6 +47,7 @@ namespace {
         CFunctionHook*              updateDragWindowHook  = nullptr;
         CFunctionHook*              clientFullscreenHook  = nullptr;
         CFunctionHook*              fullscreenModeHook    = nullptr;
+        CFunctionHook*              clientMessageHook     = nullptr;
     };
 
     UP<SFramePlugin> g_plugin;
@@ -120,6 +122,10 @@ namespace {
         g_plugin->maximizeRequests.setFullscreenMode(ORIGINAL, controller, std::move(window), internal, client, layoutAware, context);
     }
 
+    void handleX11ClientMessage(CXWM* xwm, xcb_client_message_event_t* message) {
+        Frame::handleX11MoveResizeRequest(reinterpret_cast<Frame::HandleClientMessage>(g_plugin->clientMessageHook->m_original), xwm, message);
+    }
+
     CFunctionHook* hookMember(std::string_view member, void* replacement) {
         const auto NAME = std::string{member.substr(member.rfind("::") + 2)};
         for (const auto& match : HyprlandAPI::findFunctionsByName(Frame::g_handle, NAME)) {
@@ -169,6 +175,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         g_plugin->updateDragWindowHook  = hookMember("Layout::Supplementary::CDragStateController::updateDragWindow", reinterpret_cast<void*>(&releasePlacedBeforeDrag));
         g_plugin->clientFullscreenHook  = hookMember("Desktop::View::CWindow::requestClientFullscreen", reinterpret_cast<void*>(&placeClientMaximizeRequest));
         g_plugin->fullscreenModeHook    = hookMember("Fullscreen::CFullscreenController::setFullscreenMode", reinterpret_cast<void*>(&placeMaximizedMode));
+        g_plugin->clientMessageHook     = hookMember("CXWM::handleClientMessage", reinterpret_cast<void*>(&handleX11ClientMessage));
     } catch (...) {
         removeHooks();
         g_plugin.reset();
