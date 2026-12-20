@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::overview::Overview;
 use crate::panels::{OpenPanels, Panel};
-use crate::sources::overview::OverviewOpened;
+use crate::sources::overview::OverviewRequest;
 use crate::window_commands::WindowCommand;
 use async_channel::Sender;
 use hyprland_shell_data::audio::AudioCommand;
@@ -26,7 +26,7 @@ pub struct Senders {
     pub notifications: Sender<NotificationCommand>,
     pub panels: OpenPanels,
     pub overview: Overview,
-    pub overview_opened: mpsc::Sender<OverviewOpened>,
+    pub overview_requests: mpsc::Sender<OverviewRequest>,
     pub windows: SyncSender<WindowCommand>,
 }
 
@@ -86,9 +86,10 @@ impl Actions {
         self.0.overview.toggle();
     }
 
-    pub fn read_overview(&self, opened: OverviewOpened) {
+    pub fn read_overview(&self) {
+        let opened = OverviewRequest::Opened;
         let described = format!("{opened:?}");
-        report_refusal(self.0.overview_opened.send(opened), described);
+        report_refusal(self.0.overview_requests.send(opened), described);
     }
 
     pub fn window(&self, command: WindowCommand) {

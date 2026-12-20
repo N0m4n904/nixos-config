@@ -74,6 +74,7 @@ fn report_changes(
                 WindowEvent::Moved(_)
                 | WindowEvent::Focused
                 | WindowEvent::MonitorFocused(_)
+                | WindowEvent::MonitorsChanged
                 | WindowEvent::FullscreenChanged
                 | WindowEvent::WorkspaceShown
                 | WindowEvent::OverviewToggled,

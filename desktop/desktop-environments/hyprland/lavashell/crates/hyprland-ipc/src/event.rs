@@ -20,6 +20,7 @@ pub enum WindowEvent {
     Moved(WindowAddress),
     Focused,
     MonitorFocused(String),
+    MonitorsChanged,
     FullscreenChanged,
     WorkspaceShown,
     OverviewToggled,
@@ -33,6 +34,8 @@ const BAR_OPENING: &str = "framebaropening";
 const MOVED: &str = "movewindowv2";
 const FOCUSED: &str = "activewindowv2";
 const MONITOR_FOCUSED: &str = "focusedmonv2";
+const MONITOR_ADDED: &str = "monitoraddedv2";
+const MONITOR_REMOVED: &str = "monitorremovedv2";
 const FULLSCREEN_CHANGED: &str = "fullscreen";
 const WORKSPACE_SHOWN: &str = "workspacev2";
 const CUSTOM: &str = "custom";
@@ -80,6 +83,7 @@ impl WindowEvent {
                     .0
                     .to_owned(),
             ),
+            MONITOR_ADDED | MONITOR_REMOVED => Self::MonitorsChanged,
             FULLSCREEN_CHANGED => Self::FullscreenChanged,
             WORKSPACE_SHOWN => Self::WorkspaceShown,
             CUSTOM if data == OVERVIEW_TOGGLED => Self::OverviewToggled,

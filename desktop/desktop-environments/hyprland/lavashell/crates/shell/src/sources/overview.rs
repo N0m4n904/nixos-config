@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::{Reading, pictures, send};
 use crate::dock::shown::IconCache;
-use crate::overview::shown::{ListedApps, OverviewSources, PreparedWallpapers};
+use crate::overview::shown::{ListedApps, OverviewSources, PreparedWallpapers, ShownWindow};
+use hyprland_ipc::{Monitor, RequestError};
 use hyprland_shell_data::apps::AppCatalog;
 use hyprland_shell_data::window_capture::{PictureBounds, WindowCapture};
 use lavashell::errors::message_chain;
@@ -16,8 +17,11 @@ const PICTURE_BOUNDS: PictureBounds = PictureBounds {
     height: side(800),
 };
 
-#[derive(Clone, Debug)]
-pub struct OverviewOpened;
+#[derive(Clone, Copy, Debug)]
+pub enum OverviewRequest {
+    Opened,
+    MonitorsChanged,
+}
 
 const fn side(pixels: u32) -> NonZeroU32 {
     match NonZeroU32::new(pixels) {
@@ -28,7 +32,7 @@ const fn side(pixels: u32) -> NonZeroU32 {
 
 pub fn follow_overview(
     sources: &OverviewSources<'_>,
-    requests: &Receiver<OverviewOpened>,
+    requests: &Receiver<OverviewRequest>,
     readings: &MessageSender<Reading>,
 ) {
     let mut apps = ListedApps::default();
@@ -42,42 +46,61 @@ pub fn follow_overview(
     drop(list_apps());
     let mut icons = IconCache::default();
     let mut wallpapers = PreparedWallpapers::default();
-    let mut capture = None;
-    for OverviewOpened in requests {
-        let catalog = list_apps();
-        let monitors = (sources.monitors())
-            .inspect_err(|failure| {
-                log::warn!("the monitors cannot be read: {}", message_chain(failure));
-            })
-            .unwrap_or_default();
-        match sources.shown_windows(&catalog, &mut icons, &monitors) {
-            Ok(windows) => send(readings, Reading::OverviewWindows(windows)),
-            Err(failure) => {
-                log::warn!(
-                    "the open windows cannot be listed: {}",
-                    message_chain(failure)
-                );
-                continue;
-            }
-        }
-        if let Some(prepared) = wallpapers.changed(sources.wallpaper, &monitors) {
+    let mut prepare_wallpapers = |monitors: &[Monitor]| {
+        if let Some(prepared) = wallpapers.changed(sources.wallpaper, monitors) {
             send(readings, Reading::OverviewWallpapers(prepared));
         }
-        capture = capture.or_else(connect_capture);
-        let captured = capture.as_mut().map(|capture: &mut WindowCapture| {
-            capture.capture_windows(PICTURE_BOUNDS, |window, picture| match picture {
-                Ok(picture) => {
-                    if let Some(picture) = pictures::window_picture(picture) {
-                        send(readings, Reading::WindowPicture { window, picture });
-                    }
-                }
-                Err(failure) => log::debug!("{window} has no picture: {}", message_chain(failure)),
-            })
-        });
-        if let Some(Err(broken)) = captured {
-            log::warn!("{}", message_chain(broken));
-            capture = None;
+    };
+    prepare_wallpapers(&read_monitors(sources));
+    let mut capture = None;
+    for request in requests {
+        let monitors = read_monitors(sources);
+        prepare_wallpapers(&monitors);
+        if let OverviewRequest::Opened = request {
+            let catalog = list_apps();
+            let shown = sources.shown_windows(&catalog, &mut icons, &monitors);
+            report_windows(shown, &mut capture, readings);
         }
+    }
+}
+
+fn read_monitors(sources: &OverviewSources<'_>) -> Vec<Monitor> {
+    (sources.monitors())
+        .inspect_err(|failure| {
+            log::warn!("the monitors cannot be read: {}", message_chain(failure));
+        })
+        .unwrap_or_default()
+}
+
+fn report_windows(
+    shown: Result<Vec<ShownWindow>, RequestError>,
+    capture: &mut Option<WindowCapture>,
+    readings: &MessageSender<Reading>,
+) {
+    match shown {
+        Ok(windows) => send(readings, Reading::OverviewWindows(windows)),
+        Err(failure) => {
+            log::warn!(
+                "the open windows cannot be listed: {}",
+                message_chain(failure)
+            );
+            return;
+        }
+    }
+    *capture = capture.take().or_else(connect_capture);
+    let captured = capture.as_mut().map(|capture: &mut WindowCapture| {
+        capture.capture_windows(PICTURE_BOUNDS, |window, picture| match picture {
+            Ok(picture) => {
+                if let Some(picture) = pictures::window_picture(picture) {
+                    send(readings, Reading::WindowPicture { window, picture });
+                }
+            }
+            Err(failure) => log::debug!("{window} has no picture: {}", message_chain(failure)),
+        })
+    });
+    if let Some(Err(broken)) = captured {
+        log::warn!("{}", message_chain(broken));
+        *capture = None;
     }
 }
 

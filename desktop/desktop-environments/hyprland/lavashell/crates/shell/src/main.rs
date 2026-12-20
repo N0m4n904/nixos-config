@@ -28,7 +28,7 @@ use overview::{Overview, OverviewToggled};
 use panels::{OpenPanels, Panel};
 use readings::Readings;
 use settings::{MonitorDescription, Settings, SettingsError};
-use sources::overview::OverviewOpened;
+use sources::overview::OverviewRequest;
 use sources::{ClipboardCopied, Reading};
 use std::convert::Infallible;
 use std::io;
@@ -100,6 +100,8 @@ fn run_shell() -> Result<(), ShellError> {
                 &clipboard_copied,
             );
         })?;
+        let overview_requests = spawn_overview(scope, &instance, &settings.wallpaper, reported)?;
+        let watched_monitors = overview_requests.clone();
         let dock_sources = DockSources {
             instance: &instance,
             catalog: &catalog,
@@ -111,6 +113,7 @@ fn run_shell() -> Result<(), ShellError> {
                 readings: &on_hyprland,
                 focus_moved: &focus_moved,
                 overview_toggled: &overview_toggled,
+                overview_requests: &watched_monitors,
             };
             hyprland_watch::follow(&dock_sources, events, &reports);
         })?;
@@ -126,7 +129,7 @@ fn run_shell() -> Result<(), ShellError> {
             notifications: notification_commands,
             panels: open_panels.clone(),
             overview: overview.clone(),
-            overview_opened: spawn_overview(scope, &instance, &settings.wallpaper, reported)?,
+            overview_requests,
             windows,
         });
         let lost = readings.hyprland_lost.clone();
@@ -206,8 +209,8 @@ fn spawn_overview<'scope>(
     instance: &'scope Instance,
     wallpaper: &'scope Path,
     readings: MessageSender<Reading>,
-) -> Result<mpsc::Sender<OverviewOpened>, ShellError> {
-    let (overview_opened, requests) = mpsc::channel();
+) -> Result<mpsc::Sender<OverviewRequest>, ShellError> {
+    let (overview_requests, requests) = mpsc::channel();
     let overview_sources = OverviewSources {
         instance,
         wallpaper,
@@ -215,7 +218,7 @@ fn spawn_overview<'scope>(
     spawn(scope, "overview", move || {
         sources::overview::follow_overview(&overview_sources, &requests, &readings);
     })?;
-    Ok(overview_opened)
+    Ok(overview_requests)
 }
 
 fn spawn_window_commands<'scope>(

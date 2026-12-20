@@ -2,10 +2,12 @@
 use crate::dock::shown::{DockSources, IconCache};
 use crate::overview::OverviewToggled;
 use crate::sources::Reading;
+use crate::sources::overview::OverviewRequest;
 use hyprland_ipc::{Events, RequestError, WindowEvent};
 use lavashell::errors::message_chain;
 use lavashell::prelude::{MessageError, MessageSender};
 use std::convert::Infallible;
+use std::sync::mpsc::{self, SendError};
 
 pub struct FocusMoved;
 
@@ -13,6 +15,7 @@ pub struct WatchReports<'a> {
     pub readings: &'a MessageSender<Reading>,
     pub focus_moved: &'a MessageSender<FocusMoved>,
     pub overview_toggled: &'a MessageSender<OverviewToggled>,
+    pub overview_requests: &'a mpsc::Sender<OverviewRequest>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -26,6 +29,7 @@ pub enum HyprlandLost {
 enum WatchStop {
     Lost(HyprlandLost),
     ShellEnded(MessageError),
+    OverviewEnded(SendError<OverviewRequest>),
 }
 
 pub fn follow(dock: &DockSources<'_>, events: Events, reports: &WatchReports<'_>) {
@@ -37,6 +41,7 @@ pub fn follow(dock: &DockSources<'_>, events: Events, reports: &WatchReports<'_>
             }
         }
         WatchStop::ShellEnded(refusal) => log::debug!("{refusal}"),
+        WatchStop::OverviewEnded(refusal) => log::debug!("the overview stopped reading: {refusal}"),
     }
 }
 
@@ -71,6 +76,9 @@ fn report_changes(
             Ok(WindowEvent::MonitorFocused(name)) => {
                 reports.readings.send(Reading::FocusedMonitor(name))?;
             }
+            Ok(WindowEvent::MonitorsChanged) => {
+                (reports.overview_requests).send(OverviewRequest::MonitorsChanged)?;
+            }
             Ok(
                 WindowEvent::Opened(_)
                 | WindowEvent::Closed(_)
@@ -98,6 +106,12 @@ impl From<HyprlandLost> for WatchStop {
 impl From<RequestError> for WatchStop {
     fn from(error: RequestError) -> Self {
         Self::Lost(error.into())
+    }
+}
+
+impl From<SendError<OverviewRequest>> for WatchStop {
+    fn from(refusal: SendError<OverviewRequest>) -> Self {
+        Self::OverviewEnded(refusal)
     }
 }
 

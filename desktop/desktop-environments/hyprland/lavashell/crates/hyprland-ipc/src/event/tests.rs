@@ -161,6 +161,21 @@ fn a_focused_monitor_is_read_by_its_name() -> Result<(), EventRefusal> {
 }
 
 #[test]
+fn an_added_or_removed_monitor_changes_the_monitors() -> Result<(), EventRefusal> {
+    for line in [
+        "monitoraddedv2>>3,DP-3,Dell Inc. DELL U2419H",
+        "monitorremovedv2>>3,DP-3,Dell Inc. DELL U2419H",
+    ] {
+        assert_eq!(
+            WindowEvent::parse(line)?,
+            Some(WindowEvent::MonitorsChanged)
+        );
+    }
+    assert_eq!(WindowEvent::parse("monitoradded>>DP-3")?, None);
+    Ok(())
+}
+
+#[test]
 fn only_the_overview_custom_event_is_read() -> Result<(), EventRefusal> {
     assert_eq!(
         WindowEvent::parse(&format!("custom>>{OVERVIEW_TOGGLED}"))?,

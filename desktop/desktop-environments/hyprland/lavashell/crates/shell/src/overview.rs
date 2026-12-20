@@ -16,7 +16,6 @@ mod workspace_preview;
 
 use crate::actions::Actions;
 use crate::readings::Readings;
-use crate::sources::overview::OverviewOpened;
 use crate::window_commands::WindowCommand;
 use crate::{bar, dock};
 use app_grid::AppGrid;
@@ -245,7 +244,7 @@ fn once_per_opening(ui: &mut Ui, actions: &Actions) {
     let (focus, reading) = (ui.focus_requests(), actions.clone());
     drop(ui.state("opened", move || {
         focus.focus(search_field::FIELD_TAG);
-        reading.read_overview(OverviewOpened);
+        reading.read_overview();
     }));
 }
 
