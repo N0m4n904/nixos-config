@@ -17,7 +17,6 @@
       gimp3-with-plugins
       gnome-calculator
       gnome-terminal
-      gnome-tweaks
       gparted
       # inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.beta
       mangohud
