@@ -52,7 +52,10 @@ pub fn layer(readings: &Readings, actions: &Actions, open: &OpenPanels, grab: Fo
     let surface = LayerSurface::new(NAMESPACE)
         .layout_state(State::new(below_the_bar()))
         .background_blur(BackgroundBlur::Backdrops)
-        .keyboard(true)
+        // The bar shares this grab, and with follow_mouse Hyprland 0.57 hands it the
+        // keyboard when the pointer crosses a window unless the panel's keyboard is
+        // exclusive (InputManager.cpp, mouseMoveUnified, checked 2026-12-20).
+        .exclusive_keyboard()
         .focus_grab(grab)
         .shown_when(move || shown.any_open());
     let (readings, actions, open) = (readings.clone(), actions.clone(), open.clone());
