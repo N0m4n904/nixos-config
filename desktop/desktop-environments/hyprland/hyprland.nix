@@ -94,6 +94,12 @@ in
           scale = 1;
           bitdepth = 10;
           cm = "hdr";
+          # SDR windows keep the look they have on an SDR output: gamma 2.2 rather
+          # than the piecewise sRGB curve, which lifts the shadows, and a white
+          # about as bright as the panel's SDR mode instead of Hyprland's 80 nits.
+          sdr_eotf = "gamma22";
+          sdr_max_luminance = 250;
+          sdrsaturation = 1.1;
         }
         {
           output = "desc:BNQ BenQ EW2440L";
