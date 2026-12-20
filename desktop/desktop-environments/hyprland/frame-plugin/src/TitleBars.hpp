@@ -10,7 +10,7 @@ namespace Frame {
 
     class CTitleBars {
       public:
-        CTitleBars();
+        explicit CTitleBars(CWindowPlacements& placements);
 
         void          adopt(PHLWINDOW bar);
         void          adoptMappedBars();
@@ -21,8 +21,9 @@ namespace Frame {
         void                       reflectActive(PHLWINDOW active);
         void                       reflectMaximized(PHLWINDOW window);
 
+        CWindowPlacements&         m_placements;
         std::vector<WP<CTitleBar>> m_adopted;
         CHyprSignalListener        m_activation;
-        CHyprSignalListener        m_fullscreen;
+        CHyprSignalListener        m_placementChanged;
     };
 }

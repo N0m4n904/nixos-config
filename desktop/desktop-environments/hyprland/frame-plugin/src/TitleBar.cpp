@@ -17,7 +17,6 @@
 #include <hyprland/src/layout/supplementary/DragController.hpp>
 #include <hyprland/src/managers/SeatManager.hpp>
 #include <hyprland/src/managers/eventLoop/EventLoopManager.hpp>
-#include <hyprland/src/managers/fullscreen/FullscreenController.hpp>
 #include <hyprland/src/plugins/PluginAPI.hpp>
 #include <hyprland/src/protocols/XDGShell.hpp>
 #include <hyprland/src/protocols/core/Compositor.hpp>
@@ -37,7 +36,8 @@ namespace Frame {
         constexpr std::string_view OPENING_EVENT = "framebaropening";
     }
 
-    CTitleBar::CTitleBar(PHLWINDOW target, PHLWINDOW bar) : IHyprWindowDecoration(target), m_target(target), m_bar(bar) {
+    CTitleBar::CTitleBar(PHLWINDOW target, PHLWINDOW bar, CWindowPlacements& placements) :
+        IHyprWindowDecoration(target), m_target(target), m_bar(bar), m_placements(placements) {
         auto& events  = bar->backend().m_events;
         m_barMove     = events.moveRequest.listen([this] { moveTarget(); });
         m_barState    = events.stateRequest.listen([this](const auto& request) { requestTargetState(request); });
@@ -147,7 +147,7 @@ namespace Frame {
         if (!validMapped(TARGET) || !TOPLEVEL)
             return;
 
-        TOPLEVEL->setMaximized(Fullscreen::controller()->isFullscreen(TARGET, Fullscreen::FSMODE_MAXIMIZED));
+        TOPLEVEL->setMaximized(m_placements.placementOf(TARGET) == ePlacement::MAXIMIZED);
     }
 
     void CTitleBar::renderOnMonitor(Render::CRenderContext& ctx, float alpha) {
@@ -305,11 +305,12 @@ namespace Frame {
 
         // Hyprland's backend reports any maximize request as a toggle of the requesting window's
         // own state, and the bar's window is never maximized, so only its presence carries meaning.
-        const auto MAXIMIZED = request.maximized.transform([&TARGET](bool) { return !Fullscreen::controller()->isFullscreen(TARGET, Fullscreen::FSMODE_MAXIMIZED); });
+        if (request.maximized)
+            m_placements.toggleMaximized(TARGET);
 
         TARGET->requestClientFullscreen({
             .fullscreen        = request.fullscreen,
-            .maximized         = MAXIMIZED,
+            .maximized         = std::nullopt,
             .fullscreenMonitor = std::nullopt,
             .origin            = Desktop::View::SClientFullscreenRequest::ORIGIN_FOREIGN_TOPLEVEL,
         });

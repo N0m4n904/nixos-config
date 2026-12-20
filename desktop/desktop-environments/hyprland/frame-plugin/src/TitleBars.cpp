@@ -45,9 +45,9 @@ namespace Frame {
         return window.backend().metadata().appID == FRAME_APP_ID;
     }
 
-    CTitleBars::CTitleBars() :
-        m_activation(Event::bus()->m_events.window.active.listen([this](PHLWINDOW active, Desktop::eFocusReason) { reflectActive(active); })),
-        m_fullscreen(Event::bus()->m_events.window.fullscreen.listen([this](PHLWINDOW window) { reflectMaximized(window); })) {}
+    CTitleBars::CTitleBars(CWindowPlacements& placements) :
+        m_placements(placements), m_activation(Event::bus()->m_events.window.active.listen([this](PHLWINDOW active, Desktop::eFocusReason) { reflectActive(active); })),
+        m_placementChanged(placements.m_changed.listen([this](PHLWINDOW window) { reflectMaximized(window); })) {}
 
     void CTitleBars::adopt(PHLWINDOW bar) {
         const auto TITLE   = bar->backend().metadata().title;
@@ -58,7 +58,7 @@ namespace Frame {
             return;
         }
 
-        auto titleBar = makeShared<CTitleBar>(TARGET, bar);
+        auto titleBar = makeShared<CTitleBar>(TARGET, bar, m_placements);
         std::erase_if(m_adopted, [](const WP<CTitleBar>& adopted) { return adopted.expired(); });
         m_adopted.emplace_back(titleBar);
         bar->backend().setActive(Desktop::focusState()->window() == TARGET);

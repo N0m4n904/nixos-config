@@ -2,10 +2,12 @@
 #include "DecorationRequests.hpp"
 #include "EdgeSnap.hpp"
 #include "FrameModes.hpp"
+#include "MaximizeRequests.hpp"
 #include "PluginHandle.hpp"
 #include "PointerRouting.hpp"
 #include "TitleBars.hpp"
 #include "TopBarZone.hpp"
+#include "WindowPlacements.hpp"
 
 #include <hyprland/src/desktop/view/window/Window.hpp>
 #include <hyprland/src/layout/supplementary/DragController.hpp>
@@ -21,15 +23,18 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace {
     struct SFramePlugin {
-        Frame::CTitleBars           titleBars;
+        Frame::CWindowPlacements    placements;
+        Frame::CTitleBars           titleBars{placements};
         Frame::CPointerRouting      pointerRouting{titleBars};
         Frame::CDecorationRequests  decorationRequests;
         Frame::CFrameModes          frameModes{decorationRequests};
-        Frame::CEdgeSnap            edgeSnap;
+        Frame::CEdgeSnap            edgeSnap{placements};
+        Frame::CMaximizeRequests    maximizeRequests{placements};
         std::vector<CFunctionHook*> hooks;
         CFunctionHook*              mapWindowHook         = nullptr;
         CFunctionHook*              mouseMoveHook         = nullptr;
@@ -37,6 +42,8 @@ namespace {
         CFunctionHook*              kdeDecorationGoneHook = nullptr;
         CFunctionHook*              placeWindowHook       = nullptr;
         CFunctionHook*              updateDragWindowHook  = nullptr;
+        CFunctionHook*              clientFullscreenHook  = nullptr;
+        CFunctionHook*              fullscreenModeHook    = nullptr;
     };
 
     UP<SFramePlugin> g_plugin;
@@ -88,15 +95,27 @@ namespace {
         reinterpret_cast<DestroyResource>(g_plugin->kdeDecorationGoneHook->m_original)(protocol, decoration);
     }
 
-    void placeWindowBelowTopBar(Layout::CWindowTarget* target, const Layout::STargetBox& box, uint8_t flags) {
-        using PlaceWindow = void (*)(Layout::CWindowTarget*, const Layout::STargetBox&, uint8_t);
-        reinterpret_cast<PlaceWindow>(g_plugin->placeWindowHook->m_original)(target, Frame::placedBelowTopBar(*target, box), flags);
+    void placeWindow(Layout::CWindowTarget* target, const Layout::STargetBox& box, uint8_t flags) {
+        using PlaceWindow  = void (*)(Layout::CWindowTarget*, const Layout::STargetBox&, uint8_t);
+        const auto PLACED  = g_plugin->placements.placedBoxOf(*target);
+        reinterpret_cast<PlaceWindow>(g_plugin->placeWindowHook->m_original)(target, PLACED ? Layout::STargetBox{.logicalBox = *PLACED, .visualBox = {}} : Frame::placedBelowTopBar(*target, box), flags);
     }
 
-    bool restoreSnappedBeforeDrag(Layout::Supplementary::CDragStateController* drag) {
-        g_plugin->edgeSnap.restoreBeforeDrag(*drag);
+    bool releasePlacedBeforeDrag(Layout::Supplementary::CDragStateController* drag) {
+        g_plugin->placements.releaseForDrag(*drag);
         using UpdateDragWindow = bool (*)(Layout::Supplementary::CDragStateController*);
         return reinterpret_cast<UpdateDragWindow>(g_plugin->updateDragWindowHook->m_original)(drag);
+    }
+
+    void placeClientMaximizeRequest(Desktop::View::CWindow* window, const Desktop::View::SClientFullscreenRequest& request) {
+        const auto ORIGINAL = reinterpret_cast<Frame::RequestClientFullscreen>(g_plugin->clientFullscreenHook->m_original);
+        g_plugin->maximizeRequests.requestFromClient(ORIGINAL, window, request);
+    }
+
+    void placeMaximizedMode(Fullscreen::CFullscreenController* controller, PHLWINDOW window, std::optional<Fullscreen::eFullscreenMode> internal,
+                            std::optional<Fullscreen::eFullscreenMode> client, std::optional<bool> layoutAware, Fullscreen::eFullscreenMutationContext context) {
+        const auto ORIGINAL = reinterpret_cast<Frame::SetFullscreenMode>(g_plugin->fullscreenModeHook->m_original);
+        g_plugin->maximizeRequests.setFullscreenMode(ORIGINAL, controller, std::move(window), internal, client, layoutAware, context);
     }
 
     CFunctionHook* hookMember(std::string_view member, void* replacement) {
@@ -144,8 +163,10 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         hookMember("CServerDecorationKDE::kdeDefaultModeCSD", reinterpret_cast<void*>(&answerKdeCreated));
         hookMember("CServerDecorationKDE::kdeModeOnRequestCSD", reinterpret_cast<void*>(&answerKdeRequest));
         g_plugin->kdeDecorationGoneHook = hookMember("CServerDecorationKDEProtocol::destroyResource", reinterpret_cast<void*>(&forgetKdeDecoration));
-        g_plugin->placeWindowHook       = hookMember("Layout::CWindowTarget::setPositionGlobal", reinterpret_cast<void*>(&placeWindowBelowTopBar));
-        g_plugin->updateDragWindowHook  = hookMember("Layout::Supplementary::CDragStateController::updateDragWindow", reinterpret_cast<void*>(&restoreSnappedBeforeDrag));
+        g_plugin->placeWindowHook       = hookMember("Layout::CWindowTarget::setPositionGlobal", reinterpret_cast<void*>(&placeWindow));
+        g_plugin->updateDragWindowHook  = hookMember("Layout::Supplementary::CDragStateController::updateDragWindow", reinterpret_cast<void*>(&releasePlacedBeforeDrag));
+        g_plugin->clientFullscreenHook  = hookMember("Desktop::View::CWindow::requestClientFullscreen", reinterpret_cast<void*>(&placeClientMaximizeRequest));
+        g_plugin->fullscreenModeHook    = hookMember("Fullscreen::CFullscreenController::setFullscreenMode", reinterpret_cast<void*>(&placeMaximizedMode));
     } catch (...) {
         removeHooks();
         g_plugin.reset();

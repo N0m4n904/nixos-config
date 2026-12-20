@@ -2,6 +2,7 @@
 #pragma once
 
 #include "BarOpening.hpp"
+#include "WindowPlacements.hpp"
 
 #include <hyprland/src/desktop/view/window/Window.hpp>
 #include <hyprland/src/devices/IPointer.hpp>
@@ -15,7 +16,7 @@ class CXDGToplevelResource;
 namespace Frame {
     class CTitleBar : public IHyprWindowDecoration {
       public:
-        CTitleBar(PHLWINDOW target, PHLWINDOW bar);
+        CTitleBar(PHLWINDOW target, PHLWINDOW bar, CWindowPlacements& placements);
 
         SDecorationPositioningInfo getPositioningInfo() override;
         void                       onPositioningReply(const SDecorationPositioningReply& reply) override;
@@ -55,6 +56,7 @@ namespace Frame {
 
         PHLWINDOWREF           m_target;
         PHLWINDOWREF           m_bar;
+        CWindowPlacements&     m_placements;
         PHLMONITORREF          m_shownOn;
         CBox                   m_assigned;
         std::optional<eBarOpening> m_publishedOpening;

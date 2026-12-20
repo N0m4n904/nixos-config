@@ -34,6 +34,7 @@ window_address = static_library('window-address', 'src/WindowAddress.cpp')
 frame_mode = static_library('frame-mode', 'src/FrameMode.cpp')
 bar_opening = static_library('bar-opening', 'src/BarOpening.cpp', frame_geometry_header)
 snap_geometry = static_library('snap-geometry', 'src/SnapGeometry.cpp', dependencies: hyprutils)
+placement = static_library('placement', 'src/Placement.cpp', dependencies: hyprutils)
 
 shared_module(
   'hyprland-frame',
@@ -42,15 +43,17 @@ shared_module(
   'src/EdgeSnap.cpp',
   'src/FrameModes.cpp',
   'src/main.cpp',
+  'src/MaximizeRequests.cpp',
   'src/PointerRouting.cpp',
   'src/SnapPreview.cpp',
   'src/TitleBar.cpp',
   'src/TitleBarPassElement.cpp',
   'src/TitleBars.cpp',
   'src/TopBarZone.cpp',
+  'src/WindowPlacements.cpp',
   frame_app_id_header,
   frame_geometry_header,
-  link_with: [window_address, frame_mode, bar_opening, snap_geometry],
+  link_with: [window_address, frame_mode, bar_opening, snap_geometry, placement],
   dependencies: [
     hyprland,
     dependency('glaze', method: 'cmake').as_system(),
@@ -68,3 +71,4 @@ test('window address', executable('window-address-test', 'tests/WindowAddressTes
 test('frame mode', executable('frame-mode-test', 'tests/FrameModeTest.cpp', link_with: frame_mode))
 test('bar opening', executable('bar-opening-test', 'tests/BarOpeningTest.cpp', frame_geometry_header, link_with: bar_opening))
 test('snap geometry', executable('snap-geometry-test', 'tests/SnapGeometryTest.cpp', link_with: snap_geometry, dependencies: hyprutils))
+test('placement', executable('placement-test', 'tests/PlacementTest.cpp', link_with: placement, dependencies: hyprutils))
