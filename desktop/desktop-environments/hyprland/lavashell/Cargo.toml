@@ -7,6 +7,7 @@ members = [
     "crates/hyprland-ipc",
     "crates/shell",
     "crates/shell-data",
+    "crates/wallpaper",
 ]
 
 [workspace.package]
@@ -28,6 +29,7 @@ env_logger = { version = "=0.11.11", default-features = false }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.151"
 hyprland-shell-data = { path = "crates/shell-data" }
+hyprland-wallpaper = { path = "crates/wallpaper" }
 async-channel = "=2.5.0"
 async-executor = "=1.14.0"
 async-io = "=2.6.0"

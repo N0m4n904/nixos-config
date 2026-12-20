@@ -974,6 +974,7 @@ dependencies = [
  "hyprland-glass",
  "hyprland-ipc",
  "hyprland-shell-data",
+ "hyprland-wallpaper",
  "image",
  "jiff",
  "lavashell",
@@ -1013,6 +1014,16 @@ dependencies = [
  "wayland-protocols-wlr",
  "wayland-scanner",
  "zbus",
+]
+
+[[package]]
+name = "hyprland-wallpaper"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "lavashell",
+ "log",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

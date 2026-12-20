@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
+use super::Overview;
 use super::shown::ShownWallpaper;
-use super::{Overview, backdrop};
 use crate::readings::Readings;
+use hyprland_wallpaper::draw_backdrop;
 use lavashell::prelude::*;
 use std::time::Duration;
 
@@ -40,7 +41,8 @@ pub fn compose(
         .fill_max_height()
         .on_activate(move |_| closing.close());
     ui.stack(screen, |ui| {
-        backdrop::compose(ui, wallpaper, motion.fade.clone());
+        let backdrop = wallpaper.map(|wallpaper| &wallpaper.backdrop);
+        draw_backdrop(ui, backdrop, motion.fade.clone());
         content(ui, motion);
     });
 }

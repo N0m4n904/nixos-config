@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
 mod app_grid;
-mod backdrop;
 mod found;
 mod item_look;
 mod keys;

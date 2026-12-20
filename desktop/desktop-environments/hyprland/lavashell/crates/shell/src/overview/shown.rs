@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::dock::shown::IconCache;
 use crate::sources::pictures;
-use hyprland_ipc::{Client, Instance, Monitor, RequestError, WindowAddress, WindowSize, Workspace};
+use hyprland_ipc::{Client, Instance, Monitor, RequestError, WindowAddress, Workspace};
 use hyprland_shell_data::apps::{App, AppCatalog, AppIcon};
-use image::DynamicImage;
-use lavashell::prelude::{Dp, Image, Rect};
+use hyprland_wallpaper::{MonitorPixels, Wallpaper};
+use lavashell::prelude::{Dp, Image, PixelSize, Rect};
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -59,56 +59,22 @@ pub struct OverviewSources<'a> {
     pub wallpaper: &'a Path,
 }
 
-#[derive(Default)]
-pub struct PreparedWallpapers {
-    by_output: HashMap<String, SizedWallpaper>,
-}
-
-struct SizedWallpaper {
-    pixels: WindowSize,
-    shown: ShownWallpaper,
-}
-
-impl PreparedWallpapers {
-    pub fn changed(
-        &mut self,
-        file: &Path,
-        monitors: &[Monitor],
-    ) -> Option<HashMap<String, ShownWallpaper>> {
-        let prepared_for = |monitor: &Monitor| {
-            (self.by_output.get(&monitor.name))
-                .filter(|prepared| prepared.pixels == monitor.layout.pixel_size())
-        };
-        if monitors.len() == self.by_output.len()
-            && monitors
-                .iter()
-                .all(|monitor| prepared_for(monitor).is_some())
-        {
-            return None;
-        }
-        let wallpaper = pictures::read_wallpaper(file)?;
-        let by_output = (monitors.iter())
-            .filter_map(|monitor| {
-                let pixels = monitor.layout.pixel_size();
-                let shown = (prepared_for(monitor).map(|prepared| prepared.shown.clone()))
-                    .or_else(|| prepared_wallpaper(&wallpaper, pixels))?;
-                Some((monitor.name.clone(), SizedWallpaper { pixels, shown }))
-            })
-            .collect();
-        self.by_output = by_output;
-        Some(
-            (self.by_output.iter())
-                .map(|(output, prepared)| (output.clone(), prepared.shown.clone()))
-                .collect(),
-        )
-    }
-}
-
-fn prepared_wallpaper(wallpaper: &DynamicImage, pixels: WindowSize) -> Option<ShownWallpaper> {
+pub fn prepared_wallpaper(wallpaper: &Wallpaper, pixels: PixelSize) -> Option<ShownWallpaper> {
     Some(ShownWallpaper {
-        backdrop: pictures::backdrop(wallpaper, pixels)?,
-        workspace_preview: pictures::workspace_preview(wallpaper, pixels)?,
+        backdrop: wallpaper.backdrop(pixels)?,
+        workspace_preview: wallpaper.covering_share(pixels, PREVIEW_PERCENT)?,
     })
+}
+
+pub fn monitor_pixels(monitor: &Monitor) -> MonitorPixels {
+    let size = monitor.layout.pixel_size();
+    MonitorPixels {
+        output: monitor.name.clone(),
+        pixels: PixelSize {
+            width: size.width,
+            height: size.height,
+        },
+    }
 }
 
 #[derive(Default)]
