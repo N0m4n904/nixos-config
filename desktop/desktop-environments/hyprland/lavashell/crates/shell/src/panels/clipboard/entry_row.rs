@@ -7,6 +7,7 @@ use crate::sources::ShownClipboardEntry;
 use hyprland_glass::{self as glass, tint, type_size};
 use hyprland_shell_data::clipboard::{EntryContent, EntryId, Picture, PictureFormat};
 use lavashell::prelude::*;
+use std::ops::Range;
 
 const ROW_HEIGHT: Dp = Dp::new(52.0);
 const ROW_ROUNDING: Dp = Dp::new(16.0);
@@ -28,6 +29,7 @@ const DIMENSION_SEPARATOR: &str = " × ";
 
 pub struct EntryRow<'a> {
     pub shown: &'a ShownClipboardEntry,
+    pub matched: &'a [Range<usize>],
     pub selected: bool,
     pub on_clipboard: bool,
     pub copy_failed: bool,
@@ -91,10 +93,17 @@ fn compose_content(ui: &mut Ui, row: &EntryRow<'_>) {
         EntryContent::Text(preview) => {
             let lines = if row.copy_failed { 1 } else { 2 };
             ui.column(Modifier::new().weight(1.0), |ui| {
+                let matched = (row.matched.iter())
+                    .map(|range| ColoredRange {
+                        range: range.clone(),
+                        color: tint::ACCENT,
+                    })
+                    .collect();
                 let text = Modifier::new()
                     .max_lines(lines)
                     .font_size(type_size::BODY)
-                    .color(tint::TEXT);
+                    .color(tint::TEXT)
+                    .colored_ranges(matched);
                 ui.text(preview.clone(), text);
                 compose_copy_failure(ui, row.copy_failed);
             });

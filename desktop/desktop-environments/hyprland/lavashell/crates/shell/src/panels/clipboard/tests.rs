@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use super::{Step, matching, moved, neighbour, selected_index};
+use super::search::{matched_ranges, matching};
+use super::{Step, moved, neighbour, selected_index};
 use crate::sources::ShownClipboardEntry;
 use hyprland_shell_data::clipboard::{
     ClipboardEntry, EntryContent, EntryId, Picture, PictureFormat,
 };
 use std::num::ParseIntError;
+use std::ops::Range;
 
 fn id(number: &str) -> Result<EntryId, ParseIntError> {
     number.parse()
@@ -54,7 +56,7 @@ fn history() -> Result<Vec<ShownClipboardEntry>, ParseIntError> {
 
 fn matched_ids(history: &[ShownClipboardEntry], query: &str) -> Vec<EntryId> {
     (matching(history, query).iter())
-        .map(|shown| shown.entry.id)
+        .map(|found| found.shown.entry.id)
         .collect()
 }
 
@@ -102,4 +104,19 @@ fn removing_an_entry_selects_the_one_below_or_else_the_one_above() -> Result<(),
     assert_eq!(neighbour(&shown, id("406")?), Some(id("409")?));
     assert_eq!(neighbour(&ids(&["412"])?, id("412")?), None);
     Ok(())
+}
+
+#[test]
+fn every_match_of_the_search_is_found_in_any_case_by_its_byte_range() {
+    let text = "Hyprland crasht, hypr hilft";
+    assert_eq!(matched_ranges(text, "HYPR"), [0..4, 17..21]);
+    assert_eq!(matched_ranges(text, ""), Vec::<Range<usize>>::new());
+    assert_eq!(matched_ranges(text, "kubectl"), Vec::<Range<usize>>::new());
+}
+
+#[test]
+fn a_match_after_characters_of_several_bytes_spans_whole_characters() {
+    let text = "Schließen öffnet ÖFFNEN Fuß";
+    assert_eq!(matched_ranges(text, "öff"), [11..15, 19..23]);
+    assert_eq!(matched_ranges(text, "ß"), [6..8, 29..31]);
 }

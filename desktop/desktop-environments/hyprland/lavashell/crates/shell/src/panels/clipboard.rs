@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 mod entry_row;
+mod search;
 #[cfg(test)]
 mod tests;
 
@@ -7,11 +8,11 @@ use super::page_parts::{self as parts, Pill, PillLook};
 use crate::actions::Actions;
 use crate::icons;
 use crate::readings::Readings;
-use crate::sources::ShownClipboardEntry;
 use entry_row::EntryRow;
 use hyprland_glass::{self as glass, tint};
-use hyprland_shell_data::clipboard::{ClipboardCommand, CopyOutcome, EntryContent, EntryId};
+use hyprland_shell_data::clipboard::{ClipboardCommand, CopyOutcome, EntryId};
 use lavashell::prelude::*;
+use search::matching;
 
 const TITLE: &str = "Clipboard history";
 const SEARCH: &str = "Search";
@@ -46,7 +47,7 @@ pub fn compose(ui: &mut Ui, readings: &Readings, actions: &Actions) {
         .state("scroll", || ScrollState::new(Axis::Vertical))
         .peek();
     let shown = matching(&history, &query.get());
-    let ids: Vec<EntryId> = shown.iter().map(|shown| shown.entry.id).collect();
+    let ids: Vec<EntryId> = shown.iter().map(|found| found.shown.entry.id).collect();
     let selected = selected_index(&ids, chosen.get());
     let list = ListControl {
         ids,
@@ -76,10 +77,11 @@ pub fn compose(ui: &mut Ui, readings: &Readings, actions: &Actions) {
         .gap(ROW_GAP);
     ui.stack(Modifier::new().fill_max_width(), |ui| {
         ui.scroll(list.scroll.clone(), frame, |ui| {
-            for (index, shown) in shown.into_iter().enumerate() {
-                let id = shown.entry.id;
+            for (index, found) in shown.iter().enumerate() {
+                let id = found.shown.entry.id;
                 let row = EntryRow {
-                    shown,
+                    shown: found.shown,
+                    matched: &found.matched,
                     selected: list.selected == Some(index),
                     on_clipboard: on_clipboard == Some(id),
                     copy_failed: failed == Some(id),
@@ -204,16 +206,6 @@ impl ListControl {
         self.chosen.set(neighbour(&self.ids, entry));
         self.actions.clipboard(ClipboardCommand::Remove(entry));
     }
-}
-
-fn matching<'a>(history: &'a [ShownClipboardEntry], query: &str) -> Vec<&'a ShownClipboardEntry> {
-    let wanted = query.to_lowercase();
-    (history.iter())
-        .filter(|shown| match &shown.entry.content {
-            EntryContent::Text(preview) => preview.to_lowercase().contains(&wanted),
-            EntryContent::Picture(_) => wanted.is_empty(),
-        })
-        .collect()
 }
 
 fn selected_index(ids: &[EntryId], chosen: Option<EntryId>) -> Option<usize> {
