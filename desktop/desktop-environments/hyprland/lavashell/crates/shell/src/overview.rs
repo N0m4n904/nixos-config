@@ -5,11 +5,13 @@ mod found;
 mod item_look;
 mod keys;
 mod layout;
+mod screen;
 mod search_field;
 mod selection;
 pub mod shown;
 mod window_picture;
 mod window_results;
+mod workspace_layer;
 mod workspace_preview;
 
 use crate::actions::Actions;
@@ -26,11 +28,9 @@ use lavashell::prelude::*;
 use selection::{Section, SectionShape, Selection, Shapes};
 use shown::{ShownWallpaper, ShownWindow};
 use std::num::{NonZeroU16, NonZeroUsize};
-use std::time::Duration;
 use window_results::WindowResults;
 use workspace_preview::WorkspacePreview;
 
-const NAMESPACE: &str = "hyprland-shell-overview";
 const TOP_GAP: Dp = Dp::new(20.0);
 const SECTION_GAP: Dp = Dp::new(36.0);
 const HEADING_GAP: Dp = Dp::new(12.0);
@@ -44,8 +44,6 @@ const NOTE_SIZE: Sp = Sp::new(15.0);
 const APPS: &str = "Apps";
 const WINDOWS: &str = "Windows";
 const NO_MATCHES: &str = "No matching apps or windows";
-const OPENING: Duration = Duration::from_millis(200);
-const CLOSED_SIZE: f64 = 0.96;
 
 pub struct OverviewToggled;
 
@@ -124,35 +122,44 @@ impl Opener {
     }
 }
 
-pub fn layer(
+pub fn search_layer(
     overview: &Overview,
     readings: &Readings,
     actions: &Actions,
     output: &State<MonitorInfo>,
 ) -> Layer {
-    let (shown, open) = (overview.clone(), overview.clone());
-    let surface = LayerSurface::new(NAMESPACE)
-        .placement(AxisPlacement::Fill, AxisPlacement::Fill)
-        .exclusive_zone(ExclusiveZone::IgnoreOthers)
+    let open = overview.clone();
+    let surface = screen::surface(overview)
         .keyboard_when(move || open.is_open())
-        .focus_grab(overview.focus_grab())
-        .shown_when(move || shown.is_on_screen());
-    let (readings, output, opener) = (
-        readings.clone(),
-        output.clone(),
-        Opener {
-            actions: actions.clone(),
-            overview: overview.clone(),
-        },
-    );
+        .focus_grab(overview.focus_grab());
+    let (readings, output, opener) = (readings.clone(), output.clone(), opener(overview, actions));
     Layer::new(surface, move |ui| compose(ui, &readings, &output, &opener))
+}
+
+pub fn workspace_layer(
+    overview: &Overview,
+    readings: &Readings,
+    actions: &Actions,
+    output: &State<MonitorInfo>,
+) -> Layer {
+    let surface = screen::surface(overview).admitted_to_focus_grab(overview.focus_grab());
+    let (readings, output, opener) = (readings.clone(), output.clone(), opener(overview, actions));
+    Layer::new(surface, move |ui| {
+        workspace_layer::compose(ui, &readings, &output, &opener);
+    })
+}
+
+fn opener(overview: &Overview, actions: &Actions) -> Opener {
+    Opener {
+        actions: actions.clone(),
+        overview: overview.clone(),
+    }
 }
 
 fn compose(ui: &mut Ui, readings: &Readings, output: &State<MonitorInfo>, opener: &Opener) {
     let closing = opener.overview.clone();
     ui.on_shortcut(Shortcut::key(Key::Escape), move || closing.close());
-    once_per_opening(ui, output, &opener.actions);
-    let motion = OpeningMotion::of(ui, &opener.overview);
+    once_per_opening(ui, &opener.actions);
     let query = ui.state("query", String::new);
     let chosen = ui.state("chosen", || None::<Chosen>);
     let scrolls = Scrolls {
@@ -163,10 +170,11 @@ fn compose(ui: &mut Ui, readings: &Readings, output: &State<MonitorInfo>, opener
         readings.overview_apps.get(),
         readings.overview_windows.get(),
     );
-    let wallpaper = readings.overview_wallpaper.get();
+    let output = screen::output_name(output);
+    let wallpaper = screen::wallpaper_of(readings, output.as_deref());
     let typed = query.get();
     let text = SearchText::new(&typed);
-    let found = Found::of(&apps, &windows, text.as_ref());
+    let found = Found::of(&apps, &windows, text.as_ref(), output.as_deref());
     let monitor = ui.viewport().size;
     let room = Room::of(monitor);
     let shapes = Shapes {
@@ -190,14 +198,9 @@ fn compose(ui: &mut Ui, readings: &Readings, output: &State<MonitorInfo>, opener
         scrolls: scrolls.clone(),
         opener: opener.clone(),
     };
-    let closing = opener.overview.clone();
-    let screen = Modifier::new()
-        .fill_max_width()
-        .fill_max_height()
-        .input_propagation(InputPropagation::Pass(
-            InputFilter::default().intercept(move |input| keys.press(input)),
-        ))
-        .on_activate(move |_| closing.close());
+    let keyboard = Modifier::new().input_propagation(InputPropagation::Pass(
+        InputFilter::default().intercept(move |input| keys.press(input)),
+    ));
     let content = Modifier::new()
         .fill_max_width()
         .fill_max_height()
@@ -215,6 +218,7 @@ fn compose(ui: &mut Ui, readings: &Readings, output: &State<MonitorInfo>, opener
         scrolls: &scrolls,
         stacked: &windows,
         wallpaper: wallpaper.as_ref(),
+        output: output.as_deref(),
         monitor,
     };
     let results = Modifier::new()
@@ -222,8 +226,8 @@ fn compose(ui: &mut Ui, readings: &Readings, output: &State<MonitorInfo>, opener
         .fill_max_width()
         .gap(SECTION_GAP)
         .align_items(Align::Center);
-    ui.stack(screen, |ui| {
-        backdrop::compose(ui, wallpaper.as_ref(), motion.fade.clone());
+    let overview = &opener.overview;
+    screen::compose(ui, overview, wallpaper.as_ref(), keyboard, |ui, motion| {
         ui.column(content.then(motion.fade), |ui| {
             search_field::compose(ui, &query);
             ui.column(results.then(motion.growth), |ui| {
@@ -237,46 +241,11 @@ fn compose(ui: &mut Ui, readings: &Readings, output: &State<MonitorInfo>, opener
     });
 }
 
-struct OpeningMotion {
-    fade: Modifier,
-    growth: Modifier,
-}
-
-impl OpeningMotion {
-    fn of(ui: &mut Ui, overview: &Overview) -> Self {
-        let open = overview.is_open();
-        let shown = |closed| if open { 1.0 } else { closed };
-        let spec = Tween::new(OPENING).easing(Easing::QuartOut);
-        let fade = ui.animate_presence("fade", shown(0.0), 0.0, spec);
-        let growth = ui.animate_presence("growth", shown(CLOSED_SIZE), CLOSED_SIZE, spec);
-        match fade.and_then(|fade| Ok((fade, growth?))) {
-            Ok((fade, growth)) => {
-                if fade.is_finished() {
-                    overview.finish_closing();
-                }
-                Self {
-                    fade: Modifier::new().animated_opacity(fade),
-                    growth: Modifier::new().animated_shrink(growth),
-                }
-            }
-            Err(failure) => {
-                log::warn!("the overview cannot fade: {failure}");
-                overview.finish_closing();
-                Self {
-                    fade: Modifier::new(),
-                    growth: Modifier::new(),
-                }
-            }
-        }
-    }
-}
-
-fn once_per_opening(ui: &mut Ui, output: &State<MonitorInfo>, actions: &Actions) {
+fn once_per_opening(ui: &mut Ui, actions: &Actions) {
     let (focus, reading) = (ui.focus_requests(), actions.clone());
-    let output = output.peek_with(|output| output.name.clone());
     drop(ui.state("opened", move || {
         focus.focus(search_field::FIELD_TAG);
-        reading.read_overview(OverviewOpened { output });
+        reading.read_overview(OverviewOpened);
     }));
 }
 
@@ -304,6 +273,7 @@ struct Shown<'a> {
     scrolls: &'a Scrolls,
     stacked: &'a [ShownWindow],
     wallpaper: Option<&'a ShownWallpaper>,
+    output: Option<&'a str>,
     monitor: Size,
 }
 
@@ -330,6 +300,7 @@ fn compose_everything(ui: &mut Ui, shown: &Shown<'_>, opener: &Opener) {
         selected: (shown.selected_in(Section::Windows))
             .and_then(|index| shown.found.windows.get(index))
             .map(|window| window.address),
+        output: shown.output,
         monitor: shown.monitor,
         wallpaper: shown
             .wallpaper

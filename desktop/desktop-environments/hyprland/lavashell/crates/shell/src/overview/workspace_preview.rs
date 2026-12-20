@@ -17,6 +17,7 @@ const RING_GAP: Dp = Dp::new(2.0);
 pub struct WorkspacePreview<'a> {
     pub stacked: &'a [ShownWindow],
     pub selected: Option<WindowAddress>,
+    pub output: Option<&'a str>,
     pub monitor: Size,
     pub wallpaper: Option<&'a Image>,
 }
@@ -37,7 +38,7 @@ pub fn compose(ui: &mut Ui, preview: &WorkspacePreview<'_>, opener: &Opener) {
             ui.image(wallpaper.clone(), size, ImageFit::cover(), Modifier::new());
         }
         for window in preview.stacked.iter().rev() {
-            if let Some(area) = window.workspace_area {
+            if let Some(area) = window.area_on(preview.output) {
                 let selected = preview.selected == Some(window.address);
                 ui.key(window.address, Modifier::new(), |ui| {
                     compose_window(ui, window, area, selected, opener);

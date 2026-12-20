@@ -10,10 +10,15 @@ pub struct Found<'a> {
 }
 
 impl<'a> Found<'a> {
-    pub fn of(apps: &'a [ShownApp], windows: &'a [ShownWindow], text: Option<&SearchText>) -> Self {
+    pub fn of(
+        apps: &'a [ShownApp],
+        windows: &'a [ShownWindow],
+        text: Option<&SearchText>,
+        output: Option<&str>,
+    ) -> Self {
         let Some(text) = text else {
             let mut placed: Vec<_> = (windows.iter())
-                .filter_map(|window| Some((window.workspace_area?, window)))
+                .filter_map(|window| Some((window.area_on(output)?, window)))
                 .collect();
             placed.sort_by(|(one, _), (other, _)| {
                 (one.x.get().total_cmp(&other.x.get())).then(one.y.get().total_cmp(&other.y.get()))

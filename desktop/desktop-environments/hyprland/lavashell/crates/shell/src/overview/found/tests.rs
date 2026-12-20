@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::*;
+use crate::overview::shown::WorkspaceArea;
 use hyprland_ipc::WindowAddressRefusal;
 use hyprland_shell_data::apps::{App, DesktopId, DesktopIdRefusal};
 use lavashell::prelude::{Dp, Rect};
@@ -39,14 +40,23 @@ fn window(address: &str, title: &str, app_name: &str) -> Result<ShownWindow, Win
     })
 }
 
+const MAIN_OUTPUT: &str = "DP-2";
+
 fn at_left(left: f64, window: ShownWindow) -> ShownWindow {
+    on_output(MAIN_OUTPUT, left, window)
+}
+
+fn on_output(output: &str, left: f64, window: ShownWindow) -> ShownWindow {
     ShownWindow {
-        workspace_area: Some(Rect::new(
-            Dp::new(left),
-            Dp::new(40.0),
-            Dp::new(1700.0),
-            Dp::new(1390.0),
-        )),
+        workspace_area: Some(WorkspaceArea {
+            output: output.to_owned(),
+            rect: Rect::new(
+                Dp::new(left),
+                Dp::new(40.0),
+                Dp::new(1700.0),
+                Dp::new(1390.0),
+            ),
+        }),
         ..window
     }
 }
@@ -78,6 +88,11 @@ fn open() -> Result<Vec<ShownWindow>, WindowAddressRefusal> {
             )?,
         ),
         window("0x5d9cc9e1b3c0", "Release notes", "Text Editor")?,
+        on_output(
+            "HDMI-A-1",
+            0.0,
+            window("0x5d9cc9e2c4d0", "Signal", "Signal")?,
+        ),
     ])
 }
 
@@ -98,10 +113,10 @@ fn names(found: &Found<'_>) -> Vec<String> {
 }
 
 #[test]
-fn without_search_text_every_app_and_the_shown_workspace_from_left_to_right_are_found() -> TestResult
-{
+fn without_search_text_every_app_and_the_workspace_shown_on_the_output_from_left_to_right_are_found()
+-> TestResult {
     let (apps, windows) = (installed()?, open()?);
-    let found = Found::of(&apps, &windows, None);
+    let found = Found::of(&apps, &windows, None, Some(MAIN_OUTPUT));
     assert_eq!(
         names(&found),
         ["Terminal", "Telegram", "Zen Browser (Beta)"]
@@ -120,10 +135,10 @@ fn without_search_text_every_app_and_the_shown_workspace_from_left_to_right_are_
 fn a_search_finds_windows_by_title_and_by_app_name() -> TestResult {
     let (apps, windows) = (installed()?, open()?);
     let text = SearchText::new("te");
-    let found = Found::of(&apps, &windows, text.as_ref());
+    let found = Found::of(&apps, &windows, text.as_ref(), Some(MAIN_OUTPUT));
     assert_eq!(names(&found), ["Telegram", "Terminal"]);
     let text = SearchText::new("wiki");
-    let found_by_title = Found::of(&apps, &windows, text.as_ref());
+    let found_by_title = Found::of(&apps, &windows, text.as_ref(), Some(MAIN_OUTPUT));
     assert_eq!(titles(&found_by_title), ["Hyprland Wiki — Zen Browser"]);
     assert_eq!(
         titles(&found),
@@ -136,14 +151,14 @@ fn a_search_finds_windows_by_title_and_by_app_name() -> TestResult {
 fn a_search_without_matches_finds_nothing() -> TestResult {
     let (apps, windows) = (installed()?, open()?);
     let text = SearchText::new("photoshop");
-    assert!(Found::of(&apps, &windows, text.as_ref()).is_empty());
+    assert!(Found::of(&apps, &windows, text.as_ref(), Some(MAIN_OUTPUT)).is_empty());
     Ok(())
 }
 
 #[test]
 fn a_selected_app_launches_and_a_selected_window_gets_focus() -> TestResult {
     let (apps, windows) = (installed()?, open()?);
-    let found = Found::of(&apps, &windows, None);
+    let found = Found::of(&apps, &windows, None, Some(MAIN_OUTPUT));
     let command = |section, index| found.command(Selection { section, index });
     assert_eq!(
         command(Section::Apps, 1),

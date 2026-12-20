@@ -176,8 +176,14 @@ fn add_layers(
                 &panel_grab,
             ));
             layers.push(panels::layer(&readings, &actions, &open_panels, panel_grab));
-            layers.push(overview::layer(&overview, &readings, &actions, &output));
+            layers.push(overview::search_layer(
+                &overview, &readings, &actions, &output,
+            ));
             layers.push(dock::layer(&readings, &actions, &overview));
+        } else {
+            layers.push(overview::workspace_layer(
+                &overview, &readings, &actions, &output,
+            ));
         }
         layers
     })

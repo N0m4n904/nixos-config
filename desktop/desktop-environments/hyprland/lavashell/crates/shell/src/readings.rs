@@ -12,6 +12,7 @@ use hyprland_shell_data::tray::TrayMenu;
 use hyprland_shell_data::vitals::Vitals;
 use jiff::ZonedDateTime;
 use lavashell::prelude::State;
+use std::collections::HashMap;
 
 #[derive(Clone)]
 pub struct Readings {
@@ -31,7 +32,7 @@ pub struct Readings {
     pub dock: State<Option<ShownDock>>,
     pub overview_apps: State<Vec<ShownApp>>,
     pub overview_windows: State<Vec<ShownWindow>>,
-    pub overview_wallpaper: State<Option<ShownWallpaper>>,
+    pub overview_wallpapers: State<HashMap<String, ShownWallpaper>>,
     pub notifications: State<Vec<ShownNotification>>,
     pub focused_monitor: State<Option<String>>,
     pub hyprland_lost: State<Option<HyprlandLost>>,
@@ -56,7 +57,7 @@ impl Readings {
             dock: State::new(None),
             overview_apps: State::new(Vec::new()),
             overview_windows: State::new(Vec::new()),
-            overview_wallpaper: State::new(None),
+            overview_wallpapers: State::new(HashMap::new()),
             notifications: State::new(Vec::new()),
             focused_monitor: State::new(None),
             hyprland_lost: State::new(None),
@@ -80,7 +81,7 @@ impl Readings {
             Reading::TrayMenu(menu) => self.tray_menu.set(Some(menu)),
             Reading::Dock(dock) => self.dock.set(Some(dock)),
             Reading::OverviewApps(apps) => self.overview_apps.set(apps),
-            Reading::OverviewWallpaper(wallpaper) => self.overview_wallpaper.set(Some(wallpaper)),
+            Reading::OverviewWallpapers(wallpapers) => self.overview_wallpapers.set(wallpapers),
             Reading::OverviewWindows(mut windows) => self.overview_windows.update(|earlier| {
                 shown::keep_earlier_pictures(&mut windows, earlier);
                 *earlier = windows;

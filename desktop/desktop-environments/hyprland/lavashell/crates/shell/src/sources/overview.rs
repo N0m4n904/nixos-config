@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::{Reading, pictures, send};
 use crate::dock::shown::IconCache;
-use crate::overview::shown::{ListedApps, OverviewSources, PreparedWallpaper};
+use crate::overview::shown::{ListedApps, OverviewSources, PreparedWallpapers};
 use hyprland_shell_data::apps::AppCatalog;
 use hyprland_shell_data::window_capture::{PictureBounds, WindowCapture};
 use lavashell::errors::message_chain;
@@ -17,9 +17,7 @@ const PICTURE_BOUNDS: PictureBounds = PictureBounds {
 };
 
 #[derive(Clone, Debug)]
-pub struct OverviewOpened {
-    pub output: Option<String>,
-}
+pub struct OverviewOpened;
 
 const fn side(pixels: u32) -> NonZeroU32 {
     match NonZeroU32::new(pixels) {
@@ -43,18 +41,16 @@ pub fn follow_overview(
     };
     drop(list_apps());
     let mut icons = IconCache::default();
-    let mut wallpaper = PreparedWallpaper::default();
+    let mut wallpapers = PreparedWallpapers::default();
     let mut capture = None;
-    for OverviewOpened { output } in requests {
+    for OverviewOpened in requests {
         let catalog = list_apps();
         let monitors = (sources.monitors())
             .inspect_err(|failure| {
                 log::warn!("the monitors cannot be read: {}", message_chain(failure));
             })
             .unwrap_or_default();
-        let overview_monitor =
-            (monitors.iter()).find(|monitor| Some(&monitor.name) == output.as_ref());
-        match sources.shown_windows(&catalog, &mut icons, &monitors, overview_monitor) {
+        match sources.shown_windows(&catalog, &mut icons, &monitors) {
             Ok(windows) => send(readings, Reading::OverviewWindows(windows)),
             Err(failure) => {
                 log::warn!(
@@ -64,10 +60,8 @@ pub fn follow_overview(
                 continue;
             }
         }
-        let prepared =
-            overview_monitor.and_then(|monitor| wallpaper.changed(sources.wallpaper, monitor));
-        if let Some(prepared) = prepared {
-            send(readings, Reading::OverviewWallpaper(prepared));
+        if let Some(prepared) = wallpapers.changed(sources.wallpaper, &monitors) {
+            send(readings, Reading::OverviewWallpapers(prepared));
         }
         capture = capture.or_else(connect_capture);
         let captured = capture.as_mut().map(|capture: &mut WindowCapture| {

@@ -27,6 +27,7 @@ use hyprland_shell_data::vitals::{self, Vitals};
 use jiff::ZonedDateTime;
 use lavashell::errors::message_chain;
 use lavashell::prelude::{Image, MessageSender};
+use std::collections::HashMap;
 use std::convert::Infallible;
 use std::sync::mpsc;
 use zbus::Connection;
@@ -48,7 +49,7 @@ pub enum Reading {
     Dock(ShownDock),
     OverviewApps(Vec<ShownApp>),
     OverviewWindows(Vec<ShownWindow>),
-    OverviewWallpaper(ShownWallpaper),
+    OverviewWallpapers(HashMap<String, ShownWallpaper>),
     WindowPicture {
         window: WindowAddress,
         picture: Image,
