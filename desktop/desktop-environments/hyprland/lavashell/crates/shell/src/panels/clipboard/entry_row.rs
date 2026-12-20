@@ -93,17 +93,10 @@ fn compose_content(ui: &mut Ui, row: &EntryRow<'_>) {
         EntryContent::Text(preview) => {
             let lines = if row.copy_failed { 1 } else { 2 };
             ui.column(Modifier::new().weight(1.0), |ui| {
-                let matched = (row.matched.iter())
-                    .map(|range| ColoredRange {
-                        range: range.clone(),
-                        color: tint::ACCENT,
-                    })
-                    .collect();
-                let text = Modifier::new()
+                let text = highlighted(row.matched)
                     .max_lines(lines)
                     .font_size(type_size::BODY)
-                    .color(tint::TEXT)
-                    .colored_ranges(matched);
+                    .color(tint::TEXT);
                 ui.text(preview.clone(), text);
                 compose_copy_failure(ui, row.copy_failed);
             });
@@ -125,6 +118,19 @@ fn compose_content(ui: &mut Ui, row: &EntryRow<'_>) {
             });
         }
     }
+}
+
+fn highlighted(matched: &[Range<usize>]) -> Modifier {
+    let colored = (matched.iter())
+        .map(|range| ColoredRange {
+            range: range.clone(),
+            color: tint::ACCENT,
+        })
+        .collect();
+    let bold = (matched.iter())
+        .map(|range| TextSpan::weighted(range.clone(), FontWeight::BOLD))
+        .collect();
+    Modifier::new().colored_ranges(colored).text_spans(bold)
 }
 
 fn compose_copy_failure(ui: &mut Ui, failed: bool) {
