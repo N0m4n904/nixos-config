@@ -54,6 +54,7 @@ in
     # to undo an assumption this session breaks.
     ../../../modules/overlays/signal-password-store.nix
     ./greeter.nix
+    ../gnome-apps.nix
   ];
 
   # foundrix's hyprland component brings up greetd, whose unit is aliased to

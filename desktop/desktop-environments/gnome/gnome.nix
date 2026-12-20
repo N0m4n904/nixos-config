@@ -10,8 +10,7 @@
     ./dconf.nix
     ../../../modules/overlays/gnome-extension-pip-on-top.nix
     foundrixModules.components.desktop-environments.gnome
-    foundrixModules.config.graphics.gtk-dark
-    foundrixModules.config.graphics.themes.adwaita-dark
+    ../gnome-apps.nix
   ];
 
   device.crossCompile = false;
