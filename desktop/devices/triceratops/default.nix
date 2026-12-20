@@ -167,6 +167,11 @@
     ammaster.enable = true;
     fwupd.enable = true;
 
+    # Both came with GNOME. The daemon restores the profile it last had, which
+    # GNOME left on performance, and bolt authorises devices on the USB4 ports.
+    power-profiles-daemon.enable = true;
+    hardware.bolt.enable = true;
+
     # OpenRGB reaches its devices through these, and warns that "most devices will not
     # be available" without them. Normally the upstream module installs them, but it
     # is not used here - its service loads profiles from /var/lib/OpenRGB, while this
