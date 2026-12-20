@@ -77,7 +77,8 @@ in
       # hardware G-Sync module, which an AMD GPU cannot drive properly - leaving VRR on
       # makes it flicker. The BenQ reports no VRR capability at all.
       #
-      # Only the Dell's panel shows 10 bits per colour, so only it asks for them.
+      # Only the Dell's panel shows 10 bits per colour and HDR, so only it asks for
+      # them; HDR output needs the 10 bits.
       monitors = [
         {
           output = "desc:ViewSonic Corporation XG2401 SERIES";
@@ -92,6 +93,7 @@ in
           position = "1920x0";
           scale = 1;
           bitdepth = 10;
+          cm = "hdr";
         }
         {
           output = "desc:BNQ BenQ EW2440L";
