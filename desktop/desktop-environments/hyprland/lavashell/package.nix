@@ -14,6 +14,9 @@
   libpulseaudio,
   linux-pam,
   hyprland-protocols,
+  wrapGAppsNoGuiHook,
+  glib,
+  gsettings-desktop-schemas,
 }:
 
 let
@@ -109,6 +112,18 @@ craneLib.buildPackage (
   // {
     inherit cargoArtifacts;
     doCheck = false;
+
+    # freedesktop-icons reads the icon theme by running
+    # "gsettings get org.gnome.desktop.interface icon-theme".
+    nativeBuildInputs = common.nativeBuildInputs ++ [
+      wrapGAppsNoGuiHook
+      glib
+    ];
+    buildInputs = common.buildInputs ++ [ gsettings-desktop-schemas ];
+    preFixup = ''
+      gappsWrapperArgs+=(--prefix PATH : ${lib.makeBinPath [ glib ]})
+    '';
+
     passthru.buildEnvironment = common.env;
     passthru.clippy = craneLib.cargoClippy (
       common
