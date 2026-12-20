@@ -24,6 +24,10 @@ pub struct FrameModeRefusal(pub String);
 pub struct BarOpeningRefusal(pub String);
 
 #[derive(Debug, thiserror::Error)]
+#[error("{0:?} names no window placement, only free, maximized, left or right")]
+pub struct PlacementRefusal(pub String);
+
+#[derive(Debug, thiserror::Error)]
 pub enum EventRefusal {
     #[error("the event line {0:?} has no >> between its name and its data")]
     NoSeparator(String),
@@ -50,6 +54,12 @@ pub enum EventRefusal {
         event: &'static str,
         #[source]
         source: BarOpeningRefusal,
+    },
+    #[error("the {event} event names a window placement that is not valid")]
+    Placement {
+        event: &'static str,
+        #[source]
+        source: PlacementRefusal,
     },
 }
 
@@ -79,6 +89,8 @@ pub enum RequestError {
     Monitors(#[source] serde_json::Error),
     #[error("the frame modes of hyprland-frame could not be read")]
     FrameModes(#[source] serde_json::Error),
+    #[error("the window placements of hyprland-frame could not be read")]
+    Placements(#[source] serde_json::Error),
     #[error("the option {option} of Hyprland could not be read")]
     Option {
         option: &'static str,

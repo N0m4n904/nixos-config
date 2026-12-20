@@ -89,7 +89,8 @@ fn report_changes(
             Ok(
                 WindowEvent::Retitled { .. }
                 | WindowEvent::Reframed { .. }
-                | WindowEvent::BarOpening { .. },
+                | WindowEvent::BarOpening { .. }
+                | WindowEvent::Placed { .. },
             ) => {}
             Err(refusal) => log::warn!("{}", message_chain(refusal)),
         }

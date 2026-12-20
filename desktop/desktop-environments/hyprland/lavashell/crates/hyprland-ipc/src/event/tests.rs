@@ -118,6 +118,26 @@ fn a_bar_opening_the_plugin_does_not_know_is_refused() {
 }
 
 #[test]
+fn a_new_placement_is_read_with_the_window_it_belongs_to() -> Result<(), EventTestFailure> {
+    assert_eq!(
+        WindowEvent::parse("frameplacement>>5d9cc9cf1200,maximized")?,
+        Some(WindowEvent::Placed {
+            address: terminal()?,
+            placement: Placement::Maximized,
+        })
+    );
+    Ok(())
+}
+
+#[test]
+fn a_placement_the_plugin_does_not_know_is_refused() {
+    assert!(matches!(
+        WindowEvent::parse("frameplacement>>5d9cc9cf1200,top"),
+        Err(EventRefusal::Placement { event: PLACED, .. })
+    ));
+}
+
+#[test]
 fn a_moved_window_is_read_by_its_address() -> Result<(), EventTestFailure> {
     assert_eq!(
         WindowEvent::parse("movewindowv2>>5d9cc9cf1200,-98,special:minimized")?,

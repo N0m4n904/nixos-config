@@ -71,7 +71,8 @@ fn report_changes(
                 reports.send(HyprlandReport::BarOpening { address, opening })?;
             }
             Ok(
-                WindowEvent::Moved(_)
+                WindowEvent::Placed { .. }
+                | WindowEvent::Moved(_)
                 | WindowEvent::Focused
                 | WindowEvent::MonitorFocused(_)
                 | WindowEvent::MonitorsChanged

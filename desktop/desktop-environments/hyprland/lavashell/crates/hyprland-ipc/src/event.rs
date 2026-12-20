@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use crate::{BarOpening, EventRefusal, FrameMode, WindowAddress};
+use crate::{BarOpening, EventRefusal, FrameMode, Placement, WindowAddress};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum WindowEvent {
@@ -17,6 +17,10 @@ pub enum WindowEvent {
         address: WindowAddress,
         opening: BarOpening,
     },
+    Placed {
+        address: WindowAddress,
+        placement: Placement,
+    },
     Moved(WindowAddress),
     Focused,
     MonitorFocused(String),
@@ -31,6 +35,7 @@ const CLOSED: &str = "closewindow";
 const RETITLED: &str = "windowtitlev2";
 const REFRAMED: &str = "framemode";
 const BAR_OPENING: &str = "framebaropening";
+const PLACED: &str = "frameplacement";
 const MOVED: &str = "movewindowv2";
 const FOCUSED: &str = "activewindowv2";
 const MONITOR_FOCUSED: &str = "focusedmonv2";
@@ -74,6 +79,18 @@ impl WindowEvent {
                         event: BAR_OPENING,
                         source,
                     })?,
+                }
+            }
+            PLACED => {
+                let (address, placement) = split_address(PLACED, data)?;
+                Self::Placed {
+                    address,
+                    placement: placement
+                        .parse()
+                        .map_err(|source| EventRefusal::Placement {
+                            event: PLACED,
+                            source,
+                        })?,
                 }
             }
             MOVED => Self::Moved(split_address(MOVED, data)?.0),

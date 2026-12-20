@@ -3,7 +3,7 @@ use crate::integer_option::IntegerOption;
 use crate::lua_string;
 use crate::{
     Client, EventRefusal, InstanceError, Monitor, RequestError, WindowAddress, WindowEvent,
-    WindowFrameMode,
+    WindowFrameMode, WindowPlacement,
 };
 use std::env;
 use std::io::{self, BufRead, BufReader, Write};
@@ -51,6 +51,10 @@ impl Instance {
 
     pub fn frame_modes(&self) -> Result<Vec<WindowFrameMode>, RequestError> {
         WindowFrameMode::list_from_json(&self.request("j/framemodes")?)
+    }
+
+    pub fn placements(&self) -> Result<Vec<WindowPlacement>, RequestError> {
+        WindowPlacement::list_from_json(&self.request("j/frameplacements")?)
     }
 
     pub fn window_rounding(&self) -> Result<u32, RequestError> {

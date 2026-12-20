@@ -10,18 +10,20 @@ mod instance;
 mod integer_option;
 mod lua_string;
 mod monitor;
+mod placement;
 mod window_address;
 mod workspace;
 
 pub use bar_opening::BarOpening;
 pub use client::{Client, Fullscreen, WindowSize};
 pub use error::{
-    BarOpeningRefusal, EventRefusal, FrameModeRefusal, InstanceError, RequestError,
-    WindowAddressRefusal,
+    BarOpeningRefusal, EventRefusal, FrameModeRefusal, InstanceError, PlacementRefusal,
+    RequestError, WindowAddressRefusal,
 };
 pub use event::WindowEvent;
 pub use frame_mode::{FrameMode, WindowFrameMode};
 pub use instance::{Events, EventsStopper, Instance};
 pub use monitor::{LayoutPosition, LayoutSize, Monitor, MonitorId, MonitorLayout};
+pub use placement::{Placement, WindowPlacement};
 pub use window_address::WindowAddress;
 pub use workspace::{NormalWorkspace, Workspace};
