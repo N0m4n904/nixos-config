@@ -2,6 +2,7 @@
 #include "FrameModes.hpp"
 
 #include "PluginHandle.hpp"
+#include "WindowListing.hpp"
 
 #include <hyprland/src/debug/log/Logger.hpp>
 #include <hyprland/src/desktop/rule/windowRule/WindowRuleApplicator.hpp>
@@ -10,8 +11,6 @@
 #include <hyprland/src/event/EventBus.hpp>
 #include <hyprland/src/ipc/s2/S2.hpp>
 #include <hyprland/src/plugins/PluginAPI.hpp>
-
-#include <glaze/glaze.hpp>
 
 #include <algorithm>
 #include <format>
@@ -28,20 +27,6 @@ namespace Frame {
             std::string      address;
             std::string_view mode;
         };
-
-        std::string describeAsJson(const std::vector<SWindowFrameMode>& modes) {
-            std::string json;
-            if (const auto ERROR = glz::write_json(modes, json))
-                return std::format("error: the frame modes could not be written: {}", glz::format_error(ERROR, json));
-            return json;
-        }
-
-        std::string describeAsText(const std::vector<SWindowFrameMode>& modes) {
-            std::string text;
-            for (const auto& [address, mode] : modes)
-                std::format_to(std::back_inserter(text), "{} {}\n", address, mode);
-            return text;
-        }
     }
 
     CFrameModes::CFrameModes(CDecorationRequests& requests) :
@@ -110,6 +95,6 @@ namespace Frame {
         const auto MODES = m_published | std::views::filter([](const auto& entry) { return !entry.first.expired(); }) |
             std::views::transform([](const auto& entry) { return SWindowFrameMode{.address = std::format("0x{:x}", entry.first.lock()), .mode = frameModeName(entry.second)}; }) |
             std::ranges::to<std::vector>();
-        return request.format == IPC::Socket1::FORMAT_JSON ? describeAsJson(MODES) : describeAsText(MODES);
+        return describeWindows(request, MODES);
     }
 }
