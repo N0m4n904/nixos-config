@@ -19,6 +19,14 @@ pub fn bell() -> &'static Icon {
     loaded(&lucide::BELL)
 }
 
+pub fn restart() -> &'static Icon {
+    loaded(&lucide::ROTATE_CW)
+}
+
+pub fn shut_down() -> &'static Icon {
+    loaded(&lucide::POWER)
+}
+
 pub fn previous() -> &'static Icon {
     loaded(&lucide::SKIP_BACK)
 }

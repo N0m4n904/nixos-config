@@ -187,6 +187,26 @@ pub fn lit(height: Dp) -> Material {
 }
 
 #[must_use]
+pub fn avatar(diameter: Dp) -> Material {
+    let diagonal = GradientKind::Linear {
+        from: Point::new(Dp::ZERO, Dp::ZERO),
+        to: Point::new(diameter, diameter),
+    };
+    let stops = [
+        ColorStop::new(0.0, Color::rgb(0x00_94_c9)),
+        ColorStop::new(1.0, Color::rgb(0x50_40_a8)),
+    ];
+    Material::new(Color::rgb(0x28_6a_b8))
+        .shading(Gradient::new(diagonal, stops))
+        .shadow(BUTTON_RIM)
+        .shadow(constant!(Shadow::new(
+            SHADOW_BLACK.with_alpha(0.35),
+            Dp::new(30.0),
+            Point::new(Dp::ZERO, Dp::new(10.0)),
+        )))
+}
+
+#[must_use]
 pub fn bottom_fade(height: Dp) -> Gradient {
     vertical_shading(
         height,

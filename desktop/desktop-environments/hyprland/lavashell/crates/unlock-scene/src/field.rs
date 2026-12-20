@@ -162,7 +162,7 @@ fn compose_go(ui: &mut Ui, scene: &UnlockScene, lit: bool, check: CheckState) {
     let mut button = Modifier::new()
         .material(material, round)
         .padding((GO - GO_ICON) / 2.0)
-        .accessible_name(copy::CHECK_PASSWORD)
+        .accessible_name(scene.purpose.check_password_name())
         .color(tint);
     let options = IconOptions {
         size: Some(GO_ICON),

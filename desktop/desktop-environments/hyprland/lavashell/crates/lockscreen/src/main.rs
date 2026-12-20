@@ -5,7 +5,7 @@ mod password;
 mod settings;
 mod sources;
 
-use hyprland_unlock_scene::{CheckerGone, SceneActions, UnlockScene};
+use hyprland_unlock_scene::{CheckerGone, Purpose, SceneActions, SessionGlance, UnlockScene};
 use hyprland_unlock_screens::UnlockScreens;
 use lavashell::errors::message_chain;
 use lavashell::prelude::*;
@@ -37,20 +37,21 @@ fn lock_session() -> Result<(), LockError> {
     let (passwords, typed) = mpsc::channel();
     let (media_commands, media_requests) = async_channel::unbounded();
     let unlocking = lock.clone();
-    let scene = UnlockScene::new(SceneActions {
+    let glance = SessionGlance::new(move |command| {
+        if let Err(refusal) = media_commands.try_send(command) {
+            log::debug!("a media command was dropped: {refusal}");
+        }
+    });
+    let actions = SceneActions {
         check_password: Box::new(move |password| {
             passwords.send(password).map_err(|_unsent_and_wiped| {
                 log::error!("the password checker is gone");
                 CheckerGone
             })
         }),
-        control_media: Box::new(move |command| {
-            if let Err(refusal) = media_commands.try_send(command) {
-                log::debug!("a media command was dropped: {refusal}");
-            }
-        }),
-        unlock: Box::new(move || unlocking.unlock()),
-    });
+        leave: Box::new(move || unlocking.unlock()),
+    };
+    let scene = UnlockScene::new(actions, Purpose::Unlock(glance.clone()));
     let screens = UnlockScreens::new(scene.clone(), settings.screens.main_monitor.clone());
     let lock_screens = screens.clone();
     app.session_lock(lock, move |monitor| {
@@ -62,10 +63,10 @@ fn lock_session() -> Result<(), LockError> {
     let readings = app.on_message(move |reading| match reading {
         Reading::Checked(outcome) => reported.report(outcome),
         Reading::Clock(now) => reported.clock.set(Some(now)),
-        Reading::Media(media) => reported.media.set(media),
+        Reading::Media(media) => glance.media.set(media),
         Reading::Arrival(arrival, icon) => {
             let apps = notices.take(arrival.id, arrival.app_name, icon);
-            reported.notifying_apps.set(apps);
+            glance.notifying_apps.set(apps);
         }
         Reading::Monitors(reading) => screens.take(reading),
     });
@@ -81,10 +82,7 @@ fn lock_session() -> Result<(), LockError> {
         hyprland_unlock_screens::follow(&settings.screens, &readings);
     });
     let typing = scene.clone();
-    lavashell::run(app.input_filter(move |_, event| {
-        typing.take_key(&event);
-        is_pointer(&event).then_some(event)
-    }))?;
+    lavashell::run(app.input_filter(move |_, event| typing.take_keys(event)))?;
     Ok(())
 }
 
@@ -94,16 +92,6 @@ enum LockError {
     Setup(#[from] lavashell::SetupError),
     #[error(transparent)]
     Run(#[from] lavashell::RunError),
-}
-
-fn is_pointer(event: &InputEvent) -> bool {
-    !matches!(
-        event,
-        InputEvent::Text(_)
-            | InputEvent::Key { .. }
-            | InputEvent::KeyRelease(_)
-            | InputEvent::Shortcut(_)
-    )
 }
 
 fn spawn(name: &str, work: impl FnOnce() + Send + 'static) {

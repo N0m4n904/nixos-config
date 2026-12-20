@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use crate::{COLUMN_WIDTH, ShownMedia, UnlockScene, copy, icons};
+use crate::{COLUMN_WIDTH, SessionGlance, ShownMedia, copy, icons};
 use hyprland_glass::{self as glass, tint};
 use hyprland_shell_data::media::MediaCommand;
 use lavashell::prelude::*;
@@ -29,8 +29,8 @@ struct Control {
     main: bool,
 }
 
-pub fn compose(ui: &mut Ui, scene: &UnlockScene, gap_above: Dp) {
-    let Some(ShownMedia { playing, art }) = scene.media.get() else {
+pub fn compose(ui: &mut Ui, glance: &SessionGlance, gap_above: Dp) {
+    let Some(ShownMedia { playing, art }) = glance.media.get() else {
         return;
     };
     ui.spacer(Dp::ZERO, gap_above, Modifier::new());
@@ -91,13 +91,13 @@ pub fn compose(ui: &mut Ui, scene: &UnlockScene, gap_above: Dp) {
         ];
         ui.row(Modifier::new().gap(CONTROL_GAP), |ui| {
             for control in controls.into_iter().flatten() {
-                compose_control(ui, scene, control);
+                compose_control(ui, glance, control);
             }
         });
     });
 }
 
-fn compose_control(ui: &mut Ui, scene: &UnlockScene, control: Control) {
+fn compose_control(ui: &mut Ui, glance: &SessionGlance, control: Control) {
     let (material, tint) = if control.main {
         (glass::lit(CONTROL), tint::ON_LIT)
     } else {
@@ -112,9 +112,9 @@ fn compose_control(ui: &mut Ui, scene: &UnlockScene, control: Control) {
         size: Some(CONTROL_ICON),
         ..IconOptions::default()
     };
-    let actions = scene.actions.clone();
+    let control_media = glance.control_media.clone();
     let command = control.command;
     ui.icon_button(control.icon, options, button, move || {
-        (actions.control_media)(command);
+        control_media(command);
     });
 }

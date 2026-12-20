@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #![forbid(unsafe_code)]
+mod account;
 mod clock;
 mod copy;
 mod entry;
@@ -7,10 +8,12 @@ mod field;
 mod icons;
 mod media;
 mod notices;
+mod power;
 
 use entry::PasswordEntry;
 use hyprland_glass as glass;
 use hyprland_shell_data::media::{MediaCommand, NowPlaying};
+use hyprland_shell_data::power::PowerCommand;
 use jiff::ZonedDateTime;
 use lavashell::prelude::*;
 use std::rc::Rc;
@@ -18,6 +21,7 @@ use zeroize::Zeroizing;
 
 const CLOCK_TO_NOTICES: Dp = Dp::new(80.0);
 const NOTICES_TO_FIELD: Dp = Dp::new(58.0);
+const ACCOUNT_TO_FIELD: Dp = Dp::new(28.0);
 const FIELD_TO_MEDIA: Dp = Dp::new(22.0);
 const COLUMN_WIDTH: Dp = Dp::new(500.0);
 
@@ -53,15 +57,64 @@ pub struct CheckerGone;
 
 pub struct SceneActions {
     pub check_password: Box<dyn Fn(Zeroizing<String>) -> Result<(), CheckerGone>>,
-    pub control_media: Box<dyn Fn(MediaCommand)>,
-    pub unlock: Box<dyn Fn()>,
+    pub leave: Box<dyn Fn()>,
+}
+
+// What a running session shows on its lock screen: which apps notified, and what plays.
+#[derive(Clone)]
+pub struct SessionGlance {
+    pub notifying_apps: State<Vec<NotifyingApp>>,
+    pub media: State<Option<ShownMedia>>,
+    control_media: Rc<dyn Fn(MediaCommand)>,
+}
+
+impl SessionGlance {
+    #[must_use]
+    pub fn new(control_media: impl Fn(MediaCommand) + 'static) -> Self {
+        Self {
+            notifying_apps: State::new(Vec::new()),
+            media: State::new(None),
+            control_media: Rc::new(control_media),
+        }
+    }
+}
+
+// Who logs in, and the way to restart or shut down before anyone has.
+#[derive(Clone)]
+pub struct Login {
+    display_name: String,
+    control_power: Rc<dyn Fn(PowerCommand)>,
+}
+
+impl Login {
+    #[must_use]
+    pub fn new(display_name: String, control_power: impl Fn(PowerCommand) + 'static) -> Self {
+        Self {
+            display_name,
+            control_power: Rc::new(control_power),
+        }
+    }
+}
+
+#[derive(Clone)]
+pub enum Purpose {
+    Unlock(SessionGlance),
+    LogIn(Login),
+}
+
+impl Purpose {
+    fn check_password_name(&self) -> &'static str {
+        match self {
+            Purpose::Unlock(_) => copy::UNLOCK,
+            Purpose::LogIn(_) => copy::LOG_IN,
+        }
+    }
 }
 
 #[derive(Clone)]
 pub struct UnlockScene {
     pub clock: State<Option<ZonedDateTime>>,
-    pub notifying_apps: State<Vec<NotifyingApp>>,
-    pub media: State<Option<ShownMedia>>,
+    purpose: Purpose,
     entry: PasswordEntry,
     check: State<CheckState>,
     caps_lock: State<bool>,
@@ -71,11 +124,10 @@ pub struct UnlockScene {
 
 impl UnlockScene {
     #[must_use]
-    pub fn new(actions: SceneActions) -> Self {
+    pub fn new(actions: SceneActions, purpose: Purpose) -> Self {
         Self {
             clock: State::new(None),
-            notifying_apps: State::new(Vec::new()),
-            media: State::new(None),
+            purpose,
             entry: PasswordEntry::default(),
             check: State::new(CheckState::Waiting),
             caps_lock: State::new(false),
@@ -84,7 +136,15 @@ impl UnlockScene {
         }
     }
 
-    pub fn take_key(&self, event: &InputEvent) {
+    // Keys go to the password field from whichever surface has keyboard focus; only pointer
+    // events are handed on.
+    #[must_use]
+    pub fn take_keys(&self, event: InputEvent) -> Option<InputEvent> {
+        self.take_key(&event);
+        is_pointer(&event).then_some(event)
+    }
+
+    fn take_key(&self, event: &InputEvent) {
         match event {
             InputEvent::CapsLock(engaged) => self.caps_lock.set(*engaged),
             InputEvent::Key {
@@ -141,15 +201,28 @@ pub fn compose_column(ui: &mut Ui, scene: &UnlockScene, backdrop: impl FnOnce(&m
         ui.column(column, |ui| {
             ui.spacer(Dp::ZERO, Dp::ZERO, Modifier::new().weight(1.0));
             clock::compose(ui, &scene.clock);
-            if notices::compose(ui, &scene.notifying_apps, CLOCK_TO_NOTICES) {
-                ui.spacer(Dp::ZERO, NOTICES_TO_FIELD, Modifier::new());
-            } else {
-                ui.spacer(Dp::ZERO, CLOCK_TO_NOTICES, Modifier::new());
+            match &scene.purpose {
+                Purpose::Unlock(glance) => {
+                    if notices::compose(ui, &glance.notifying_apps, CLOCK_TO_NOTICES) {
+                        ui.spacer(Dp::ZERO, NOTICES_TO_FIELD, Modifier::new());
+                    } else {
+                        ui.spacer(Dp::ZERO, CLOCK_TO_NOTICES, Modifier::new());
+                    }
+                    field::compose(ui, scene);
+                    media::compose(ui, glance, FIELD_TO_MEDIA);
+                }
+                Purpose::LogIn(login) => {
+                    ui.spacer(Dp::ZERO, CLOCK_TO_NOTICES, Modifier::new());
+                    account::compose(ui, &login.display_name);
+                    ui.spacer(Dp::ZERO, ACCOUNT_TO_FIELD, Modifier::new());
+                    field::compose(ui, scene);
+                }
             }
-            field::compose(ui, scene);
-            media::compose(ui, scene, FIELD_TO_MEDIA);
             ui.spacer(Dp::ZERO, Dp::ZERO, Modifier::new().weight(1.0));
         });
+        if let Purpose::LogIn(login) = &scene.purpose {
+            power::compose(ui, login);
+        }
     });
 }
 
@@ -165,16 +238,26 @@ fn unlock_fade(ui: &mut Ui, scene: &UnlockScene) -> Modifier {
     match ui.animate("unlock-fade", target, glass::opening_motion()) {
         Ok(fade) => {
             if accepted && fade.is_finished() {
-                (scene.actions.unlock)();
+                (scene.actions.leave)();
             }
             Modifier::new().animated_opacity(fade)
         }
         Err(failure) => {
             log::warn!("the unlock cannot fade: {failure}");
             if accepted {
-                (scene.actions.unlock)();
+                (scene.actions.leave)();
             }
             Modifier::new()
         }
     }
+}
+
+fn is_pointer(event: &InputEvent) -> bool {
+    !matches!(
+        event,
+        InputEvent::Text(_)
+            | InputEvent::Key { .. }
+            | InputEvent::KeyRelease(_)
+            | InputEvent::Shortcut(_)
+    )
 }
