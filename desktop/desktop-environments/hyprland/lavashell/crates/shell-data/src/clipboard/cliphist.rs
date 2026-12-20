@@ -73,6 +73,16 @@ impl ClipboardPrograms {
         decoding.map_err(|failure| ClipboardError::Decode(entry, failure))
     }
 
+    pub fn text_preview(&self, entry: EntryId) -> Result<String, ClipboardError> {
+        let text = self.decode(entry)?;
+        let shown = String::from_utf8_lossy(&text);
+        Ok(shown
+            .trim()
+            .chars()
+            .take(PREVIEW_CHARACTERS.into())
+            .collect())
+    }
+
     pub fn copy(&self, entry: EntryId) -> Result<(), ClipboardError> {
         let content = self.decode(entry)?;
         fed(&mut Command::new(&self.wl_copy), &content)
