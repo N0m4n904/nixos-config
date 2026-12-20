@@ -164,18 +164,21 @@ struct ListControl {
 
 impl ListControl {
     fn press(&self, key: Shortcut) -> bool {
-        if key == Shortcut::key(Key::Enter) {
-            if let Some(entry) = self.selected.and_then(|index| self.ids.get(index)) {
-                self.copy(*entry);
-            }
-        } else if key == Shortcut::key(Key::Up) {
-            self.step(Step::Up);
-        } else if key == Shortcut::key(Key::Down) {
-            self.step(Step::Down);
-        } else {
-            return false;
+        let unmodified = key == Shortcut::key(key.key);
+        match key.key {
+            Key::Enter if unmodified => self.act_on_selected(Self::copy),
+            Key::Delete if unmodified => self.act_on_selected(Self::remove),
+            Key::Up if unmodified => self.step(Step::Up),
+            Key::Down if unmodified => self.step(Step::Down),
+            _ => return false,
         }
         true
+    }
+
+    fn act_on_selected(&self, act: fn(&Self, EntryId)) {
+        if let Some(&entry) = self.selected.and_then(|index| self.ids.get(index)) {
+            act(self, entry);
+        }
     }
 
     fn step(&self, step: Step) {
