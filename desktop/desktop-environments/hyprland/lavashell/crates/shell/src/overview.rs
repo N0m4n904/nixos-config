@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 mod app_grid;
+mod backdrop;
 mod found;
 mod item_look;
 mod keys;
@@ -12,12 +13,13 @@ mod window_results;
 mod window_row;
 
 use crate::actions::Actions;
-use crate::dock;
+use crate::sources::overview::OverviewOpened;
+use crate::{bar, dock};
 use crate::readings::Readings;
 use crate::window_commands::WindowCommand;
 use app_grid::AppGrid;
 use found::Found;
-use hyprland_glass::{self as glass, tint, type_size};
+use hyprland_glass::{tint, type_size};
 use hyprland_shell_data::apps::search::SearchText;
 use keys::{Chosen, OverviewKeys, Scrolls};
 use lavashell::prelude::*;
@@ -93,29 +95,34 @@ impl Opener {
     }
 }
 
-pub fn layer(overview: &Overview, readings: &Readings, actions: &Actions) -> Layer {
+pub fn layer(
+    overview: &Overview,
+    readings: &Readings,
+    actions: &Actions,
+    output: &State<MonitorInfo>,
+) -> Layer {
     let shown = overview.clone();
     let surface = LayerSurface::new(NAMESPACE)
         .placement(AxisPlacement::Fill, AxisPlacement::Fill)
-        .exclusive_zone(ExclusiveZone::Reserve(NonNegativeDp::ZERO))
-        .background_blur(BackgroundBlur::Backdrops)
+        .exclusive_zone(ExclusiveZone::IgnoreOthers)
         .keyboard(true)
         .focus_grab(overview.focus_grab())
         .shown_when(move || shown.is_shown());
-    let (readings, opener) = (
+    let (readings, output, opener) = (
         readings.clone(),
+        output.clone(),
         Opener {
             actions: actions.clone(),
             overview: overview.clone(),
         },
     );
-    Layer::new(surface, move |ui| compose(ui, &readings, &opener))
+    Layer::new(surface, move |ui| compose(ui, &readings, &output, &opener))
 }
 
-fn compose(ui: &mut Ui, readings: &Readings, opener: &Opener) {
+fn compose(ui: &mut Ui, readings: &Readings, output: &State<MonitorInfo>, opener: &Opener) {
     let closing = opener.overview.clone();
     ui.on_shortcut(Shortcut::key(Key::Escape), move || closing.close());
-    once_per_opening(ui, &opener.actions);
+    once_per_opening(ui, output, &opener.actions);
     let query = ui.state("query", String::new);
     let chosen = ui.state("chosen", || None::<Chosen>);
     let scrolls = Scrolls {
@@ -152,42 +159,48 @@ fn compose(ui: &mut Ui, readings: &Readings, opener: &Opener) {
         opener: opener.clone(),
     };
     let closing = opener.overview.clone();
-    let backdrop = Modifier::new()
+    let screen = Modifier::new()
         .fill_max_width()
         .fill_max_height()
-        .material(glass::scrim(), Corners::all(Dp::ZERO))
-        .insets(Insets {
-            top: TOP_GAP,
-            bottom: dock::ROOM,
-            ..Insets::default()
-        })
-        .gap(SECTION_GAP)
-        .align_items(Align::Center)
         .input_propagation(InputPropagation::Pass(
             InputFilter::default().intercept(move |input| keys.press(input)),
         ))
         .on_activate(move |_| closing.close());
+    let content = Modifier::new()
+        .fill_max_width()
+        .fill_max_height()
+        .insets(Insets {
+            top: bar::ROOM + TOP_GAP,
+            bottom: dock::ROOM,
+            ..Insets::default()
+        })
+        .gap(SECTION_GAP)
+        .align_items(Align::Center);
     let shown = Shown {
         found: &found,
         selection,
         room,
         scrolls: &scrolls,
     };
-    ui.column(backdrop, |ui| {
-        search_field::compose(ui, &query);
-        if text.is_some() {
-            compose_found(ui, &shown, opener);
-        } else {
-            compose_everything(ui, &shown, opener);
-        }
+    ui.stack(screen, |ui| {
+        backdrop::compose(ui, readings.overview_wallpaper.get().as_ref());
+        ui.column(content, |ui| {
+            search_field::compose(ui, &query);
+            if text.is_some() {
+                compose_found(ui, &shown, opener);
+            } else {
+                compose_everything(ui, &shown, opener);
+            }
+        });
     });
 }
 
-fn once_per_opening(ui: &mut Ui, actions: &Actions) {
-    let (focus, listing) = (ui.focus_requests(), actions.clone());
+fn once_per_opening(ui: &mut Ui, output: &State<MonitorInfo>, actions: &Actions) {
+    let (focus, reading) = (ui.focus_requests(), actions.clone());
+    let output = output.peek_with(|output| output.name.clone());
     drop(ui.state("opened", move || {
         focus.focus(search_field::FIELD_TAG);
-        listing.list_overview_windows();
+        reading.read_overview(OverviewOpened { output });
     }));
 }
 

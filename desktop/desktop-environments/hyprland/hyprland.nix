@@ -22,6 +22,10 @@ let
   # The ultrawide, which carries the bar, the dock and the panels.
   mainMonitor = "Dell Inc. Dell AW3423DW";
 
+  # Which of the wallpapers Hyprland ships it draws behind the windows. The shell
+  # draws the same picture, blurred, behind its overview.
+  defaultWallpaper = 0;
+
   # GNOME also reaches graphical-session.target, so anything hung off it would come
   # up during a GNOME login too - a second polkit agent, a workspace daemon polling a
   # compositor that isn't there, a bar drawn over GNOME Shell. Hyprland-side units are
@@ -142,6 +146,8 @@ in
           # The title bar lens already shows which window is active, so foundrix's
           # gradient border would only repeat it around every window.
           general.border_size = lib.mkForce 0;
+
+          misc.force_default_wallpaper = lib.mkForce defaultWallpaper;
         };
 
         # Restated for two reasons. xray off, because with it on the blur samples only
@@ -163,6 +169,15 @@ in
               "hyprland-shell-bar"
               "hyprland-shell-menu"
             ]
+          ++ [
+            # The overview covers the whole monitor with its own blurred wallpaper, the
+            # bar's strip included. Layers of a higher order sit closer to the monitor,
+            # so this one stays below the bar.
+            {
+              match.namespace = "hyprland-shell-overview";
+              order = 1;
+            }
+          ]
         );
 
         # Restated rather than extended so foundrix's "suppress_event maximize" can be
@@ -265,6 +280,7 @@ in
               "HYPRLAND_SHELL_DOCK_APPS=${lib.concatStringsSep ":" (import ../../favourite-apps.nix)}"
               # Started as systemd units, like everything else in the session.
               "HYPRLAND_SHELL_APP_LAUNCH=${uwsm} app --"
+              "HYPRLAND_SHELL_WALLPAPER=${config.programs.hyprland.package}/share/hypr/wall${toString defaultWallpaper}.png"
             ];
             Restart = "on-failure";
           };

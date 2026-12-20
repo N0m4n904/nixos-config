@@ -28,10 +28,11 @@ use overview::{Overview, OverviewToggled};
 use panels::{OpenPanels, Panel};
 use readings::Readings;
 use settings::{MonitorDescription, Settings, SettingsError};
-use sources::overview::ListWindows;
+use sources::overview::OverviewOpened;
 use sources::{ClipboardCopied, Reading};
 use std::convert::Infallible;
 use std::io;
+use std::path::Path;
 use std::process::ExitCode;
 use std::sync::mpsc::{self, SyncSender};
 use std::thread::{self, Scope};
@@ -49,15 +50,10 @@ fn main() -> ExitCode {
 }
 
 fn run_shell() -> Result<(), ShellError> {
-    let Settings {
-        bar_monitor,
-        clipboard_programs,
-        dock_apps,
-        command_lines,
-    } = Settings::from_environment()?;
+    let settings = Settings::from_environment()?;
     let instance = Instance::from_environment()?;
     let catalog = AppCatalog::read_installed();
-    let pinned = pinned_apps(&catalog, &dock_apps);
+    let pinned = pinned_apps(&catalog, &settings.dock_apps);
     let events = instance.events()?;
     let events_stopper = events.stopper()?;
     let (stop, stopped) = async_channel::bounded::<Infallible>(1);
@@ -95,7 +91,7 @@ fn run_shell() -> Result<(), ShellError> {
         spawn(scope, "shell-audio", move || {
             sources::follow_audio(&on_audio, &audio_commands);
         })?;
-        let programs = &clipboard_programs;
+        let programs = &settings.clipboard_programs;
         spawn(scope, "shell-clipboard", move || {
             sources::follow_clipboard(
                 programs,
@@ -108,7 +104,7 @@ fn run_shell() -> Result<(), ShellError> {
             instance: &instance,
             catalog: &catalog,
             pinned: &pinned,
-            monitor: &bar_monitor,
+            monitor: &settings.bar_monitor,
         };
         spawn(scope, "hyprland-watch", move || {
             let reports = WatchReports {
@@ -120,7 +116,7 @@ fn run_shell() -> Result<(), ShellError> {
         })?;
         let window_commands = WindowCommands {
             instance: &instance,
-            command_lines: &command_lines,
+            command_lines: &settings.command_lines,
         };
         let windows = spawn_window_commands(scope, window_commands)?;
         let actions = Actions::new(Senders {
@@ -130,7 +126,7 @@ fn run_shell() -> Result<(), ShellError> {
             notifications: notification_commands,
             panels: open_panels.clone(),
             overview: overview.clone(),
-            overview_windows: spawn_overview(scope, &instance, reported)?,
+            overview_opened: spawn_overview(scope, &instance, &settings.wallpaper, reported)?,
             windows,
         });
         let lost = readings.hyprland_lost.clone();
@@ -140,7 +136,7 @@ fn run_shell() -> Result<(), ShellError> {
             open_panels,
             overview,
         };
-        add_layers(&mut app, bar_monitor.clone(), shown)?;
+        add_layers(&mut app, settings.bar_monitor.clone(), shown)?;
         let watched = lost.clone();
         let run = lavashell::run(app.exit_when(move || watched.peek_with(Option::is_some)));
         drop(stop);
@@ -173,9 +169,9 @@ fn add_layers(
         let mut layers = vec![notifications::layer(&readings, &actions, &output)];
         if monitor.shows(&output) {
             let panel_grab = panels::focus_grab(&open_panels);
-            layers.extend(bar::layers(&readings, &actions, output, &panel_grab));
+            layers.extend(bar::layers(&readings, &actions, output.clone(), &panel_grab));
             layers.push(panels::layer(&readings, &actions, &open_panels, panel_grab));
-            layers.push(overview::layer(&overview, &readings, &actions));
+            layers.push(overview::layer(&overview, &readings, &actions, &output));
             layers.push(dock::layer(&readings, &actions, &overview));
         }
         layers
@@ -197,14 +193,18 @@ fn pinned_apps(catalog: &AppCatalog, dock_apps: &[DesktopId]) -> Vec<apps::App> 
 fn spawn_overview<'scope>(
     scope: &'scope Scope<'scope, '_>,
     instance: &'scope Instance,
+    wallpaper: &'scope Path,
     readings: MessageSender<Reading>,
-) -> Result<mpsc::Sender<ListWindows>, ShellError> {
-    let (overview_windows, requests) = mpsc::channel();
-    let overview_sources = OverviewSources { instance };
+) -> Result<mpsc::Sender<OverviewOpened>, ShellError> {
+    let (overview_opened, requests) = mpsc::channel();
+    let overview_sources = OverviewSources {
+        instance,
+        wallpaper,
+    };
     spawn(scope, "overview", move || {
         sources::overview::follow_overview(&overview_sources, &requests, &readings);
     })?;
-    Ok(overview_windows)
+    Ok(overview_opened)
 }
 
 fn spawn_window_commands<'scope>(

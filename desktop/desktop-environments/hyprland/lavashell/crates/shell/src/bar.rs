@@ -20,6 +20,7 @@ use lavashell::prelude::*;
 const NAMESPACE: &str = "hyprland-shell-bar";
 pub const BAR_HEIGHT: Dp = Dp::new(32.0);
 pub const BAR_MARGIN: Dp = Dp::new(4.0);
+pub const ROOM: Dp = Dp::new(BAR_HEIGHT.get() + 2.0 * BAR_MARGIN.get());
 const PADDING: Dp = Dp::new(8.0);
 const GAP: Dp = Dp::new(4.0);
 const SECTION_GAP: Dp = Dp::new(8.0);

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::dock::shown::ShownDock;
 use crate::hyprland_watch::HyprlandLost;
-use crate::overview::shown::{self, ShownApp, ShownWindow};
+use crate::overview::shown::{self, ShownApp, ShownWallpaper, ShownWindow};
 use crate::sources::{Reading, ShownClipboardEntry, ShownMedia, ShownNotification, ShownTrayItem};
 use hyprland_shell_data::audio::{Output, Volume};
 use hyprland_shell_data::battery::Battery;
@@ -31,6 +31,7 @@ pub struct Readings {
     pub dock: State<Option<ShownDock>>,
     pub overview_apps: State<Vec<ShownApp>>,
     pub overview_windows: State<Vec<ShownWindow>>,
+    pub overview_wallpaper: State<Option<ShownWallpaper>>,
     pub notifications: State<Vec<ShownNotification>>,
     pub focused_monitor: State<Option<String>>,
     pub hyprland_lost: State<Option<HyprlandLost>>,
@@ -55,6 +56,7 @@ impl Readings {
             dock: State::new(None),
             overview_apps: State::new(Vec::new()),
             overview_windows: State::new(Vec::new()),
+            overview_wallpaper: State::new(None),
             notifications: State::new(Vec::new()),
             focused_monitor: State::new(None),
             hyprland_lost: State::new(None),
@@ -78,6 +80,7 @@ impl Readings {
             Reading::TrayMenu(menu) => self.tray_menu.set(Some(menu)),
             Reading::Dock(dock) => self.dock.set(Some(dock)),
             Reading::OverviewApps(apps) => self.overview_apps.set(apps),
+            Reading::OverviewWallpaper(wallpaper) => self.overview_wallpaper.set(Some(wallpaper)),
             Reading::OverviewWindows(mut windows) => self.overview_windows.update(|earlier| {
                 shown::keep_earlier_pictures(&mut windows, earlier);
                 *earlier = windows;

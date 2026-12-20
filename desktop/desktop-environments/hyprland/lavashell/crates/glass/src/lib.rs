@@ -44,10 +44,6 @@ const BACKDROP: Backdrop = Backdrop {
     blur: constant!(NonNegativeDp::try_new(Dp::new(20.0))),
     glass: None,
 };
-const SCRIM_BACKDROP: Backdrop = Backdrop {
-    blur: constant!(NonNegativeDp::try_new(Dp::new(40.0))),
-    glass: None,
-};
 
 #[must_use]
 pub fn ink(activation: WindowActivation) -> Color {
@@ -199,11 +195,6 @@ pub fn bottom_fade(height: Dp) -> Gradient {
             ColorStop::new(1.0, LIST_FADE.with_alpha(0.55)),
         ],
     )
-}
-
-#[must_use]
-pub fn scrim() -> Material {
-    Material::new(Color::rgba(0x0e_10_18, 0x8c)).backdrop(SCRIM_BACKDROP)
 }
 
 fn vertical_shading(height: Dp, stops: &[ColorStop]) -> Gradient {

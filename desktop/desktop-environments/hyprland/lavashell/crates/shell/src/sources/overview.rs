@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::{Reading, pictures, send};
 use crate::dock::shown::IconCache;
-use crate::overview::shown::{ListedApps, OverviewSources};
+use crate::overview::shown::{ListedApps, OverviewSources, PreparedWallpaper};
 use hyprland_shell_data::apps::AppCatalog;
 use hyprland_shell_data::window_capture::{PictureBounds, WindowCapture};
 use lavashell::errors::message_chain;
@@ -16,8 +16,10 @@ const PICTURE_BOUNDS: PictureBounds = PictureBounds {
     height: side(640),
 };
 
-#[derive(Clone, Copy, Debug)]
-pub struct ListWindows;
+#[derive(Clone, Debug)]
+pub struct OverviewOpened {
+    pub output: Option<String>,
+}
 
 const fn side(pixels: u32) -> NonZeroU32 {
     match NonZeroU32::new(pixels) {
@@ -28,7 +30,7 @@ const fn side(pixels: u32) -> NonZeroU32 {
 
 pub fn follow_overview(
     sources: &OverviewSources<'_>,
-    requests: &Receiver<ListWindows>,
+    requests: &Receiver<OverviewOpened>,
     readings: &MessageSender<Reading>,
 ) {
     let mut apps = ListedApps::default();
@@ -41,8 +43,9 @@ pub fn follow_overview(
     };
     drop(list_apps());
     let mut icons = IconCache::default();
+    let mut wallpaper = PreparedWallpaper::default();
     let mut capture = None;
-    for ListWindows in requests {
+    for OverviewOpened { output } in requests {
         let catalog = list_apps();
         match sources.shown_windows(&catalog, &mut icons) {
             Ok(windows) => send(readings, Reading::OverviewWindows(windows)),
@@ -53,6 +56,19 @@ pub fn follow_overview(
                 );
                 continue;
             }
+        }
+        match sources.monitor_named(output.as_deref()) {
+            Ok(monitor) => {
+                let prepared = (monitor.as_ref())
+                    .and_then(|monitor| wallpaper.changed(sources.wallpaper, monitor));
+                if let Some(prepared) = prepared {
+                    send(readings, Reading::OverviewWallpaper(prepared));
+                }
+            }
+            Err(failure) => log::warn!(
+                "the monitor of the overview cannot be read: {}",
+                message_chain(failure)
+            ),
         }
         capture = capture.or_else(connect_capture);
         let captured = capture.as_mut().map(|capture: &mut WindowCapture| {

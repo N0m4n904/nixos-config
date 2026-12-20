@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::dock::shown::IconCache;
 use crate::sources::pictures;
-use hyprland_ipc::{Instance, RequestError, WindowAddress, WindowSize};
+use hyprland_ipc::{Instance, Monitor, RequestError, WindowAddress, WindowSize};
 use hyprland_shell_data::apps::{App, AppCatalog, AppIcon};
 use lavashell::prelude::Image;
 use std::collections::HashMap;
+use std::path::Path;
 
 #[derive(Clone)]
 pub struct ShownApp {
@@ -22,6 +23,11 @@ pub struct ShownWindow {
     pub picture: Option<Image>,
 }
 
+#[derive(Clone)]
+pub struct ShownWallpaper {
+    pub backdrop: Image,
+}
+
 impl AsRef<App> for ShownApp {
     fn as_ref(&self) -> &App {
         &self.app
@@ -30,6 +36,26 @@ impl AsRef<App> for ShownApp {
 
 pub struct OverviewSources<'a> {
     pub instance: &'a Instance,
+    pub wallpaper: &'a Path,
+}
+
+#[derive(Default)]
+pub struct PreparedWallpaper {
+    monitor: Option<WindowSize>,
+}
+
+impl PreparedWallpaper {
+    pub fn changed(&mut self, file: &Path, monitor: &Monitor) -> Option<ShownWallpaper> {
+        let pixels = monitor.layout.pixel_size();
+        if self.monitor == Some(pixels) {
+            return None;
+        }
+        self.monitor = Some(pixels);
+        let wallpaper = pictures::read_wallpaper(file)?;
+        Some(ShownWallpaper {
+            backdrop: pictures::backdrop(&wallpaper, pixels)?,
+        })
+    }
 }
 
 #[derive(Default)]
@@ -63,6 +89,13 @@ impl ListedApps {
 }
 
 impl OverviewSources<'_> {
+    pub fn monitor_named(&self, name: Option<&str>) -> Result<Option<Monitor>, RequestError> {
+        let Some(name) = name else {
+            return Ok(None);
+        };
+        Ok((self.instance.monitors()?.into_iter()).find(|monitor| monitor.name == name))
+    }
+
     pub fn shown_windows(
         &self,
         catalog: &AppCatalog,
