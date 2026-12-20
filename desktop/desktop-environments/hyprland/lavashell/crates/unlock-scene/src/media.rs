@@ -1,25 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use crate::{ShownMedia, UnlockScene, copy, icons};
+use crate::{COLUMN_WIDTH, ShownMedia, UnlockScene, copy, icons};
 use hyprland_glass::{self as glass, tint};
 use hyprland_shell_data::media::MediaCommand;
 use lavashell::prelude::*;
 
-const WIDTH: Dp = Dp::new(760.0);
-const ROUNDING: Dp = Dp::new(34.0);
+const ROUNDING: Dp = Dp::new(22.0);
 const PADDING: Insets = Insets {
-    left: Dp::new(26.0),
-    right: Dp::new(26.0),
-    top: Dp::new(22.0),
-    bottom: Dp::new(22.0),
+    left: Dp::new(12.0),
+    right: Dp::new(16.0),
+    top: Dp::new(12.0),
+    bottom: Dp::new(12.0),
 };
-const GAP: Dp = Dp::new(24.0);
-const ART: Dp = Dp::new(104.0);
-const ART_ROUNDING: Dp = Dp::new(18.0);
-const TITLE_SIZE: Sp = Sp::new(28.0);
-const ARTIST_SIZE: Sp = Sp::new(23.0);
-const CONTROL_GAP: Dp = Dp::new(14.0);
-const CONTROL: Dp = Dp::new(64.0);
-const CONTROL_ICON: Dp = Dp::new(30.0);
+const GAP: Dp = Dp::new(14.0);
+const ART: Dp = Dp::new(52.0);
+const ART_ROUNDING: Dp = Dp::new(12.0);
+const TITLE_SIZE: Sp = Sp::new(18.0);
+const ARTIST_SIZE: Sp = Sp::new(15.0);
+const CONTROL_GAP: Dp = Dp::new(8.0);
+const CONTROL: Dp = Dp::new(38.0);
+const CONTROL_ICON: Dp = Dp::new(18.0);
 const ARTIST_SEPARATOR: &str = ", ";
 
 #[derive(Clone, Copy)]
@@ -36,7 +35,7 @@ pub fn compose(ui: &mut Ui, scene: &UnlockScene, gap_above: Dp) {
     };
     ui.spacer(Dp::ZERO, gap_above, Modifier::new());
     let card = Modifier::new()
-        .width(WIDTH)
+        .width(COLUMN_WIDTH)
         .material(
             glass::card(ART + PADDING.top + PADDING.bottom),
             Corners::all(ROUNDING),

@@ -2,12 +2,11 @@
 #[cfg(test)]
 mod tests;
 
-use crate::{CheckOutcome, CheckState, UnlockScene, copy, icons};
+use crate::{COLUMN_WIDTH, CheckOutcome, CheckState, UnlockScene, copy, icons};
 use hyprland_glass::{self as glass, tint};
 use lavashell::prelude::*;
 use std::time::Duration;
 
-const WIDTH: Dp = Dp::new(500.0);
 const HEIGHT: Dp = Dp::new(68.0);
 const LEADING: Dp = Dp::new(28.0);
 const TRAILING: Dp = Dp::new(8.0);
@@ -19,8 +18,11 @@ const MOST_DOTS: usize = 14;
 const CARET: Size = Size::new(Dp::new(3.0), Dp::new(30.0));
 const GO: Dp = Dp::new(52.0);
 const GO_ICON: Dp = Dp::new(26.0);
-const WRONG_GLOW: Dp = Dp::new(4.0);
+const RIM: Dp = Dp::new(1.5);
+const GLOW: Dp = Dp::new(4.0);
+const READY_GLOW_TINT: Color = Color::rgba(0x5e_b6_f7, 0x59);
 const WRONG_GLOW_TINT: Color = Color::rgba(0xff_8a_80, 0x59);
+const CARET_BLINK: Duration = Duration::from_millis(530);
 const FIELD_TO_MESSAGE: Dp = Dp::new(16.0);
 const MESSAGE_HEIGHT: Dp = Dp::new(34.0);
 const MESSAGE_SIZE: Sp = Sp::new(23.0);
@@ -35,6 +37,23 @@ const SHAKE: [(u64, f64); 6] = [
     (288, 5.0),
     (360, 0.0),
 ];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Rim {
+    Ready,
+    Rejected,
+    Plain,
+}
+
+impl Rim {
+    fn tints(self) -> Option<(Color, Color)> {
+        match self {
+            Rim::Ready => Some((tint::ACCENT, READY_GLOW_TINT)),
+            Rim::Rejected => Some((tint::ERROR, WRONG_GLOW_TINT)),
+            Rim::Plain => None,
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Message {
@@ -68,18 +87,22 @@ fn message(check: CheckState, caps_lock: bool) -> Message {
     }
 }
 
+fn rim(check: CheckState, takes_typing: bool) -> Rim {
+    match (check, takes_typing) {
+        (CheckState::Finished(CheckOutcome::Rejected), _) => Rim::Rejected,
+        (_, true) => Rim::Ready,
+        (_, false) => Rim::Plain,
+    }
+}
+
 fn compose_field(ui: &mut Ui, scene: &UnlockScene, check: CheckState) {
     let corners = Corners::all(HEIGHT / 2.0);
     let mut well = Modifier::new()
-        .size(WIDTH, HEIGHT)
+        .size(COLUMN_WIDTH, HEIGHT)
         .material(glass::field(), corners);
-    if check == CheckState::Finished(CheckOutcome::Rejected) {
-        well = (well.border(tint::ERROR, Dp::new(1.0), corners)).outline(
-            WRONG_GLOW_TINT,
-            WRONG_GLOW,
-            corners,
-            Dp::ZERO,
-        );
+    let takes_typing = scene.takes_typing();
+    if let Some((edge, glow)) = rim(check, takes_typing).tints() {
+        well = (well.border(edge, RIM, corners)).outline(glow, GLOW, corners, Dp::ZERO);
     }
     let well = well
         .insets(Insets {
@@ -97,26 +120,32 @@ fn compose_field(ui: &mut Ui, scene: &UnlockScene, check: CheckState) {
             .gap(DOT_GAP)
             .align_items(Align::Center);
         ui.row(typing, |ui| {
-            if typed == 0 {
-                let placeholder = Modifier::new().font_size(TEXT_SIZE).color(tint::MUTED);
-                ui.text(copy::PASSWORD_PLACEHOLDER, placeholder);
-                return;
-            }
             let dot = Modifier::new()
                 .clip(Corners::all(DOT / 2.0))
                 .background(tint::TEXT);
             for _ in 0..typed.min(MOST_DOTS) {
                 ui.spacer(DOT, DOT, dot.clone());
             }
-            if scene.takes_typing() {
-                let caret = Modifier::new()
-                    .clip(Corners::all(CARET.width))
-                    .background(tint::ACCENT);
-                ui.spacer(CARET.width, CARET.height, caret);
+            if takes_typing {
+                compose_caret(ui);
+            }
+            if typed == 0 {
+                let placeholder = Modifier::new().font_size(TEXT_SIZE).color(tint::MUTED);
+                ui.text(copy::PASSWORD_PLACEHOLDER, placeholder);
             }
         });
         compose_go(ui, scene, typed > 0, check);
     });
+}
+
+fn compose_caret(ui: &mut Ui) {
+    let blink = blinking(ui).map_or_else(Modifier::new, |blink| {
+        Modifier::new().animated_opacity(blink)
+    });
+    let caret = blink
+        .clip(Corners::all(CARET.width))
+        .background(tint::ACCENT);
+    ui.spacer(CARET.width, CARET.height, caret);
 }
 
 fn compose_go(ui: &mut Ui, scene: &UnlockScene, lit: bool, check: CheckState) {
@@ -210,6 +239,30 @@ fn shaken(ui: &mut Ui, rejections: u32) -> Modifier {
         }
     }
     Modifier::new().animated_offset(animation)
+}
+
+fn blinking(ui: &mut Ui) -> Option<Animation<f64>> {
+    let remembered = ui.state("blink", || None::<Animation<f64>>);
+    if let Some(blink) = remembered.peek() {
+        return Some(blink);
+    }
+    let blink = (ui.motion().animation(1.0))
+        .inspect_err(|failure| log::warn!("the caret cannot blink: {failure}"))
+        .ok()?;
+    let fade_out_and_in = Keyframes::new([
+        Keyframe::new(Duration::ZERO, 1.0).easing(Easing::Smooth),
+        Keyframe::new(CARET_BLINK, 0.0).easing(Easing::Smooth),
+        Keyframe::new(CARET_BLINK * 2, 1.0),
+    ])
+    .inspect_err(|failure| log::warn!("the caret cannot blink: {failure}"))
+    .ok()?;
+    let forever = Playback {
+        repeat: Repeat::Forever,
+        ..Playback::default()
+    };
+    blink.play(fade_out_and_in, forever);
+    remembered.set(Some(blink.clone()));
+    Some(blink)
 }
 
 fn spinning(ui: &mut Ui) -> Option<Animation<Radians>> {
