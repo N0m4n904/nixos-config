@@ -23,8 +23,21 @@ let
   mainMonitor = "Dell Inc. Dell AW3423DW";
 
   # Which of the wallpapers Hyprland ships it draws behind the windows. The shell
-  # draws the same picture, blurred, behind its overview.
+  # draws the same picture, blurred, behind its overview, and the lock screen
+  # behind its password field.
   defaultWallpaper = 0;
+  wallpaper = "${config.programs.hyprland.package}/share/hypr/wall${toString defaultWallpaper}.png";
+
+  lockscreenPamService = "hyprland-lockscreen";
+  lockscreen = pkgs.writeShellApplication {
+    name = "hyprland-lockscreen";
+    runtimeEnv = {
+      HYPRLAND_LOCKSCREEN_MONITOR = mainMonitor;
+      HYPRLAND_LOCKSCREEN_WALLPAPER = wallpaper;
+      HYPRLAND_LOCKSCREEN_PAM_SERVICE = lockscreenPamService;
+    };
+    text = ''exec ${lib.getExe' hyprland-lavashell "hyprland-lockscreen"} "$@"'';
+  };
 
   # GNOME also reaches graphical-session.target, so anything hung off it would come
   # up during a GNOME login too - a second polkit agent, a workspace daemon polling a
@@ -54,11 +67,15 @@ in
   # nothing to parse and come up empty. nmcli and ip are already present.
   environment.systemPackages = [ pkgs.jc ];
 
+  # The lock screen checks the password of the locked user through this service.
+  security.pam.services.${lockscreenPamService} = { };
+
   foundrix.components = {
     desktop-environments.hyprland = {
       browser = inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.beta;
       fileManager = pkgs.nautilus;
       terminal = pkgs.gnome-terminal;
+      inherit lockscreen;
 
       # Matched by description, not connector: the ultrawide and the ViewSonic come up
       # as DP-2/DP-3 depending on which port each cable lands in, and there is no DP-1
@@ -297,7 +314,7 @@ in
               "HYPRLAND_SHELL_DOCK_APPS=${lib.concatStringsSep ":" (import ../../favourite-apps.nix)}"
               # Started as systemd units, like everything else in the session.
               "HYPRLAND_SHELL_APP_LAUNCH=${uwsm} app --"
-              "HYPRLAND_SHELL_WALLPAPER=${config.programs.hyprland.package}/share/hypr/wall${toString defaultWallpaper}.png"
+              "HYPRLAND_SHELL_WALLPAPER=${wallpaper}"
             ];
             Restart = "on-failure";
           };

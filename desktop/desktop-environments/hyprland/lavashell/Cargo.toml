@@ -5,6 +5,7 @@ members = [
     "crates/frame",
     "crates/glass",
     "crates/hyprland-ipc",
+    "crates/lockscreen",
     "crates/pictures",
     "crates/shell",
     "crates/shell-auth",

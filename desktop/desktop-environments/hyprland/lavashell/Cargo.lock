@@ -963,6 +963,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "hyprland-lockscreen"
+version = "0.1.0"
+dependencies = [
+ "async-channel",
+ "async-io",
+ "env_logger",
+ "futures-lite",
+ "hyprland-ipc",
+ "hyprland-pictures",
+ "hyprland-shell-auth",
+ "hyprland-shell-data",
+ "hyprland-unlock-scene",
+ "hyprland-wallpaper",
+ "jiff",
+ "lavashell",
+ "log",
+ "thiserror 2.0.21",
+ "zbus",
+ "zeroize",
+]
+
+[[package]]
 name = "hyprland-pictures"
 version = "0.1.0"
 dependencies = [
