@@ -76,6 +76,8 @@ in
       # Only the ViewSonic opts into VRR. The Dell is the AW3423DW, the variant with a
       # hardware G-Sync module, which an AMD GPU cannot drive properly - leaving VRR on
       # makes it flicker. The BenQ reports no VRR capability at all.
+      #
+      # Only the Dell's panel shows 10 bits per colour, so only it asks for them.
       monitors = [
         {
           output = "desc:ViewSonic Corporation XG2401 SERIES";
@@ -89,6 +91,7 @@ in
           mode = "3440x1440@175";
           position = "1920x0";
           scale = 1;
+          bitdepth = 10;
         }
         {
           output = "desc:BNQ BenQ EW2440L";
