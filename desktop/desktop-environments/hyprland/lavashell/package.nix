@@ -12,6 +12,7 @@
   libxkbcommon,
   vulkan-loader,
   libpulseaudio,
+  linux-pam,
   hyprland-protocols,
 }:
 
@@ -84,6 +85,7 @@ let
       libxkbcommon
       vulkan-loader
       libpulseaudio
+      linux-pam
     ];
     env =
       let

@@ -7,6 +7,7 @@ members = [
     "crates/hyprland-ipc",
     "crates/pictures",
     "crates/shell",
+    "crates/shell-auth",
     "crates/shell-data",
     "crates/wallpaper",
 ]
@@ -27,9 +28,12 @@ lavashell-draw-image = { git = "https://github.com/N0m4n904/lavashell", rev = "e
 lavashell-error-chain = { git = "https://github.com/N0m4n904/lavashell", rev = "ee2d521d75919e03f8902ee7f069f96122590efe" }
 lavashell-lucide = { git = "https://github.com/N0m4n904/lavashell", rev = "ee2d521d75919e03f8902ee7f069f96122590efe" }
 log = "=0.4.34"
+# Checked on 2026-12-20: 0.1.2 is the newest release, with no known security advisory.
+nonstick = "=0.1.2"
 env_logger = { version = "=0.11.11", default-features = false }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.151"
+hyprland-shell-auth = { path = "crates/shell-auth" }
 hyprland-shell-data = { path = "crates/shell-data" }
 hyprland-wallpaper = { path = "crates/wallpaper" }
 async-channel = "=2.5.0"
