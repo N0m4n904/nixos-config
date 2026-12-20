@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::Wallpaper;
+use hyprland_ipc::Monitor;
 use lavashell::errors::message_chain;
 use lavashell::prelude::PixelSize;
 use std::collections::HashMap;
@@ -8,6 +9,19 @@ use std::path::PathBuf;
 pub struct MonitorPixels {
     pub output: String,
     pub pixels: PixelSize,
+}
+
+impl From<&Monitor> for MonitorPixels {
+    fn from(monitor: &Monitor) -> Self {
+        let size = monitor.layout.pixel_size();
+        Self {
+            output: monitor.name.clone(),
+            pixels: PixelSize {
+                width: size.width,
+                height: size.height,
+            },
+        }
+    }
 }
 
 type Prepare<T> = fn(&Wallpaper, PixelSize) -> Option<T>;

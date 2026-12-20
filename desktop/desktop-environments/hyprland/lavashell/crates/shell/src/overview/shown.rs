@@ -3,7 +3,7 @@ use crate::dock::shown::IconCache;
 use crate::sources::pictures;
 use hyprland_ipc::{Client, Instance, Monitor, RequestError, WindowAddress, Workspace};
 use hyprland_shell_data::apps::{App, AppCatalog, AppIcon};
-use hyprland_wallpaper::{MonitorPixels, Wallpaper};
+use hyprland_wallpaper::Wallpaper;
 use lavashell::prelude::{Dp, Image, PixelSize, Rect};
 use std::collections::HashMap;
 use std::path::Path;
@@ -64,17 +64,6 @@ pub fn prepared_wallpaper(wallpaper: &Wallpaper, pixels: PixelSize) -> Option<Sh
         backdrop: wallpaper.backdrop(pixels)?,
         workspace_preview: wallpaper.covering_share(pixels, PREVIEW_PERCENT)?,
     })
-}
-
-pub fn monitor_pixels(monitor: &Monitor) -> MonitorPixels {
-    let size = monitor.layout.pixel_size();
-    MonitorPixels {
-        output: monitor.name.clone(),
-        pixels: PixelSize {
-            width: size.width,
-            height: size.height,
-        },
-    }
 }
 
 #[derive(Default)]

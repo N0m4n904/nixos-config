@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::{Reading, pictures, send};
 use crate::dock::shown::IconCache;
-use crate::overview::shown::{
-    ListedApps, OverviewSources, ShownWindow, monitor_pixels, prepared_wallpaper,
-};
+use crate::overview::shown::{ListedApps, OverviewSources, ShownWindow, prepared_wallpaper};
 use hyprland_ipc::{Monitor, RequestError};
 use hyprland_shell_data::apps::AppCatalog;
 use hyprland_shell_data::window_capture::{PictureBounds, WindowCapture};
-use hyprland_wallpaper::PreparedWallpapers;
+use hyprland_wallpaper::{MonitorPixels, PreparedWallpapers};
 use lavashell::errors::message_chain;
 use lavashell::prelude::MessageSender;
 use std::num::NonZeroU32;
@@ -50,7 +48,7 @@ pub fn follow_overview(
     let mut icons = IconCache::default();
     let mut wallpapers = PreparedWallpapers::new(sources.wallpaper.to_owned(), prepared_wallpaper);
     let mut prepare_wallpapers = |monitors: &[Monitor]| {
-        let monitors: Vec<_> = monitors.iter().map(monitor_pixels).collect();
+        let monitors: Vec<_> = monitors.iter().map(MonitorPixels::from).collect();
         if let Some(prepared) = wallpapers.changed(&monitors) {
             send(readings, Reading::OverviewWallpapers(prepared));
         }

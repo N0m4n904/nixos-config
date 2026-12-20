@@ -10,6 +10,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+hyprland-ipc.workspace = true
 image.workspace = true
 lavashell.workspace = true
 log.workspace = true
