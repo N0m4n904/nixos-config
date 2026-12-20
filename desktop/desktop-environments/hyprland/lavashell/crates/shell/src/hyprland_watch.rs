@@ -84,13 +84,13 @@ fn report_changes(
                 | WindowEvent::Closed(_)
                 | WindowEvent::Moved(_)
                 | WindowEvent::FullscreenChanged
+                | WindowEvent::Placed { .. }
                 | WindowEvent::WorkspaceShown,
             ) => report_dock()?,
             Ok(
                 WindowEvent::Retitled { .. }
                 | WindowEvent::Reframed { .. }
-                | WindowEvent::BarOpening { .. }
-                | WindowEvent::Placed { .. },
+                | WindowEvent::BarOpening { .. },
             ) => {}
             Err(refusal) => log::warn!("{}", message_chain(refusal)),
         }

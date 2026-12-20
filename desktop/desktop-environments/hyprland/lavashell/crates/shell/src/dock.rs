@@ -52,7 +52,7 @@ fn compose(
     actions: &Actions,
     overview: &Overview,
 ) {
-    let revealed = !dock.fullscreen_shown
+    let revealed = !dock.filling_window_shown
         || pointer.with(|interaction| interaction.pointer.is_hovered_within());
     let hidden_by = if revealed {
         Dp::ZERO

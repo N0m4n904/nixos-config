@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::window_commands::WindowCommand;
-use hyprland_ipc::{Client, Fullscreen, NormalWorkspace, WindowAddress, Workspace};
+use hyprland_ipc::{
+    Client, Fullscreen, NormalWorkspace, Placement, WindowAddress, WindowPlacement, Workspace,
+};
 use hyprland_shell_data::apps::App;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -25,11 +27,12 @@ pub enum RunningMark {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Arrangement {
     pub tiles: Vec<DockTile>,
-    pub fullscreen_shown: bool,
+    pub filling_window_shown: bool,
 }
 
 pub struct Desktop<'a> {
     pub clients: &'a [Client],
+    pub placements: &'a [WindowPlacement],
     pub shown_workspace: Option<&'a NormalWorkspace>,
 }
 
@@ -63,18 +66,24 @@ impl Arrangement {
         }
         Self {
             tiles,
-            fullscreen_shown: desktop.shows_fullscreen(),
+            filling_window_shown: desktop.shows_filling_window(),
         }
     }
 }
 
 impl Desktop<'_> {
-    fn shows_fullscreen(&self) -> bool {
+    fn shows_filling_window(&self) -> bool {
         self.shown_workspace.is_some_and(|shown| {
             (self.clients.iter()).any(|client| {
-                client.fullscreen == Fullscreen::On
+                (client.fullscreen == Fullscreen::On || self.is_maximized(client))
                     && matches!(&client.workspace, Workspace::Normal(workspace) if workspace.id == shown.id)
             })
+        })
+    }
+
+    fn is_maximized(&self, client: &Client) -> bool {
+        (self.placements.iter()).any(|window| {
+            window.address == client.address && window.placement == Placement::Maximized
         })
     }
 }

@@ -10,7 +10,7 @@ use std::collections::HashMap;
 #[derive(Clone)]
 pub struct ShownDock {
     pub tiles: Vec<ShownTile>,
-    pub fullscreen_shown: bool,
+    pub filling_window_shown: bool,
 }
 
 #[derive(Clone)]
@@ -29,12 +29,14 @@ pub struct DockSources<'a> {
 impl DockSources<'_> {
     pub fn shown_dock(&self, icons: &mut IconCache) -> Result<ShownDock, RequestError> {
         let clients = self.instance.clients()?;
+        let placements = self.instance.placements()?;
         let monitors = self.instance.monitors()?;
         let shown_workspace = (monitors.iter())
             .find(|monitor| self.monitor.matches(&monitor.description))
             .map(|monitor| &monitor.active_workspace);
         let desktop = Desktop {
             clients: &clients,
+            placements: &placements,
             shown_workspace,
         };
         let arrangement = Arrangement::of(self.pinned, &desktop, |class| {
@@ -48,7 +50,7 @@ impl DockSources<'_> {
             .collect();
         Ok(ShownDock {
             tiles,
-            fullscreen_shown: arrangement.fullscreen_shown,
+            filling_window_shown: arrangement.filling_window_shown,
         })
     }
 }

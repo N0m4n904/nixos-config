@@ -90,8 +90,16 @@ fn session() -> Result<Vec<Client>, WindowAddressRefusal> {
 }
 
 fn arranged(clients: &[Client]) -> Result<Arrangement, DockTestFailure> {
+    arranged_with(clients, &[])
+}
+
+fn arranged_with(
+    clients: &[Client],
+    placements: &[WindowPlacement],
+) -> Result<Arrangement, DockTestFailure> {
     let desktop = Desktop {
         clients,
+        placements,
         shown_workspace: Some(&SHOWN),
     };
     Ok(Arrangement::of(&pinned()?, &desktop, installed))
@@ -164,10 +172,26 @@ fn a_press_starts_focuses_or_cycles() -> TestResult {
 #[test]
 fn only_a_fullscreen_window_on_the_shown_workspace_moves_the_dock_aside() -> TestResult {
     let mut clients = session()?;
-    assert!(!arranged(&clients)?.fullscreen_shown);
+    assert!(!arranged(&clients)?.filling_window_shown);
     clients[0].fullscreen = Fullscreen::On;
-    assert!(!arranged(&clients)?.fullscreen_shown);
+    assert!(!arranged(&clients)?.filling_window_shown);
     clients[1].fullscreen = Fullscreen::On;
-    assert!(arranged(&clients)?.fullscreen_shown);
+    assert!(arranged(&clients)?.filling_window_shown);
+    Ok(())
+}
+
+#[test]
+fn only_a_maximized_window_on_the_shown_workspace_moves_the_dock_aside() -> TestResult {
+    let clients = session()?;
+    let placed = |index: usize, placement| WindowPlacement {
+        address: clients[index].address,
+        placement,
+    };
+    let snapped_shown = [placed(1, Placement::SnappedLeft)];
+    assert!(!arranged_with(&clients, &snapped_shown)?.filling_window_shown);
+    let maximized_elsewhere = [placed(0, Placement::Maximized)];
+    assert!(!arranged_with(&clients, &maximized_elsewhere)?.filling_window_shown);
+    let maximized_shown = [placed(2, Placement::Maximized)];
+    assert!(arranged_with(&clients, &maximized_shown)?.filling_window_shown);
     Ok(())
 }
