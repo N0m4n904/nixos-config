@@ -8,6 +8,7 @@ use std::time::Duration;
 
 const HAIRLINE: NonNegativeDp = constant!(NonNegativeDp::try_new(Dp::new(1.0)));
 const SHADOW_BLACK: Color = Color::rgb(0x00_00_00);
+const LIST_FADE: Color = Color::rgb(0x1b_21_30);
 const RIM_OFFSET: Point = Point::new(Dp::ZERO, Dp::new(1.0));
 const BAR_RIM: Shadow = constant!(Shadow::new(
     Color::WHITE.with_alpha(0.6),
@@ -187,6 +188,17 @@ pub fn lit(height: Dp) -> Material {
             ],
         ))
         .shadow(LIT_RIM)
+}
+
+#[must_use]
+pub fn bottom_fade(height: Dp) -> Gradient {
+    vertical_shading(
+        height,
+        &[
+            ColorStop::new(0.0, LIST_FADE.with_alpha(0.0)),
+            ColorStop::new(1.0, LIST_FADE.with_alpha(0.55)),
+        ],
+    )
 }
 
 #[must_use]

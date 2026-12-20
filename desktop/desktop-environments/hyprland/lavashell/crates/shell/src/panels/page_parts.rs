@@ -4,6 +4,7 @@ mod facts;
 
 pub use controls::{
     Pill, PillLook, compose_pill_button, compose_scan_button, compose_switch, field_frame,
+    field_text, field_well,
 };
 pub use facts::{Fact, compose_facts};
 

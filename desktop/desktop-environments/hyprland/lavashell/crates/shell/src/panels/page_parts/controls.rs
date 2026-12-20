@@ -59,13 +59,19 @@ pub fn compose_pill_button(ui: &mut Ui, pill: &Pill<'_>, press: impl FnMut() + '
 }
 
 pub fn field_frame() -> Modifier {
+    field_text(field_well())
+}
+
+pub fn field_well() -> Modifier {
     Modifier::new()
         .fill_max_width()
         .height(FIELD_HEIGHT)
         .material(glass::field(), Corners::all(FIELD_HEIGHT / 2.0))
         .padding_xy(FIELD_PADDING, Dp::ZERO)
-        .font_size(type_size::BODY)
-        .color(tint::TEXT)
+}
+
+pub fn field_text(field: Modifier) -> Modifier {
+    field.font_size(type_size::BODY).color(tint::TEXT)
 }
 
 pub fn compose_scan_button(ui: &mut Ui, scanning: bool, scan: impl FnMut() + 'static) {

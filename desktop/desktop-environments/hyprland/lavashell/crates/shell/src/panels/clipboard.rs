@@ -5,10 +5,11 @@ mod tests;
 
 use super::page_parts::{self as parts, Pill, PillLook};
 use crate::actions::Actions;
+use crate::icons;
 use crate::readings::Readings;
 use crate::sources::ShownClipboardEntry;
 use entry_row::EntryRow;
-use hyprland_glass::tint;
+use hyprland_glass::{self as glass, tint};
 use hyprland_shell_data::clipboard::{ClipboardCommand, CopyOutcome, EntryContent, EntryId};
 use lavashell::prelude::*;
 
@@ -21,6 +22,9 @@ const UNREADABLE: &str = "Clipboard history cannot be read";
 const TRY_AGAIN: &str = "Try again";
 const LIST_HEIGHT: Dp = Dp::new(450.0);
 const ROW_GAP: Dp = Dp::new(6.0);
+const SEARCH_GAP: Dp = Dp::new(8.0);
+const SEARCH_ICON: Dp = Dp::new(14.0);
+const FADE_HEIGHT: Dp = Dp::new(26.0);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Step {
@@ -70,17 +74,36 @@ pub fn compose(ui: &mut Ui, readings: &Readings, actions: &Actions) {
         .fill_max_width()
         .max_height(LIST_HEIGHT)
         .gap(ROW_GAP);
-    ui.scroll(list.scroll.clone(), frame, |ui| {
-        for (index, shown) in shown.into_iter().enumerate() {
-            let id = shown.entry.id;
-            let row = EntryRow {
-                shown,
-                selected: list.selected == Some(index),
-                on_clipboard: on_clipboard == Some(id),
-                copy_failed: failed == Some(id),
-            };
-            entry_row::compose(ui, &row, &list);
-        }
+    ui.stack(Modifier::new().fill_max_width(), |ui| {
+        ui.scroll(list.scroll.clone(), frame, |ui| {
+            for (index, shown) in shown.into_iter().enumerate() {
+                let id = shown.entry.id;
+                let row = EntryRow {
+                    shown,
+                    selected: list.selected == Some(index),
+                    on_clipboard: on_clipboard == Some(id),
+                    copy_failed: failed == Some(id),
+                };
+                entry_row::compose(ui, &row, &list);
+            }
+        });
+        compose_bottom_fade(ui, &list.scroll);
+    });
+}
+
+fn compose_bottom_fade(ui: &mut Ui, scroll: &ScrollState) {
+    let more_below = scroll.select(|view| view.offset + view.viewport.height < view.content.height);
+    let edge = Modifier::new()
+        .fill_max_width()
+        .fill_max_height()
+        .shown_when(more_below.get());
+    ui.column(edge, |ui| {
+        ui.space(Modifier::new());
+        let fade = Modifier::new()
+            .fill_max_width()
+            .height(FADE_HEIGHT)
+            .background(glass::bottom_fade(FADE_HEIGHT));
+        ui.column(fade, |_| {});
     });
 }
 
@@ -106,19 +129,26 @@ fn compose_unreadable(ui: &mut Ui, actions: &Actions) {
 }
 
 fn compose_search(ui: &mut Ui, query: &State<String>, list: &ListControl) {
-    let keys = list.clone();
-    let field = parts::field_frame()
-        .accessible_name(SEARCH)
-        .on_key(move |key| keys.press(key))
-        .tag(SEARCH_FIELD);
-    let options = TextFieldOptions {
-        placeholder: SEARCH.to_owned(),
-        hints: TextHints::default(),
-    };
-    let (typed, chosen) = (query.clone(), list.chosen.clone());
-    ui.text_input(query.get(), options, field, move |text| {
-        typed.set(text);
-        chosen.set(None);
+    let well = parts::field_well()
+        .gap(SEARCH_GAP)
+        .align_items(Align::Center);
+    ui.row(well, |ui| {
+        let icon = Modifier::new().color(tint::SECONDARY);
+        ui.icon(icons::search(), parts::sized(SEARCH_ICON), icon);
+        let keys = list.clone();
+        let field = parts::field_text(Modifier::new().weight(1.0))
+            .accessible_name(SEARCH)
+            .on_key(move |key| keys.press(key))
+            .tag(SEARCH_FIELD);
+        let options = TextFieldOptions {
+            placeholder: SEARCH.to_owned(),
+            hints: TextHints::default(),
+        };
+        let (typed, chosen) = (query.clone(), list.chosen.clone());
+        ui.text_input(query.get(), options, field, move |text| {
+            typed.set(text);
+            chosen.set(None);
+        });
     });
 }
 
