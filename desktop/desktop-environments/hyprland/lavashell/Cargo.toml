@@ -18,14 +18,14 @@ license = "GPL-3.0-only"
 publish = false
 
 [workspace.dependencies]
-lavashell = { git = "https://github.com/N0m4n904/lavashell", rev = "b6a2b2c9bf7285f538388b509f017e99cff7edd1" }
+lavashell = { git = "https://github.com/N0m4n904/lavashell", rev = "ee2d521d75919e03f8902ee7f069f96122590efe" }
 thiserror = "=2.0.21"
 hyprland-glass = { path = "crates/glass" }
 hyprland-ipc = { path = "crates/hyprland-ipc" }
 hyprland-pictures = { path = "crates/pictures" }
-lavashell-draw-image = { git = "https://github.com/N0m4n904/lavashell", rev = "b6a2b2c9bf7285f538388b509f017e99cff7edd1" }
-lavashell-error-chain = { git = "https://github.com/N0m4n904/lavashell", rev = "b6a2b2c9bf7285f538388b509f017e99cff7edd1" }
-lavashell-lucide = { git = "https://github.com/N0m4n904/lavashell", rev = "b6a2b2c9bf7285f538388b509f017e99cff7edd1" }
+lavashell-draw-image = { git = "https://github.com/N0m4n904/lavashell", rev = "ee2d521d75919e03f8902ee7f069f96122590efe" }
+lavashell-error-chain = { git = "https://github.com/N0m4n904/lavashell", rev = "ee2d521d75919e03f8902ee7f069f96122590efe" }
+lavashell-lucide = { git = "https://github.com/N0m4n904/lavashell", rev = "ee2d521d75919e03f8902ee7f069f96122590efe" }
 log = "=0.4.34"
 env_logger = { version = "=0.11.11", default-features = false }
 serde = { version = "=1.0.229", features = ["derive"] }

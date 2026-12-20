@@ -1552,7 +1552,7 @@ dependencies = [
 [[package]]
 name = "lavashell"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "async-channel",
  "icu_locale_core",
@@ -1590,7 +1590,7 @@ dependencies = [
 [[package]]
 name = "lavashell-actor"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "lavashell-ids",
  "rustix",
@@ -1600,7 +1600,7 @@ dependencies = [
 [[package]]
 name = "lavashell-aosp"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "ash",
  "jni",
@@ -1626,7 +1626,7 @@ dependencies = [
 [[package]]
 name = "lavashell-aosp-host"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "accesskit",
  "accesskit_consumer",
@@ -1651,7 +1651,7 @@ dependencies = [
 [[package]]
 name = "lavashell-build-script"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "build-rs",
  "lavashell-enum-values",
@@ -1667,7 +1667,7 @@ dependencies = [
 [[package]]
 name = "lavashell-components"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "lavashell-core",
  "lavashell-ids",
@@ -1677,7 +1677,7 @@ dependencies = [
 [[package]]
 name = "lavashell-core"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "icu_locale_core",
  "icu_properties",
@@ -1693,7 +1693,7 @@ dependencies = [
 [[package]]
 name = "lavashell-desktop"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "calloop",
  "lavashell-actor",
@@ -1708,7 +1708,7 @@ dependencies = [
 [[package]]
 name = "lavashell-desktop-portal"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "futures-lite",
  "thiserror 2.0.21",
@@ -1718,7 +1718,7 @@ dependencies = [
 [[package]]
 name = "lavashell-desktop-settings"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "lavashell-actor",
  "lavashell-core",
@@ -1730,7 +1730,7 @@ dependencies = [
 [[package]]
 name = "lavashell-desktop-settings-freedesktop"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "lavashell-core",
  "lavashell-desktop-portal",
@@ -1745,7 +1745,7 @@ dependencies = [
 [[package]]
 name = "lavashell-desktop-settings-gsettings"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "lavashell-core",
  "lavashell-desktop-portal",
@@ -1760,7 +1760,7 @@ dependencies = [
 [[package]]
 name = "lavashell-draw"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "bytemuck",
  "half",
@@ -1777,7 +1777,7 @@ dependencies = [
 [[package]]
 name = "lavashell-draw-fonts"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "lavashell-enum-values",
  "lavashell-store",
@@ -1788,7 +1788,7 @@ dependencies = [
 [[package]]
 name = "lavashell-draw-fonts-aosp"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "lavashell-draw-fonts",
  "lavashell-draw-fonts-aosp-matching",
@@ -1799,7 +1799,7 @@ dependencies = [
 [[package]]
 name = "lavashell-draw-fonts-aosp-matching"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "lavashell-draw-fonts",
  "lavashell-enum-values",
@@ -1808,7 +1808,7 @@ dependencies = [
 [[package]]
 name = "lavashell-draw-fonts-fontconfig"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "fontconfig",
  "lavashell-draw-fonts",
@@ -1819,7 +1819,7 @@ dependencies = [
 [[package]]
 name = "lavashell-draw-fonts-fontconfig-substitution"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "fontconfig",
  "yeslogic-fontconfig-sys",
@@ -1828,7 +1828,7 @@ dependencies = [
 [[package]]
 name = "lavashell-draw-glass"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "bytemuck",
  "lavashell-draw",
@@ -1838,7 +1838,7 @@ dependencies = [
 [[package]]
 name = "lavashell-draw-gpu"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "bytemuck",
  "lavashell-draw",
@@ -1851,7 +1851,7 @@ dependencies = [
 [[package]]
 name = "lavashell-draw-image"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "kamadak-exif",
  "lavashell-draw",
@@ -1863,7 +1863,7 @@ dependencies = [
 [[package]]
 name = "lavashell-draw-shaders"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "bytemuck",
  "lavashell-draw",
@@ -1875,7 +1875,7 @@ dependencies = [
 [[package]]
 name = "lavashell-draw-text"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "harfrust",
  "icu_properties",
@@ -1891,7 +1891,7 @@ dependencies = [
 [[package]]
 name = "lavashell-draw-vulkan"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "ash",
  "bytemuck",
@@ -1911,7 +1911,7 @@ dependencies = [
 [[package]]
 name = "lavashell-draw-webgpu"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "bytemuck",
  "lavashell-draw",
@@ -1928,7 +1928,7 @@ dependencies = [
 [[package]]
 name = "lavashell-effect-quality"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "lavashell-core",
 ]
@@ -1936,12 +1936,12 @@ dependencies = [
 [[package]]
 name = "lavashell-enum-values"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 
 [[package]]
 name = "lavashell-error-chain"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "lavashell-enum-values",
 ]
@@ -1949,7 +1949,7 @@ dependencies = [
 [[package]]
 name = "lavashell-event-loop"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "calloop",
  "lavashell-error-chain",
@@ -1958,7 +1958,7 @@ dependencies = [
 [[package]]
 name = "lavashell-ids"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "thiserror 2.0.21",
 ]
@@ -1966,7 +1966,7 @@ dependencies = [
 [[package]]
 name = "lavashell-keyboard"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "icu_locale_core",
  "lavashell-build-script",
@@ -1980,7 +1980,7 @@ dependencies = [
 [[package]]
 name = "lavashell-keyboard-layout"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "icu_locale",
  "icu_locale_core",
@@ -1990,7 +1990,7 @@ dependencies = [
 [[package]]
 name = "lavashell-keyboard-layout-generator"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "csv",
  "icu_casemap",
@@ -2012,7 +2012,7 @@ dependencies = [
 [[package]]
 name = "lavashell-lucide"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "lavashell-build-script",
  "lavashell-core",
@@ -2023,7 +2023,7 @@ dependencies = [
 [[package]]
 name = "lavashell-lucide-generator"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "kurbo",
  "lavashell-build-script",
@@ -2038,7 +2038,7 @@ dependencies = [
 [[package]]
 name = "lavashell-materials"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "lavashell-core",
  "lavashell-enum-values",
@@ -2047,7 +2047,7 @@ dependencies = [
 [[package]]
 name = "lavashell-platform"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "accesskit",
  "lavashell-actor",
@@ -2067,7 +2067,7 @@ dependencies = [
 [[package]]
 name = "lavashell-platform-native-window"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "raw-window-handle",
 ]
@@ -2075,7 +2075,7 @@ dependencies = [
 [[package]]
 name = "lavashell-renderer"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "lavashell-core",
  "lavashell-draw",
@@ -2096,7 +2096,7 @@ dependencies = [
 [[package]]
 name = "lavashell-renderer-vulkan"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "ash",
  "lavashell-actor",
@@ -2118,7 +2118,7 @@ dependencies = [
 [[package]]
 name = "lavashell-renderer-webgpu"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "lavashell-actor",
  "lavashell-core",
@@ -2138,7 +2138,7 @@ dependencies = [
 [[package]]
 name = "lavashell-runtime"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "accesskit",
  "env_logger",
@@ -2161,7 +2161,7 @@ dependencies = [
 [[package]]
 name = "lavashell-store"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "lavashell-error-chain",
 ]
@@ -2169,7 +2169,7 @@ dependencies = [
 [[package]]
 name = "lavashell-thread-cpu-clock"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "rustix",
  "thiserror 2.0.21",
@@ -2178,7 +2178,7 @@ dependencies = [
 [[package]]
 name = "lavashell-vulkan"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "ash",
  "lavashell-actor",
@@ -2197,7 +2197,7 @@ dependencies = [
 [[package]]
 name = "lavashell-wayland"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "accesskit",
  "accesskit_unix",
@@ -2225,7 +2225,7 @@ dependencies = [
 [[package]]
 name = "lavashell-web"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "js-sys",
  "lavashell-actor",
@@ -2245,7 +2245,7 @@ dependencies = [
 [[package]]
 name = "lavashell-web-host"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "accesskit",
  "accesskit_consumer",
@@ -2260,7 +2260,7 @@ dependencies = [
 [[package]]
 name = "lavashell-webgpu"
 version = "0.1.0"
-source = "git+https://github.com/N0m4n904/lavashell?rev=b6a2b2c9bf7285f538388b509f017e99cff7edd1#b6a2b2c9bf7285f538388b509f017e99cff7edd1"
+source = "git+https://github.com/N0m4n904/lavashell?rev=ee2d521d75919e03f8902ee7f069f96122590efe#ee2d521d75919e03f8902ee7f069f96122590efe"
 dependencies = [
  "js-sys",
  "lavashell-actor",
