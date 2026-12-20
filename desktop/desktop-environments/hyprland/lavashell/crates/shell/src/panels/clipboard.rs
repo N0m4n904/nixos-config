@@ -26,6 +26,10 @@ const ROW_GAP: Dp = Dp::new(6.0);
 const SEARCH_GAP: Dp = Dp::new(8.0);
 const SEARCH_ICON: Dp = Dp::new(14.0);
 const FADE_HEIGHT: Dp = Dp::new(26.0);
+const MARK_WIDTH: Dp = Dp::new(3.0);
+const MARK_INSET: Dp = Dp::new(1.0);
+const MARK_ROUNDING: Dp = Dp::new(2.0);
+const MARK_CLEARANCE: Dp = Dp::new(8.0);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Step {
@@ -71,10 +75,18 @@ pub fn compose(ui: &mut Ui, readings: &Readings, actions: &Actions) {
         Some(CopyOutcome::Failed(entry)) => list.asked.get().filter(|asked| *asked == entry),
         Some(CopyOutcome::Copied(_)) | None => None,
     };
+    let overflowing = (list.scroll)
+        .select(|view| view.content.height > view.viewport.height)
+        .get();
     let frame = Modifier::new()
         .fill_max_width()
         .max_height(LIST_HEIGHT)
-        .gap(ROW_GAP);
+        .gap(ROW_GAP)
+        .insets(right_inset(if overflowing {
+            MARK_CLEARANCE
+        } else {
+            Dp::ZERO
+        }));
     ui.stack(Modifier::new().fill_max_width(), |ui| {
         ui.scroll(list.scroll.clone(), frame, |ui| {
             for (index, found) in shown.iter().enumerate() {
@@ -90,6 +102,33 @@ pub fn compose(ui: &mut Ui, readings: &Readings, actions: &Actions) {
             }
         });
         compose_bottom_fade(ui, &list.scroll);
+        compose_scroll_mark(ui, &list.scroll, overflowing);
+    });
+}
+
+fn right_inset(right: Dp) -> Insets {
+    Insets {
+        right,
+        ..Insets::default()
+    }
+}
+
+fn compose_scroll_mark(ui: &mut Ui, scroll: &ScrollState, overflowing: bool) {
+    let track = scroll.viewport().height;
+    let edge = Modifier::new()
+        .fill_max_width()
+        .fill_max_height()
+        .insets(right_inset(MARK_INSET))
+        .shown_when(overflowing);
+    ui.row(edge, |ui| {
+        ui.space(Modifier::new());
+        let rail = Modifier::new().width(MARK_WIDTH).height(track);
+        ui.scrollbar(scroll.clone(), rail, |ui, bar| {
+            let mark = (bar.follow(track))
+                .background(tint::SCROLL_MARK)
+                .clip(Corners::all(MARK_ROUNDING));
+            ui.spacer(MARK_WIDTH, bar.thumb_length(track), mark);
+        });
     });
 }
 
