@@ -74,6 +74,10 @@ in
   # The lock screen checks the password of the locked user through this service.
   security.pam.services.${lockscreenPamService} = { };
 
+  # Adds pam_gnome_keyring to the login stack, which greetd runs, so the login
+  # password unlocks the keyring that holds Signal's database key.
+  services.gnome.gnome-keyring.enable = true;
+
   foundrix.components = {
     desktop-environments.hyprland = {
       browser = inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.beta;
