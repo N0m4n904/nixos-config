@@ -98,6 +98,7 @@ in
   users.groups.${userName}.gid = config.users.users.${userName}.uid;
 
   users.users.${userName} = {
+    description = "Noah";
     extraGroups = [ "wheel" ];
     hashedPassword = "$y$j9T$MXSMjuO2SULmBg9oXnbNB/$FnU.BdkloQ4eFdBkLdXMT6F7vM6zXN4QWuzcjgH..s1";
     isNormalUser = true;
