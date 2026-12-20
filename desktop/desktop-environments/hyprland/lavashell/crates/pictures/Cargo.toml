@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-3.0-only
+[package]
+name = "hyprland-pictures"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+hyprland-shell-data.workspace = true
+lavashell.workspace = true
+lavashell-draw-image.workspace = true
+log.workspace = true
+resvg.workspace = true

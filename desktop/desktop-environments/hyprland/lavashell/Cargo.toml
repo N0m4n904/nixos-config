@@ -5,6 +5,7 @@ members = [
     "crates/frame",
     "crates/glass",
     "crates/hyprland-ipc",
+    "crates/pictures",
     "crates/shell",
     "crates/shell-data",
     "crates/wallpaper",
@@ -21,6 +22,7 @@ lavashell = { git = "https://github.com/N0m4n904/lavashell", rev = "b6a2b2c9bf72
 thiserror = "=2.0.21"
 hyprland-glass = { path = "crates/glass" }
 hyprland-ipc = { path = "crates/hyprland-ipc" }
+hyprland-pictures = { path = "crates/pictures" }
 lavashell-draw-image = { git = "https://github.com/N0m4n904/lavashell", rev = "b6a2b2c9bf7285f538388b509f017e99cff7edd1" }
 lavashell-error-chain = { git = "https://github.com/N0m4n904/lavashell", rev = "b6a2b2c9bf7285f538388b509f017e99cff7edd1" }
 lavashell-lucide = { git = "https://github.com/N0m4n904/lavashell", rev = "b6a2b2c9bf7285f538388b509f017e99cff7edd1" }

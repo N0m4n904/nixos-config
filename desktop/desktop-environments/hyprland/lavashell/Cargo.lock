@@ -963,6 +963,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "hyprland-pictures"
+version = "0.1.0"
+dependencies = [
+ "hyprland-shell-data",
+ "lavashell",
+ "lavashell-draw-image",
+ "log",
+ "resvg",
+]
+
+[[package]]
 name = "hyprland-shell"
 version = "0.1.0"
 dependencies = [
@@ -973,15 +984,14 @@ dependencies = [
  "futures-lite",
  "hyprland-glass",
  "hyprland-ipc",
+ "hyprland-pictures",
  "hyprland-shell-data",
  "hyprland-wallpaper",
  "image",
  "jiff",
  "lavashell",
- "lavashell-draw-image",
  "lavashell-lucide",
  "log",
- "resvg",
  "thiserror 2.0.21",
  "zbus",
 ]
