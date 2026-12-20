@@ -26,6 +26,7 @@ use lavashell::prelude::*;
 use selection::{Section, SectionShape, Selection, Shapes};
 use shown::{ShownWallpaper, ShownWindow};
 use std::num::{NonZeroU16, NonZeroUsize};
+use std::time::Duration;
 use window_results::WindowResults;
 use workspace_preview::WorkspacePreview;
 
@@ -43,40 +44,70 @@ const NOTE_SIZE: Sp = Sp::new(15.0);
 const APPS: &str = "Apps";
 const WINDOWS: &str = "Windows";
 const NO_MATCHES: &str = "No matching apps or windows";
+const OPENING: Duration = Duration::from_millis(200);
+const CLOSED_SIZE: f64 = 0.96;
 
 pub struct OverviewToggled;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Stage {
+    Closed,
+    Open,
+    Closing,
+}
+
 #[derive(Clone)]
 pub struct Overview {
-    shown: State<bool>,
+    stage: State<Stage>,
     grab: FocusGrab,
 }
 
 impl Overview {
     pub fn new() -> Self {
-        let shown = State::new(false);
-        let (grabbed, cleared) = (shown.clone(), shown.clone());
+        let stage = State::new(Stage::Closed);
+        let (grabbed, cleared) = (stage.clone(), stage.clone());
         let grab = FocusGrab::new(
-            move || grabbed.peek(),
-            move || cleared.set_if_changed(false),
+            move || grabbed.peek() == Stage::Open,
+            move || close(&cleared),
         );
-        Self { shown, grab }
+        Self { stage, grab }
     }
 
     pub fn toggle(&self) {
-        self.shown.update(|shown| *shown = !*shown);
+        self.stage.update(|stage| {
+            *stage = match stage {
+                Stage::Closed | Stage::Closing => Stage::Open,
+                Stage::Open => Stage::Closing,
+            }
+        });
     }
 
     pub fn close(&self) {
-        self.shown.set_if_changed(false);
+        close(&self.stage);
     }
 
-    pub fn is_shown(&self) -> bool {
-        self.shown.get()
+    pub fn is_open(&self) -> bool {
+        self.stage.get() == Stage::Open
+    }
+
+    fn is_on_screen(&self) -> bool {
+        self.stage.get() != Stage::Closed
+    }
+
+    fn finish_closing(&self) {
+        if self.stage.peek() == Stage::Closing {
+            self.stage.set(Stage::Closed);
+        }
     }
 
     pub fn focus_grab(&self) -> FocusGrab {
         self.grab.clone()
+    }
+}
+
+fn close(stage: &State<Stage>) {
+    if stage.peek() == Stage::Open {
+        stage.set(Stage::Closing);
     }
 }
 
@@ -99,13 +130,13 @@ pub fn layer(
     actions: &Actions,
     output: &State<MonitorInfo>,
 ) -> Layer {
-    let shown = overview.clone();
+    let (shown, open) = (overview.clone(), overview.clone());
     let surface = LayerSurface::new(NAMESPACE)
         .placement(AxisPlacement::Fill, AxisPlacement::Fill)
         .exclusive_zone(ExclusiveZone::IgnoreOthers)
-        .keyboard(true)
+        .keyboard_when(move || open.is_open())
         .focus_grab(overview.focus_grab())
-        .shown_when(move || shown.is_shown());
+        .shown_when(move || shown.is_on_screen());
     let (readings, output, opener) = (
         readings.clone(),
         output.clone(),
@@ -121,6 +152,7 @@ fn compose(ui: &mut Ui, readings: &Readings, output: &State<MonitorInfo>, opener
     let closing = opener.overview.clone();
     ui.on_shortcut(Shortcut::key(Key::Escape), move || closing.close());
     once_per_opening(ui, output, &opener.actions);
+    let motion = OpeningMotion::of(ui, &opener.overview);
     let query = ui.state("query", String::new);
     let chosen = ui.state("chosen", || None::<Chosen>);
     let scrolls = Scrolls {
@@ -185,17 +217,58 @@ fn compose(ui: &mut Ui, readings: &Readings, output: &State<MonitorInfo>, opener
         wallpaper: wallpaper.as_ref(),
         monitor,
     };
+    let results = Modifier::new()
+        .weight(1.0)
+        .fill_max_width()
+        .gap(SECTION_GAP)
+        .align_items(Align::Center);
     ui.stack(screen, |ui| {
-        backdrop::compose(ui, wallpaper.as_ref());
-        ui.column(content, |ui| {
+        backdrop::compose(ui, wallpaper.as_ref(), motion.fade.clone());
+        ui.column(content.then(motion.fade), |ui| {
             search_field::compose(ui, &query);
-            if text.is_some() {
-                compose_found(ui, &shown, opener);
-            } else {
-                compose_everything(ui, &shown, opener);
-            }
+            ui.column(results.then(motion.growth), |ui| {
+                if text.is_some() {
+                    compose_found(ui, &shown, opener);
+                } else {
+                    compose_everything(ui, &shown, opener);
+                }
+            });
         });
     });
+}
+
+struct OpeningMotion {
+    fade: Modifier,
+    growth: Modifier,
+}
+
+impl OpeningMotion {
+    fn of(ui: &mut Ui, overview: &Overview) -> Self {
+        let open = overview.is_open();
+        let shown = |closed| if open { 1.0 } else { closed };
+        let spec = Tween::new(OPENING).easing(Easing::QuartOut);
+        let fade = ui.animate_presence("fade", shown(0.0), 0.0, spec);
+        let growth = ui.animate_presence("growth", shown(CLOSED_SIZE), CLOSED_SIZE, spec);
+        match fade.and_then(|fade| Ok((fade, growth?))) {
+            Ok((fade, growth)) => {
+                if fade.is_finished() {
+                    overview.finish_closing();
+                }
+                Self {
+                    fade: Modifier::new().animated_opacity(fade),
+                    growth: Modifier::new().animated_shrink(growth),
+                }
+            }
+            Err(failure) => {
+                log::warn!("the overview cannot fade: {failure}");
+                overview.finish_closing();
+                Self {
+                    fade: Modifier::new(),
+                    growth: Modifier::new(),
+                }
+            }
+        }
+    }
 }
 
 fn once_per_opening(ui: &mut Ui, output: &State<MonitorInfo>, actions: &Actions) {

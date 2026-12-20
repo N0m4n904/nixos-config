@@ -175,10 +175,12 @@ in
           ++ [
             # The overview covers the whole monitor with its own blurred wallpaper, the
             # bar's strip included. Layers of a higher order sit closer to the monitor,
-            # so this one stays below the bar.
+            # so this one stays below the bar. It fades and grows into place by itself,
+            # so Hyprland's own layer fade would only drag it out.
             {
               match.namespace = "hyprland-shell-overview";
               order = 1;
+              no_anim = true;
             }
           ]
         );

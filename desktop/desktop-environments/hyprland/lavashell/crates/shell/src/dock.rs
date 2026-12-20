@@ -93,7 +93,7 @@ fn compose(
                     tile::compose(ui, shown, actions);
                 }
                 compose_separator(ui);
-                compose_launcher(ui, actions, overview.is_shown());
+                compose_launcher(ui, actions, overview.is_open());
             });
         });
     });

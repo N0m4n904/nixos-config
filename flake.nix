@@ -67,7 +67,7 @@
     # Upstream was reviewed at that revision on 2026-12-17: every commit is by one
     # author, with no third-party contributors.
     lavashell = {
-      url = "github:N0m4n904/lavashell/79b3674cf3c9b2ad6f79aeef77e6a85a487886c1";
+      url = "github:N0m4n904/lavashell/b6a2b2c9bf7285f538388b509f017e99cff7edd1";
       flake = false;
     };
     # Checked on 2026-12-17: v0.24.0 is the newest release, with no known
