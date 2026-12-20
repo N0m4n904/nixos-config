@@ -6,7 +6,7 @@ use lavashell::prelude::*;
 
 const PLACEHOLDER: &str = "Search apps";
 const CLEAR: &str = "Clear search";
-const FIELD_TAG: &str = "overview-search";
+pub const FIELD_TAG: &str = "overview-search";
 const WIDTH: Dp = Dp::new(520.0);
 const HEIGHT: Dp = Dp::new(40.0);
 const PADDING: Dp = Dp::new(16.0);
@@ -19,7 +19,6 @@ const CLEAR_BUTTON: ButtonSize = ButtonSize {
 };
 
 pub fn compose(ui: &mut Ui, query: &State<String>) {
-    let focus = ui.focus_requests();
     let clearing = query.clone();
     let frame = Modifier::new()
         .width(WIDTH)
@@ -50,8 +49,7 @@ pub fn compose(ui: &mut Ui, query: &State<String>) {
             .accessible_name(PLACEHOLDER)
             .font_size(TEXT_SIZE)
             .color(tint::TEXT)
-            .tag(FIELD_TAG)
-            .on_measure(move |_| focus.focus(FIELD_TAG));
+            .tag(FIELD_TAG);
         let options = TextFieldOptions {
             placeholder: PLACEHOLDER.to_owned(),
             hints: TextHints::default(),

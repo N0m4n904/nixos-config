@@ -115,8 +115,7 @@ pub fn layer(overview: &Overview, readings: &Readings, actions: &Actions) -> Lay
 fn compose(ui: &mut Ui, readings: &Readings, opener: &Opener) {
     let closing = opener.overview.clone();
     ui.on_shortcut(Shortcut::key(Key::Escape), move || closing.close());
-    let listing = opener.actions.clone();
-    drop(ui.state("opened", move || listing.list_overview_windows()));
+    once_per_opening(ui, &opener.actions);
     let query = ui.state("query", String::new);
     let chosen = ui.state("chosen", || None::<Chosen>);
     let scrolls = Scrolls {
@@ -182,6 +181,14 @@ fn compose(ui: &mut Ui, readings: &Readings, opener: &Opener) {
             compose_everything(ui, &shown, opener);
         }
     });
+}
+
+fn once_per_opening(ui: &mut Ui, actions: &Actions) {
+    let (focus, listing) = (ui.focus_requests(), actions.clone());
+    drop(ui.state("opened", move || {
+        focus.focus(search_field::FIELD_TAG);
+        listing.list_overview_windows();
+    }));
 }
 
 #[derive(Clone, Copy)]
