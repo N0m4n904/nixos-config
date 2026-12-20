@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::*;
-use hyprland_ipc::{WindowAddressRefusal, WindowSize};
+use hyprland_ipc::{LayoutPosition, MonitorId, WindowAddressRefusal, WindowSize};
 use hyprland_shell_data::apps::{DesktopId, DesktopIdRefusal};
 
 #[derive(Debug, thiserror::Error)]
@@ -58,6 +58,8 @@ fn window(
         class: class.to_owned(),
         title: class.to_owned(),
         workspace,
+        monitor: MonitorId(0),
+        at: LayoutPosition { x: 0, y: 0 },
         size: WindowSize {
             width: 1280,
             height: 720,

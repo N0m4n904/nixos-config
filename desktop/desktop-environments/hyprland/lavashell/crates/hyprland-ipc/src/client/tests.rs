@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::*;
-use crate::{NormalWorkspace, WindowAddressRefusal};
+use crate::{LayoutPosition, MonitorId, NormalWorkspace, WindowAddressRefusal};
 
 #[derive(Debug, thiserror::Error)]
 enum ClientTestFailure {
@@ -15,6 +15,8 @@ const TWO_WINDOWS: &str = r#"[{
     "mapped": true,
     "workspace": { "address": "2", "id": 2, "type": "normal", "name": "2" },
     "class": "org.gnome.Terminal",
+    "monitor": 1,
+    "at": [2000, 120],
     "size": [1280, 720],
     "title": "noah@triceratops: ~/Documents",
     "pid": 4211,
@@ -25,6 +27,8 @@ const TWO_WINDOWS: &str = r#"[{
     "mapped": true,
     "workspace": { "address": "special:minimized", "type": "special", "name": "special:minimized" },
     "class": "zen",
+    "monitor": 0,
+    "at": [-1920, 0],
     "size": [3440, 1440],
     "title": "Hyprland Wiki — Zen Browser",
     "pid": 4380,
@@ -33,7 +37,7 @@ const TWO_WINDOWS: &str = r#"[{
 }]"#;
 
 #[test]
-fn the_window_list_keeps_workspace_size_fullscreen_and_focus_order_of_every_window()
+fn the_window_list_keeps_place_size_fullscreen_and_focus_order_of_every_window()
 -> Result<(), ClientTestFailure> {
     assert_eq!(
         Client::list_from_json(TWO_WINDOWS)?,
@@ -46,6 +50,8 @@ fn the_window_list_keeps_workspace_size_fullscreen_and_focus_order_of_every_wind
                     id: 2,
                     name: "2".to_owned(),
                 }),
+                monitor: MonitorId(1),
+                at: LayoutPosition { x: 2000, y: 120 },
                 size: WindowSize {
                     width: 1280,
                     height: 720,
@@ -60,6 +66,8 @@ fn the_window_list_keeps_workspace_size_fullscreen_and_focus_order_of_every_wind
                 workspace: Workspace::Special {
                     name: "special:minimized".to_owned(),
                 },
+                monitor: MonitorId(0),
+                at: LayoutPosition { x: -1920, y: 0 },
                 size: WindowSize {
                     width: 3440,
                     height: 1440,

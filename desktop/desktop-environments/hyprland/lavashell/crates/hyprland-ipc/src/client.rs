@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use crate::{RequestError, WindowAddress, Workspace};
+use crate::{LayoutPosition, MonitorId, RequestError, WindowAddress, Workspace};
 use serde::Deserialize;
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -8,6 +8,8 @@ pub struct Client {
     pub class: String,
     pub title: String,
     pub workspace: Workspace,
+    pub monitor: MonitorId,
+    pub at: LayoutPosition,
     pub size: WindowSize,
     pub fullscreen: Fullscreen,
     #[serde(rename = "focusHistoryID")]
