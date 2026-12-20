@@ -3,6 +3,7 @@
 #include "EdgeSnap.hpp"
 #include "FrameModes.hpp"
 #include "MaximizeRequests.hpp"
+#include "PlacementReport.hpp"
 #include "PluginHandle.hpp"
 #include "PointerRouting.hpp"
 #include "TitleBars.hpp"
@@ -35,6 +36,7 @@ namespace {
         Frame::CFrameModes          frameModes{decorationRequests};
         Frame::CEdgeSnap            edgeSnap{placements};
         Frame::CMaximizeRequests    maximizeRequests{placements};
+        Frame::CPlacementReport     placementReport{placements};
         std::vector<CFunctionHook*> hooks;
         CFunctionHook*              mapWindowHook         = nullptr;
         CFunctionHook*              mouseMoveHook         = nullptr;

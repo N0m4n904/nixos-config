@@ -44,6 +44,7 @@ shared_module(
   'src/FrameModes.cpp',
   'src/main.cpp',
   'src/MaximizeRequests.cpp',
+  'src/PlacementReport.cpp',
   'src/PointerRouting.cpp',
   'src/SnapPreview.cpp',
   'src/TitleBar.cpp',
