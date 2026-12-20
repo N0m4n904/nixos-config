@@ -9,11 +9,11 @@ use lavashell::prelude::MessageSender;
 use std::num::NonZeroU32;
 use std::sync::mpsc::Receiver;
 
-// Window pictures are drawn at most 320 logical pixels high; this stays sharp up to scale 2 for
-// windows up to twice as wide as high.
+// The workspace preview draws a window filling the 3440 pixel wide main monitor 1445 pixels wide;
+// search results draw pictures at most 320 logical pixels high, sharp up to scale 2.
 const PICTURE_BOUNDS: PictureBounds = PictureBounds {
-    width: side(1280),
-    height: side(640),
+    width: side(1600),
+    height: side(800),
 };
 
 #[derive(Clone, Debug)]
@@ -47,7 +47,13 @@ pub fn follow_overview(
     let mut capture = None;
     for OverviewOpened { output } in requests {
         let catalog = list_apps();
-        match sources.shown_windows(&catalog, &mut icons) {
+        let monitors = (sources.monitors())
+            .inspect_err(|failure| {
+                log::warn!("the monitors cannot be read: {}", message_chain(failure));
+            })
+            .unwrap_or_default();
+        let overview_monitor = (monitors.iter()).find(|monitor| Some(&monitor.name) == output.as_ref());
+        match sources.shown_windows(&catalog, &mut icons, &monitors, overview_monitor) {
             Ok(windows) => send(readings, Reading::OverviewWindows(windows)),
             Err(failure) => {
                 log::warn!(
@@ -57,18 +63,10 @@ pub fn follow_overview(
                 continue;
             }
         }
-        match sources.monitor_named(output.as_deref()) {
-            Ok(monitor) => {
-                let prepared = (monitor.as_ref())
-                    .and_then(|monitor| wallpaper.changed(sources.wallpaper, monitor));
-                if let Some(prepared) = prepared {
-                    send(readings, Reading::OverviewWallpaper(prepared));
-                }
-            }
-            Err(failure) => log::warn!(
-                "the monitor of the overview cannot be read: {}",
-                message_chain(failure)
-            ),
+        let prepared = overview_monitor
+            .and_then(|monitor| wallpaper.changed(sources.wallpaper, monitor));
+        if let Some(prepared) = prepared {
+            send(readings, Reading::OverviewWallpaper(prepared));
         }
         capture = capture.or_else(connect_capture);
         let captured = capture.as_mut().map(|capture: &mut WindowCapture| {

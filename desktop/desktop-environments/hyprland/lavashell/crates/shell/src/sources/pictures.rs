@@ -2,6 +2,7 @@
 #[cfg(test)]
 mod tests;
 
+use crate::overview::shown::PREVIEW_PERCENT;
 use hyprland_ipc::WindowSize;
 use hyprland_shell_data::apps::{AppIcon, IconFile};
 use hyprland_shell_data::tray::{IconImage, Pixmap, TrayIcon};
@@ -27,7 +28,7 @@ const THUMBNAIL_WIDTH_PIXELS: u16 = 240;
 // The overview backdrop is the wallpaper blurred by 40 pixels of the monitor and dimmed to 55 %
 // of its brightness. Blurring a copy shrunk to a tenth of the monitor takes a blur of 4 pixels,
 // which stays smooth when the copy is stretched back over the monitor.
-const BACKDROP_SHRINK: u32 = 10;
+const BACKDROP_PERCENT: u32 = 10;
 const BACKDROP_BLUR: f32 = 4.0;
 const BACKDROP_BRIGHTNESS_PERCENT: u32 = 55;
 
@@ -71,17 +72,25 @@ pub fn read_wallpaper(file: &Path) -> Option<DynamicImage> {
 }
 
 pub fn backdrop(wallpaper: &DynamicImage, monitor: WindowSize) -> Option<Image> {
-    let shrunk_monitor = WindowSize {
-        width: monitor.width / BACKDROP_SHRINK,
-        height: monitor.height / BACKDROP_SHRINK,
-    };
-    let mut blurred = image::imageops::blur(&covering(wallpaper, shrunk_monitor), BACKDROP_BLUR);
+    let shrunk = covering(wallpaper, share_of(monitor, BACKDROP_PERCENT));
+    let mut blurred = image::imageops::blur(&shrunk, BACKDROP_BLUR);
     for pixel in blurred.pixels_mut() {
         for channel in &mut pixel.0[..3] {
             *channel = dimmed(*channel);
         }
     }
     rgba_image(blurred)
+}
+
+pub fn workspace_preview(wallpaper: &DynamicImage, monitor: WindowSize) -> Option<Image> {
+    rgba_image(covering(wallpaper, share_of(monitor, PREVIEW_PERCENT)))
+}
+
+fn share_of(size: WindowSize, percent: u32) -> WindowSize {
+    WindowSize {
+        width: scaled(size.width, percent, 100),
+        height: scaled(size.height, percent, 100),
+    }
 }
 
 fn dimmed(channel: u8) -> u8 {

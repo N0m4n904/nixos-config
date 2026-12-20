@@ -52,6 +52,13 @@ pub fn compose(ui: &mut Ui, results: &WindowResults<'_>, opener: &Opener) {
     });
 }
 
+fn source_of(window: &ShownWindow) -> String {
+    match &window.monitor {
+        Some(monitor) => format!("{} · {monitor}", window.app_name),
+        None => window.app_name.clone(),
+    }
+}
+
 fn compose_card(ui: &mut Ui, window: &ShownWindow, selected: bool, opener: &Opener) {
     let (opening, command) = (opener.clone(), WindowCommand::Focus(window.address));
     let card = item_look(CARD.height, ROUNDING, selected)
@@ -78,7 +85,7 @@ fn compose_card(ui: &mut Ui, window: &ShownWindow, selected: bool, opener: &Open
                         .max_lines(1)
                         .font_size(type_size::BODY)
                         .color(tint::SECONDARY);
-                    ui.text(window.app_name.clone(), app);
+                    ui.text(source_of(window), app);
                 },
             );
         });

@@ -10,12 +10,13 @@ mod selection;
 pub mod shown;
 mod window_picture;
 mod window_results;
-mod window_row;
+mod workspace_preview;
 
 use crate::actions::Actions;
 use crate::sources::overview::OverviewOpened;
 use crate::{bar, dock};
 use crate::readings::Readings;
+use shown::{ShownWallpaper, ShownWindow};
 use crate::window_commands::WindowCommand;
 use app_grid::AppGrid;
 use found::Found;
@@ -26,7 +27,7 @@ use lavashell::prelude::*;
 use selection::{Section, SectionShape, Selection, Shapes};
 use std::num::{NonZeroU16, NonZeroUsize};
 use window_results::WindowResults;
-use window_row::WindowRow;
+use workspace_preview::WorkspacePreview;
 
 const NAMESPACE: &str = "hyprland-shell-overview";
 const TOP_GAP: Dp = Dp::new(20.0);
@@ -37,9 +38,6 @@ const MOST_COLUMNS: NonZeroU16 = match NonZeroU16::new(10) {
     Some(most) => most,
     None => NonZeroU16::MIN,
 };
-const PICTURE_SHARE: f64 = 0.2;
-// Window pictures are captured at most 640 pixels high, which stays sharp up to scale 2.
-const TALLEST_PICTURE: Dp = Dp::new(320.0);
 const RESULTS_IN_VIEW: usize = 2;
 const NOTE_SIZE: Sp = Sp::new(15.0);
 const APPS: &str = "Apps";
@@ -133,10 +131,12 @@ fn compose(ui: &mut Ui, readings: &Readings, output: &State<MonitorInfo>, opener
         readings.overview_apps.get(),
         readings.overview_windows.get(),
     );
+    let wallpaper = readings.overview_wallpaper.get();
     let typed = query.get();
     let text = SearchText::new(&typed);
     let found = Found::of(&apps, &windows, text.as_ref());
-    let room = Room::of(ui.viewport().size);
+    let monitor = ui.viewport().size;
+    let room = Room::of(monitor);
     let shapes = Shapes {
         windows: SectionShape {
             count: found.windows.len(),
@@ -181,9 +181,12 @@ fn compose(ui: &mut Ui, readings: &Readings, output: &State<MonitorInfo>, opener
         selection,
         room,
         scrolls: &scrolls,
+        stacked: &windows,
+        wallpaper: wallpaper.as_ref(),
+        monitor,
     };
     ui.stack(screen, |ui| {
-        backdrop::compose(ui, readings.overview_wallpaper.get().as_ref());
+        backdrop::compose(ui, wallpaper.as_ref());
         ui.column(content, |ui| {
             search_field::compose(ui, &query);
             if text.is_some() {
@@ -208,7 +211,6 @@ fn once_per_opening(ui: &mut Ui, output: &State<MonitorInfo>, actions: &Actions)
 struct Room {
     columns: NonZeroUsize,
     grid_width: Dp,
-    tallest_picture: Dp,
 }
 
 impl Room {
@@ -218,7 +220,6 @@ impl Room {
         Self {
             columns,
             grid_width: app_grid::width(columns.get(), columns),
-            tallest_picture: (viewport.height * PICTURE_SHARE).min(TALLEST_PICTURE),
         }
     }
 }
@@ -228,6 +229,9 @@ struct Shown<'a> {
     selection: Option<Selection>,
     room: Room,
     scrolls: &'a Scrolls,
+    stacked: &'a [ShownWindow],
+    wallpaper: Option<&'a ShownWallpaper>,
+    monitor: Size,
 }
 
 impl Shown<'_> {
@@ -248,15 +252,15 @@ impl Shown<'_> {
 }
 
 fn compose_everything(ui: &mut Ui, shown: &Shown<'_>, opener: &Opener) {
-    if !shown.found.windows.is_empty() {
-        let row = WindowRow {
-            windows: &shown.found.windows,
-            selected: shown.selected_in(Section::Windows),
-            width: shown.room.grid_width,
-            tallest: shown.room.tallest_picture,
-        };
-        window_row::compose(ui, &row, opener);
-    }
+    let preview = WorkspacePreview {
+        stacked: shown.stacked,
+        selected: (shown.selected_in(Section::Windows))
+            .and_then(|index| shown.found.windows.get(index))
+            .map(|window| window.address),
+        monitor: shown.monitor,
+        wallpaper: shown.wallpaper.map(|wallpaper| &wallpaper.workspace_preview),
+    };
+    workspace_preview::compose(ui, &preview, opener);
     app_grid::compose(ui, &shown.app_grid(), Modifier::new().weight(1.0), opener);
 }
 

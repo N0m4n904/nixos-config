@@ -2,7 +2,7 @@
 use super::shown::ShownWindow;
 use lavashell::prelude::*;
 
-const ROUNDING: Dp = Dp::new(10.0);
+pub const ROUNDING: Dp = Dp::new(10.0);
 const FILL: Color = Color::rgba(0x00_00_00, 0x4d);
 const EDGE: Color = Color::rgba(0xff_ff_ff, 0x1f);
 const EDGE_WIDTH: Dp = Dp::new(1.0);

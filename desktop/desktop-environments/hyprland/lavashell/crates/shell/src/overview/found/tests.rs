@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::*;
-use hyprland_ipc::{WindowAddressRefusal, WindowSize};
+use hyprland_ipc::WindowAddressRefusal;
+use lavashell::prelude::{Dp, Rect};
 use hyprland_shell_data::apps::{App, DesktopId, DesktopIdRefusal};
 
 #[derive(Debug, thiserror::Error)]
@@ -28,16 +29,26 @@ fn app(file_name: &str, name: &str) -> Result<ShownApp, DesktopIdRefusal> {
 
 fn window(address: &str, title: &str, app_name: &str) -> Result<ShownWindow, WindowAddressRefusal> {
     Ok(ShownWindow {
+        monitor: Some("AW3423DW".to_owned()),
+        workspace_area: None,
         address: address.parse()?,
         title: title.to_owned(),
         app_name: app_name.to_owned(),
         icon: None,
-        size: WindowSize {
-            width: 1280,
-            height: 720,
-        },
         picture: None,
     })
+}
+
+fn at_left(left: f64, window: ShownWindow) -> ShownWindow {
+    ShownWindow {
+        workspace_area: Some(Rect::new(
+            Dp::new(left),
+            Dp::new(40.0),
+            Dp::new(1700.0),
+            Dp::new(1390.0),
+        )),
+        ..window
+    }
 }
 
 fn installed() -> Result<Vec<ShownApp>, DesktopIdRefusal> {
@@ -50,16 +61,22 @@ fn installed() -> Result<Vec<ShownApp>, DesktopIdRefusal> {
 
 fn open() -> Result<Vec<ShownWindow>, WindowAddressRefusal> {
     Ok(vec![
-        window(
-            "0x5d9cc9e04a80",
-            "Hyprland Wiki — Zen Browser",
-            "Zen Browser (Beta)",
-        )?,
-        window(
-            "0x5d9cc9cf1200",
-            "noah@triceratops: ~/Documents",
-            "Terminal",
-        )?,
+        at_left(
+            1730.0,
+            window(
+                "0x5d9cc9e04a80",
+                "Hyprland Wiki — Zen Browser",
+                "Zen Browser (Beta)",
+            )?,
+        ),
+        at_left(
+            10.0,
+            window(
+                "0x5d9cc9cf1200",
+                "noah@triceratops: ~/Documents",
+                "Terminal",
+            )?,
+        ),
         window("0x5d9cc9e1b3c0", "Release notes", "Text Editor")?,
     ])
 }
@@ -81,14 +98,18 @@ fn names(found: &Found<'_>) -> Vec<String> {
 }
 
 #[test]
-fn without_search_text_every_app_and_window_is_found_in_order() -> TestResult {
+fn without_search_text_every_app_and_the_shown_workspace_from_left_to_right_are_found()
+-> TestResult {
     let (apps, windows) = (installed()?, open()?);
     let found = Found::of(&apps, &windows, None);
     assert_eq!(
         names(&found),
         ["Terminal", "Telegram", "Zen Browser (Beta)"]
     );
-    assert_eq!(titles(&found).len(), 3);
+    assert_eq!(
+        titles(&found),
+        ["noah@triceratops: ~/Documents", "Hyprland Wiki — Zen Browser"]
+    );
     Ok(())
 }
 
@@ -129,8 +150,8 @@ fn a_selected_app_launches_and_a_selected_window_gets_focus() -> TestResult {
     );
     assert_eq!(
         command(Section::Windows, 1),
-        Some(WindowCommand::Focus("0x5d9cc9cf1200".parse()?))
+        Some(WindowCommand::Focus("0x5d9cc9e04a80".parse()?))
     );
-    assert_eq!(command(Section::Windows, 3), None);
+    assert_eq!(command(Section::Windows, 2), None);
     Ok(())
 }
