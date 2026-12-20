@@ -139,7 +139,6 @@
           modules = baseModules ++ [
             generalHome
             ./desktop/desktop.nix
-            ./desktop/desktop-environments/gnome/gnome.nix
             ./desktop/desktop-environments/hyprland/hyprland.nix
           ];
         };

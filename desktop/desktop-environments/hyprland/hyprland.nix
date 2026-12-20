@@ -39,10 +39,12 @@ let
     text = ''exec ${lib.getExe' hyprland-lavashell "hyprland-lockscreen"} "$@"'';
   };
 
-  # GNOME also reaches graphical-session.target, so anything hung off it would come
-  # up during a GNOME login too - a second polkit agent, a workspace daemon polling a
-  # compositor that isn't there, a bar drawn over GNOME Shell. Hyprland-side units are
-  # therefore pulled in by a target of their own, which only Hyprland starts.
+  # A GNOME session reaches graphical-session.target too, so anything hung off it
+  # would come up during a GNOME login as well - a second polkit agent, a workspace
+  # daemon polling a compositor that isn't there, a bar drawn over GNOME Shell.
+  # Hyprland-side units are therefore pulled in by a target of their own, which only
+  # Hyprland starts. No host runs GNOME beside Hyprland any more, so these units can
+  # go back to graphical-session.target.
   sessionTarget = "hyprland-session.target";
   boundToSession.Install.WantedBy = lib.mkForce [ sessionTarget ];
 
@@ -57,14 +59,10 @@ in
     ../gnome-apps.nix
   ];
 
-  # foundrix's hyprland component brings up greetd, whose unit is aliased to
-  # display-manager.service - the unit GDM already owns, so enabling both breaks
-  # activation. Hyprland is an additional session on this host rather than a
-  # replacement, so GDM stays the display manager and offers "Hyprland (UWSM)"
-  # in its session picker.
-  services.greetd.enable = lib.mkForce false;
-
-  hyprlandGreeter.wallpaper = wallpaper;
+  hyprlandGreeter = {
+    enable = true;
+    inherit wallpaper;
+  };
 
   # NetworkState reads the network through "jc nmcli device status" and
   # "jc ip route get", so without jc on PATH the network panel and its tiles have
@@ -232,15 +230,6 @@ in
         ];
       };
     };
-
-    # xdg-desktop-portal stops at the first directory holding a matching file and
-    # reads ~/.config before /etc, so the portals.conf GNOME puts there shadows the
-    # system-wide hyprland-portals.conf. It prefers GNOME's backend, which under
-    # Hyprland serves settings only, so file choosers and print dialogs never open.
-    xdg.portal.config.hyprland.default = [
-      "hyprland"
-      "gtk"
-    ];
 
     systemd.user = {
       targets.hyprland-session.Unit = {
