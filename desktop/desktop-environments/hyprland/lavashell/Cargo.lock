@@ -965,6 +965,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "hyprland-greeter"
+version = "0.1.0"
+dependencies = [
+ "async-channel",
+ "async-io",
+ "env_logger",
+ "futures-lite",
+ "hyprland-shell-auth",
+ "hyprland-shell-data",
+ "hyprland-unlock-scene",
+ "hyprland-unlock-screens",
+ "jiff",
+ "lavashell",
+ "log",
+ "thiserror 2.0.21",
+ "zbus",
+ "zeroize",
+]
+
+[[package]]
 name = "hyprland-ipc"
 version = "0.1.0"
 dependencies = [

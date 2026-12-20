@@ -4,6 +4,7 @@ resolver = "3"
 members = [
     "crates/frame",
     "crates/glass",
+    "crates/greeter",
     "crates/hyprland-ipc",
     "crates/lockscreen",
     "crates/pictures",
