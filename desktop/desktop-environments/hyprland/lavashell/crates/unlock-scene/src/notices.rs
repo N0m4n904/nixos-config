@@ -57,13 +57,12 @@ fn compose_app(ui: &mut Ui, app: &NotifyingApp) {
             .font_weight(FontWeight::SEMI_BOLD)
             .color(tint::TEXT);
         ui.text(app.name.as_str(), name);
+        let round = Corners::all(COUNT_HEIGHT / 2.0);
         let badge = Modifier::new()
             .height(COUNT_HEIGHT)
             .min_size(COUNT_HEIGHT, COUNT_HEIGHT)
-            .material(
-                glass::button(COUNT_HEIGHT),
-                Corners::all(COUNT_HEIGHT / 2.0),
-            )
+            .material(glass::button(COUNT_HEIGHT), round)
+            .clip(round)
             .background(COUNT_FILL)
             .padding_xy(COUNT_PADDING, Dp::ZERO)
             .align_items(Align::Center);
