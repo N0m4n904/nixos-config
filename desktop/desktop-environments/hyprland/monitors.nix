@@ -25,7 +25,9 @@ rec {
   # makes it flicker. The BenQ reports no VRR capability at all.
   #
   # Only the Dell's panel shows 10 bits per colour and HDR, so only it asks for
-  # them; HDR output needs the 10 bits.
+  # them; HDR output needs the 10 bits. Over DisplayPort the panel receives 10
+  # bits only up to 144 Hz. At its 175 Hz mode amdgpu sends 8, which bands dark
+  # gradients under HDR.
   rules = [
     {
       output = "desc:ViewSonic Corporation XG2401 SERIES";
@@ -36,7 +38,7 @@ rec {
     }
     {
       output = "desc:${main}";
-      mode = "3440x1440@175";
+      mode = "3440x1440@144";
       position = "1920x0";
       scale = 1;
       bitdepth = 10;
