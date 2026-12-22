@@ -46,7 +46,7 @@ rec {
       # about as bright as the panel's SDR mode instead of Hyprland's 80 nits.
       sdr_eotf = "gamma22";
       sdr_max_luminance = 250;
-      sdrsaturation = 1.1;
+      sdrsaturation = 1.3;
     }
     {
       output = "desc:BNQ BenQ EW2440L";
