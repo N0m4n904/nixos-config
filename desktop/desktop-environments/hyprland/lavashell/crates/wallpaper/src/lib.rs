@@ -4,7 +4,7 @@ mod backdrop;
 mod files;
 mod prepared;
 
-pub use backdrop::{BASE, draw_backdrop};
+pub use backdrop::{BASE, draw_backdrop, draw_wallpaper};
 pub use files::{ChoiceRefused, WallpaperFiles, WallpaperUnset};
 use image::imageops::FilterType;
 use image::{DynamicImage, ImageDecoder, ImageError, ImageReader, RgbaImage};

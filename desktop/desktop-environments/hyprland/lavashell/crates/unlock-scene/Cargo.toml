@@ -11,6 +11,7 @@ workspace = true
 
 [dependencies]
 hyprland-glass.workspace = true
+hyprland-glass-text.workspace = true
 hyprland-shell-data.workspace = true
 jiff.workspace = true
 lavashell.workspace = true

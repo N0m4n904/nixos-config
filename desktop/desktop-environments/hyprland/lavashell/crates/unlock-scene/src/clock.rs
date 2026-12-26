@@ -1,35 +1,35 @@
 // SPDX-License-Identifier: GPL-3.0-only
+use crate::writing::Writing;
 use hyprland_glass::tint;
+use hyprland_glass_text::GlassStyle;
 use jiff::ZonedDateTime;
 use lavashell::prelude::*;
 
-const DATE: &str = "%A, %-d %B";
-const TIME: &str = "%H:%M";
-const DATE_SIZE: Sp = Sp::new(22.0);
-const TIME_SIZE: Sp = Sp::new(140.0);
-const TIME_TRACKING: Em = Em::new(-0.025);
-const DATE_TO_TIME: Dp = Dp::new(2.0);
+const DATE_FORMAT: &str = "%A, %-d %B";
+const TIME_FORMAT: &str = "%H:%M";
+pub const HEIGHT: Dp = Dp::new(256.0);
+const DATE_BASELINE: Dp = Dp::new(26.0);
+const TIME_BASELINE: Dp = Dp::new(218.0);
+const DATE: GlassStyle = GlassStyle {
+    size: Dp::new(26.0),
+    weight: FontWeight::SEMI_BOLD,
+    tracking: Em::ZERO,
+    ink: tint::TEXT,
+    ink_share: 0.6,
+};
+const TIME: GlassStyle = GlassStyle {
+    size: Dp::new(200.0),
+    weight: FontWeight::BOLD,
+    tracking: Em::new(-0.03),
+    ink: tint::TEXT,
+    ink_share: 0.24,
+};
 
-pub fn compose(ui: &mut Ui, clock: &State<Option<ZonedDateTime>>) {
+pub fn write(ui: &mut Ui, clock: &State<Option<ZonedDateTime>>, writing: &Writing<'_>) {
     let Some(now) = clock.get() else {
         return;
     };
-    let lines = Modifier::new().align_items(Align::Center).gap(DATE_TO_TIME);
-    ui.column(lines, |ui| {
-        let date = Modifier::new()
-            .font_size(DATE_SIZE)
-            .font_weight(FontWeight::SEMI_BOLD)
-            .color(tint::SECONDARY);
-        ui.text(now.strftime(DATE).to_string(), date);
-        let style = TextStyle {
-            letter_spacing: TIME_TRACKING,
-            ..ui.local(&TEXT_STYLE)
-        };
-        let time = Modifier::new()
-            .text_style(style)
-            .font_size(TIME_SIZE)
-            .font_weight(FontWeight::BOLD)
-            .color(tint::TEXT);
-        ui.text(now.strftime(TIME).to_string(), time);
-    });
+    let text = |format| now.strftime(format).to_string();
+    writing.write(ui, "date", text(DATE_FORMAT), DATE, DATE_BASELINE);
+    writing.write(ui, "time", text(TIME_FORMAT), TIME, TIME_BASELINE);
 }

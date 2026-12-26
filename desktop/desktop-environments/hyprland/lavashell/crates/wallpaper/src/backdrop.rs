@@ -6,6 +6,16 @@ use lavashell::prelude::*;
 const SHADE: Color = Color::rgba(0x03_06_0d, 0x59);
 pub const BASE: Color = Color::rgb(0x03_06_0d);
 
+pub fn draw_wallpaper(ui: &mut Ui, wallpaper: Option<&Image>) {
+    let size = ui.viewport().size;
+    let area = Modifier::new().fill_max_width().fill_max_height();
+    ui.stack(area.background(BASE), |ui| {
+        if let Some(wallpaper) = wallpaper {
+            ui.image(wallpaper.clone(), size, ImageFit::cover(), Modifier::new());
+        }
+    });
+}
+
 pub fn draw_backdrop(ui: &mut Ui, backdrop: Option<&Image>, fade: Modifier) {
     let size = ui.viewport().size;
     let area = Modifier::new().fill_max_width().fill_max_height();

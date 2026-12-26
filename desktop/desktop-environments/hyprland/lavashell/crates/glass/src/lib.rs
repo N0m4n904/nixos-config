@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #![forbid(unsafe_code)]
+mod pane;
 pub mod tint;
 pub mod type_size;
 
 use lavashell::prelude::*;
+pub use pane::{PaneTint, button_on_pane, pane};
 use std::time::Duration;
 
 const HAIRLINE: NonNegativeDp = constant!(NonNegativeDp::try_new(Dp::new(1.0)));

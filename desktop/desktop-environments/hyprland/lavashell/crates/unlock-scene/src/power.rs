@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use crate::{Login, copy, icons};
-use hyprland_glass::{self as glass, tint};
+use crate::{Login, copy, icons, pane};
+use hyprland_glass::{PaneTint, tint};
 use hyprland_shell_data::power::PowerCommand;
 use lavashell::prelude::*;
 
@@ -55,9 +55,7 @@ pub fn compose(ui: &mut Ui, login: &Login) {
 fn compose_button(ui: &mut Ui, login: &Login, button: PowerButton) {
     let control_power = login.control_power.clone();
     let command = button.command;
-    let pill = Modifier::new()
-        .height(HEIGHT)
-        .material(glass::button(HEIGHT), Corners::all(HEIGHT / 2.0))
+    let pill = pane::pill(ui, HEIGHT, PaneTint::Clear)
         .padding_xy(PADDING, Dp::ZERO)
         .gap(ICON_TO_LABEL)
         .align_items(Align::Center)

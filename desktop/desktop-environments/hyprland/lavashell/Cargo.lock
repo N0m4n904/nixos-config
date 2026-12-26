@@ -1012,6 +1012,7 @@ dependencies = [
  "async-io",
  "env_logger",
  "futures-lite",
+ "hyprland-glass-text",
  "hyprland-shell-auth",
  "hyprland-shell-data",
  "hyprland-unlock-scene",
@@ -1041,6 +1042,7 @@ dependencies = [
  "async-io",
  "env_logger",
  "futures-lite",
+ "hyprland-glass-text",
  "hyprland-pictures",
  "hyprland-shell-auth",
  "hyprland-shell-data",
@@ -1144,6 +1146,7 @@ name = "hyprland-unlock-scene"
 version = "0.1.0"
 dependencies = [
  "hyprland-glass",
+ "hyprland-glass-text",
  "hyprland-shell-data",
  "jiff",
  "lavashell",
@@ -1156,6 +1159,7 @@ dependencies = [
 name = "hyprland-unlock-screens"
 version = "0.1.0"
 dependencies = [
+ "hyprland-glass-text",
  "hyprland-ipc",
  "hyprland-unlock-scene",
  "hyprland-wallpaper",

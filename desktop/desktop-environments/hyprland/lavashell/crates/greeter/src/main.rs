@@ -54,7 +54,14 @@ fn greet() -> Result<(), GreeterError> {
         }
     });
     let scene = UnlockScene::new(actions, Purpose::LogIn(login));
-    let screens = UnlockScreens::new(scene.clone(), settings.screens.main_monitor.clone());
+    let (glass_orders, ordered) = mpsc::channel();
+    let screens = UnlockScreens::new(
+        scene.clone(),
+        settings.screens.main_monitor.clone(),
+        glass_orders,
+    );
+    let written = screens.clone();
+    let glass = app.on_message(move |line| written.show(line));
     let shown = screens.clone();
     app.layers_per_output(move |output| {
         let screens = shown.clone();
@@ -83,6 +90,13 @@ fn greet() -> Result<(), GreeterError> {
     })?;
     spawn("greeter-monitors", move || {
         hyprland_unlock_screens::follow(&settings.screens, &readings);
+    })?;
+    spawn("greeter-glass", move || {
+        hyprland_glass_text::write_orders(ordered, |line| {
+            if let Err(refusal) = glass.send(line) {
+                log::debug!("the greeter ended before its text was written: {refusal}");
+            }
+        });
     })?;
     let ended = session_started.clone();
     lavashell::run(

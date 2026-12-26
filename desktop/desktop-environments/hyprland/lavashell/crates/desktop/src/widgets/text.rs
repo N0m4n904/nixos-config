@@ -80,7 +80,10 @@ impl Canvas<'_> {
                 across: Across::InkStartsAt(start + gap),
                 baseline: self.bottom - above_bottom,
             };
-            let Some(end) = self.lines.compose(ui, (key, place), line, self.wallpaper) else {
+            let Some(end) = self
+                .lines
+                .compose(ui, (key, place), line, Some(self.wallpaper))
+            else {
                 return;
             };
             start = end;

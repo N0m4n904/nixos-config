@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use crate::{NotifyingApp, copy, icons};
-use hyprland_glass::{self as glass, tint};
+use crate::{NotifyingApp, copy, icons, pane};
+use hyprland_glass::{self as glass, PaneTint, tint};
 use lavashell::prelude::*;
 
 const HEIGHT: Dp = Dp::new(56.0);
@@ -12,7 +12,6 @@ const NAME_SIZE: Sp = Sp::new(15.0);
 const COUNT_HEIGHT: Dp = Dp::new(24.0);
 const COUNT_PADDING: Dp = Dp::new(6.0);
 const COUNT_SIZE: Sp = Sp::new(13.0);
-const COUNT_FILL: Color = Color::rgba(0xff_ff_ff, 0x29);
 
 pub fn compose(ui: &mut Ui, apps: &State<Vec<NotifyingApp>>, gap_above: Dp) -> bool {
     let apps = apps.get();
@@ -20,9 +19,7 @@ pub fn compose(ui: &mut Ui, apps: &State<Vec<NotifyingApp>>, gap_above: Dp) -> b
         return false;
     }
     ui.spacer(Dp::ZERO, gap_above, Modifier::new());
-    let pill = Modifier::new()
-        .height(HEIGHT)
-        .material(glass::card(HEIGHT), Corners::all(HEIGHT / 2.0))
+    let pill = pane::pill(ui, HEIGHT, PaneTint::Clear)
         .padding_xy(PADDING, Dp::ZERO)
         .gap(PADDING)
         .align_items(Align::Center)
@@ -35,7 +32,7 @@ pub fn compose(ui: &mut Ui, apps: &State<Vec<NotifyingApp>>, gap_above: Dp) -> b
         ui.icon(
             icons::bell(),
             options,
-            Modifier::new().color(tint::SECONDARY),
+            Modifier::new().color(tint::SECONDARY_ON_PANE),
         );
         for app in &apps {
             compose_app(ui, app);
@@ -61,15 +58,19 @@ fn compose_app(ui: &mut Ui, app: &NotifyingApp) {
         let badge = Modifier::new()
             .height(COUNT_HEIGHT)
             .min_size(COUNT_HEIGHT, COUNT_HEIGHT)
-            .material(glass::button(COUNT_HEIGHT), round)
+            .material(glass::button_on_pane(COUNT_HEIGHT), round)
             .clip(round)
-            .background(COUNT_FILL)
             .padding_xy(COUNT_PADDING, Dp::ZERO)
             .align_items(Align::Center);
         let count = Modifier::new()
             .font_size(COUNT_SIZE)
             .font_weight(FontWeight::BOLD)
             .color(tint::TEXT);
-        ui.row(badge, |ui| ui.text(app.count.to_string(), count));
+        ui.column(badge, |ui| {
+            let around = Modifier::new().weight(1.0);
+            ui.spacer(Dp::ZERO, Dp::ZERO, around.clone());
+            ui.text(app.count.to_string(), count);
+            ui.spacer(Dp::ZERO, Dp::ZERO, around);
+        });
     });
 }

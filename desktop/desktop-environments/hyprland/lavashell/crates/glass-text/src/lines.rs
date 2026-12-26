@@ -24,7 +24,7 @@ struct Slot {
 #[derive(PartialEq)]
 struct Ordered {
     line: GlassLine,
-    wallpaper: UniqueId,
+    wallpaper: Option<UniqueId>,
     viewport: Viewport,
 }
 
@@ -54,7 +54,7 @@ impl GlassLines {
         ui: &mut Ui,
         key: impl Hash,
         line: GlassLine,
-        wallpaper: &Image,
+        wallpaper: Option<&Image>,
     ) -> Option<Dp> {
         let slot = ui.state(key, || self.open_slot()).peek();
         self.order(&slot, line, wallpaper, ui.viewport());
@@ -77,10 +77,10 @@ impl GlassLines {
         slot
     }
 
-    fn order(&self, slot: &Slot, line: GlassLine, wallpaper: &Image, viewport: Viewport) {
+    fn order(&self, slot: &Slot, line: GlassLine, wallpaper: Option<&Image>, viewport: Viewport) {
         let wanted = Ordered {
             line,
-            wallpaper: wallpaper.id(),
+            wallpaper: wallpaper.map(Image::id),
             viewport,
         };
         if slot.ordered.borrow().as_ref() == Some(&wanted) {
@@ -89,7 +89,7 @@ impl GlassLines {
         let order = GlassOrder {
             slot: slot.id.clone(),
             line: wanted.line.clone(),
-            wallpaper: wallpaper.clone(),
+            wallpaper: wallpaper.cloned(),
             viewport,
         };
         if self.orders.send(order).is_err() {

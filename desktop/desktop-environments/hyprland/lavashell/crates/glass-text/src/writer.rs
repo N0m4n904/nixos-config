@@ -9,11 +9,11 @@ use num_traits::ToPrimitive;
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Weak};
 
-/// A line to be written over a wallpaper that fills the viewport.
+/// A line to be written over a wallpaper that fills the viewport, or over black without one.
 pub struct GlassOrder {
     pub(crate) slot: UniqueId,
     pub(crate) line: GlassLine,
-    pub(crate) wallpaper: Image,
+    pub(crate) wallpaper: Option<Image>,
     pub(crate) viewport: Viewport,
 }
 
@@ -97,7 +97,10 @@ impl GlassWriter {
             pixels(surface.width, density),
             pixels(surface.height, density),
         ];
-        let behind = Behind::new(&order.wallpaper, surface)?;
+        let behind = match &order.wallpaper {
+            Some(wallpaper) => Behind::new(wallpaper, surface)?,
+            None => Behind::BLACK,
+        };
         let image = light(&relief, &behind, corner, size)?;
         Ok(GlassPicture {
             image,

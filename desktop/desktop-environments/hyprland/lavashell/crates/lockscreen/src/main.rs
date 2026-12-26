@@ -52,7 +52,14 @@ fn lock_session() -> Result<(), LockError> {
         leave: Box::new(move || unlocking.unlock()),
     };
     let scene = UnlockScene::new(actions, Purpose::Unlock(glance.clone()));
-    let screens = UnlockScreens::new(scene.clone(), settings.screens.main_monitor.clone());
+    let (glass_orders, ordered) = mpsc::channel();
+    let screens = UnlockScreens::new(
+        scene.clone(),
+        settings.screens.main_monitor.clone(),
+        glass_orders,
+    );
+    let written = screens.clone();
+    let glass = app.on_message(move |line| written.show(line));
     let lock_screens = screens.clone();
     app.session_lock(lock, move |monitor| {
         let screens = lock_screens.clone();
@@ -80,6 +87,13 @@ fn lock_session() -> Result<(), LockError> {
     });
     spawn("lock-monitors", move || {
         hyprland_unlock_screens::follow(&settings.screens, &readings);
+    });
+    spawn("lock-glass", move || {
+        hyprland_glass_text::write_orders(ordered, |line| {
+            if let Err(refusal) = glass.send(line) {
+                log::debug!("the lock ended before its text was written: {refusal}");
+            }
+        });
     });
     let typing = scene.clone();
     lavashell::run(app.input_filter(move |_, event| typing.take_keys(event)))?;

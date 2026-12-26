@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use crate::{COLUMN_WIDTH, SessionGlance, ShownMedia, copy, icons};
-use hyprland_glass::{self as glass, tint};
+use crate::{COLUMN_WIDTH, SessionGlance, ShownMedia, copy, icons, pane};
+use hyprland_glass::{self as glass, PaneTint, tint};
 use hyprland_shell_data::media::MediaCommand;
 use lavashell::prelude::*;
 
@@ -34,12 +34,10 @@ pub fn compose(ui: &mut Ui, glance: &SessionGlance, gap_above: Dp) {
         return;
     };
     ui.spacer(Dp::ZERO, gap_above, Modifier::new());
-    let card = Modifier::new()
+    let height = ART + PADDING.top + PADDING.bottom;
+    let at_first = Size::new(COLUMN_WIDTH, height);
+    let card = pane::shaped(ui, Corners::all(ROUNDING), at_first, PaneTint::Clear)
         .width(COLUMN_WIDTH)
-        .material(
-            glass::card(ART + PADDING.top + PADDING.bottom),
-            Corners::all(ROUNDING),
-        )
         .insets(PADDING)
         .gap(GAP)
         .align_items(Align::Center);
@@ -66,7 +64,7 @@ pub fn compose(ui: &mut Ui, glance: &SessionGlance, gap_above: Dp) {
             let artists = Modifier::new()
                 .max_lines(1)
                 .font_size(ARTIST_SIZE)
-                .color(tint::SECONDARY);
+                .color(tint::SECONDARY_ON_PANE);
             ui.text(playing.artists.join(ARTIST_SEPARATOR), artists);
         });
         let controls = [
@@ -101,7 +99,7 @@ fn compose_control(ui: &mut Ui, glance: &SessionGlance, control: Control) {
     let (material, tint) = if control.main {
         (glass::lit(CONTROL), tint::ON_LIT)
     } else {
-        (glass::button(CONTROL), tint::TEXT)
+        (glass::button_on_pane(CONTROL), tint::TEXT)
     };
     let button = Modifier::new()
         .material(material, Corners::all(CONTROL / 2.0))

@@ -30,6 +30,15 @@ pub enum LettersUnlit {
 }
 
 impl<'image> Behind<'image> {
+    pub const BLACK: Self = Self {
+        pixels: &[[0, 0, 0, u8::MAX]],
+        size: PixelSize {
+            width: 1,
+            height: 1,
+        },
+        per_surface_pixel: [1.0; 2],
+    };
+
     pub fn new(picture: &'image Image, surface: [f32; 2]) -> Result<Self, LettersUnlit> {
         let ImageContent::Pixels {
             pixels,

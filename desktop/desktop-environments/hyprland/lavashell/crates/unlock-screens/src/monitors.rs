@@ -7,7 +7,7 @@ use lavashell::prelude::{Image, MessageSender};
 use std::collections::HashMap;
 
 pub enum MonitorReading {
-    Backdrops(HashMap<String, Image>),
+    Wallpapers(HashMap<String, Image>),
     MainMonitorPresent(bool),
 }
 
@@ -20,7 +20,7 @@ pub fn follow<R: From<MonitorReading>>(settings: &ScreenSettings, readings: &Mes
         }
     };
     let mut wallpapers = (settings.wallpaper.clone())
-        .map(|files| PreparedWallpapers::new(files, Wallpaper::backdrop));
+        .map(|files| PreparedWallpapers::new(files, Wallpaper::filling));
     let mut report = |monitors: &[Monitor]| {
         let present = settings.main_monitor.as_ref().is_some_and(|main| {
             monitors
@@ -33,7 +33,7 @@ pub fn follow<R: From<MonitorReading>>(settings: &ScreenSettings, readings: &Mes
             .as_mut()
             .and_then(|wallpapers| wallpapers.changed(&pixels))
         {
-            sent = sent.and(readings.send(MonitorReading::Backdrops(prepared).into()));
+            sent = sent.and(readings.send(MonitorReading::Wallpapers(prepared).into()));
         }
         sent.is_ok()
     };

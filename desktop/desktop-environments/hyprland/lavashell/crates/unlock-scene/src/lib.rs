@@ -11,14 +11,18 @@ mod field;
 mod icons;
 mod media;
 mod notices;
+mod pane;
 mod power;
+mod writing;
 
 use entry::PasswordEntry;
+use hyprland_glass_text::GlassLines;
 use hyprland_shell_data::media::{MediaCommand, NowPlaying};
 use hyprland_shell_data::power::PowerCommand;
 use jiff::ZonedDateTime;
 use lavashell::prelude::*;
 use std::rc::Rc;
+use writing::Writing;
 use zeroize::Zeroizing;
 
 const CLOCK_TO_NOTICES: Dp = Dp::new(48.0);
@@ -193,37 +197,61 @@ impl UnlockScene {
     }
 }
 
-pub fn compose_column(ui: &mut Ui, scene: &UnlockScene, backdrop: impl FnOnce(&mut Ui)) {
+pub fn compose_column(
+    ui: &mut Ui,
+    scene: &UnlockScene,
+    lines: &GlassLines,
+    wallpaper: Option<&Image>,
+) {
     let screen = Modifier::new().fill_max_width().fill_max_height();
+    let height = ui.state("column-height", || None);
+    let measured = height.clone();
     ui.stack(screen.clone(), |ui| {
-        backdrop(ui);
-        let column = screen.align_items(Align::Center);
-        ui.column(column, |ui| {
+        ui.column(screen.align_items(Align::Center), |ui| {
             ui.spacer(Dp::ZERO, Dp::ZERO, Modifier::new().weight(1.0));
-            clock::compose(ui, &scene.clock);
-            match &scene.purpose {
-                Purpose::Unlock(glance) => {
-                    if notices::compose(ui, &glance.notifying_apps, CLOCK_TO_NOTICES) {
-                        ui.spacer(Dp::ZERO, NOTICES_TO_FIELD, Modifier::new());
-                    } else {
-                        ui.spacer(Dp::ZERO, CLOCK_TO_NOTICES, Modifier::new());
-                    }
-                    field::compose(ui, scene);
-                    media::compose(ui, glance, FIELD_TO_MEDIA);
-                }
-                Purpose::LogIn(login) => {
-                    ui.spacer(Dp::ZERO, CLOCK_TO_NOTICES, Modifier::new());
-                    account::compose(ui, &login.display_name);
-                    ui.spacer(Dp::ZERO, ACCOUNT_TO_FIELD, Modifier::new());
-                    field::compose(ui, scene);
-                }
-            }
+            let column = Modifier::new()
+                .align_items(Align::Center)
+                .on_measure(move |size| measured.set_if_changed(Some(size.height)));
+            ui.column(column, |ui| compose_blocks(ui, scene));
             ui.spacer(Dp::ZERO, Dp::ZERO, Modifier::new().weight(1.0));
         });
+        if let Some(height) = height.get() {
+            let writing = Writing {
+                lines,
+                wallpaper,
+                column_top: (ui.viewport().size.height - height) / 2.0,
+            };
+            clock::write(ui, &scene.clock, &writing);
+            if let Purpose::LogIn(login) = &scene.purpose {
+                let account_top = clock::HEIGHT + CLOCK_TO_NOTICES;
+                account::write_name(ui, &login.display_name, account_top, &writing);
+            }
+        }
         if let Purpose::LogIn(login) = &scene.purpose {
             power::compose(ui, login);
         }
     });
+}
+
+fn compose_blocks(ui: &mut Ui, scene: &UnlockScene) {
+    ui.spacer(Dp::ZERO, clock::HEIGHT, Modifier::new());
+    match &scene.purpose {
+        Purpose::Unlock(glance) => {
+            if notices::compose(ui, &glance.notifying_apps, CLOCK_TO_NOTICES) {
+                ui.spacer(Dp::ZERO, NOTICES_TO_FIELD, Modifier::new());
+            } else {
+                ui.spacer(Dp::ZERO, CLOCK_TO_NOTICES, Modifier::new());
+            }
+            field::compose(ui, scene);
+            media::compose(ui, glance, FIELD_TO_MEDIA);
+        }
+        Purpose::LogIn(login) => {
+            ui.spacer(Dp::ZERO, CLOCK_TO_NOTICES, Modifier::new());
+            account::compose(ui, &login.display_name);
+            ui.spacer(Dp::ZERO, ACCOUNT_TO_FIELD, Modifier::new());
+            field::compose(ui, scene);
+        }
+    }
 }
 
 fn is_pointer(event: &InputEvent) -> bool {

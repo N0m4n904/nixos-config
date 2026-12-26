@@ -2,8 +2,8 @@
 #[cfg(test)]
 mod tests;
 
-use crate::{COLUMN_WIDTH, CheckOutcome, CheckState, UnlockScene, copy, icons};
-use hyprland_glass::{self as glass, tint};
+use crate::{COLUMN_WIDTH, CheckOutcome, CheckState, UnlockScene, copy, icons, pane};
+use hyprland_glass::{self as glass, PaneTint, tint};
 use lavashell::prelude::*;
 use std::time::Duration;
 
@@ -24,7 +24,8 @@ const READY_GLOW_TINT: Color = Color::rgba(0x5e_b6_f7, 0x59);
 const WRONG_GLOW_TINT: Color = Color::rgba(0xff_8a_80, 0x59);
 const CARET_BLINK: Duration = Duration::from_millis(530);
 const FIELD_TO_MESSAGE: Dp = Dp::new(10.0);
-const MESSAGE_HEIGHT: Dp = Dp::new(22.0);
+const MESSAGE_HEIGHT: Dp = Dp::new(32.0);
+const MESSAGE_PADDING: Dp = Dp::new(16.0);
 const MESSAGE_SIZE: Sp = Sp::new(14.0);
 const MESSAGE_ICON: Dp = Dp::new(16.0);
 const MESSAGE_GAP: Dp = Dp::new(6.0);
@@ -97,9 +98,10 @@ fn rim(check: CheckState, takes_typing: bool) -> Rim {
 
 fn compose_field(ui: &mut Ui, scene: &UnlockScene, check: CheckState) {
     let corners = Corners::all(HEIGHT / 2.0);
+    let size = Size::new(COLUMN_WIDTH, HEIGHT);
     let mut well = Modifier::new()
-        .size(COLUMN_WIDTH, HEIGHT)
-        .material(glass::field(), corners);
+        .size(size.width, size.height)
+        .material(glass::pane(size, PaneTint::Clear), corners);
     let takes_typing = scene.takes_typing();
     if let Some((edge, glow)) = rim(check, takes_typing).tints() {
         well = (well.border(edge, RIM, corners)).outline(glow, GLOW, corners, Dp::ZERO);
@@ -130,7 +132,9 @@ fn compose_field(ui: &mut Ui, scene: &UnlockScene, check: CheckState) {
                 compose_caret(ui);
             }
             if typed == 0 {
-                let placeholder = Modifier::new().font_size(TEXT_SIZE).color(tint::MUTED);
+                let placeholder = Modifier::new()
+                    .font_size(TEXT_SIZE)
+                    .color(tint::MUTED_ON_PANE);
                 ui.text(copy::PASSWORD_PLACEHOLDER, placeholder);
             }
         });
@@ -157,7 +161,7 @@ fn compose_go(ui: &mut Ui, scene: &UnlockScene, lit: bool, check: CheckState) {
     let (material, tint) = if lit || busy {
         (glass::lit(GO), tint::ON_LIT)
     } else {
-        (glass::button(GO), tint::MUTED)
+        (glass::button_on_pane(GO), tint::MUTED_ON_PANE)
     };
     let mut button = Modifier::new()
         .material(material, round)
@@ -180,21 +184,25 @@ fn compose_go(ui: &mut Ui, scene: &UnlockScene, lit: bool, check: CheckState) {
 }
 
 fn compose_message(ui: &mut Ui, message: Message) {
-    let line = Modifier::new()
-        .height(MESSAGE_HEIGHT)
-        .gap(MESSAGE_GAP)
-        .align_items(Align::Center);
     let (text, tint, weight) = match message {
         Message::None => return ui.spacer(Dp::ZERO, MESSAGE_HEIGHT, Modifier::new()),
         Message::CapsLock => (copy::CAPS_LOCK_ON, tint::AMBER, FontWeight::NORMAL),
-        Message::Rejected => (copy::REJECTED, tint::ERROR, FontWeight::SEMI_BOLD),
+        Message::Rejected => (copy::REJECTED, tint::ERROR_ON_PANE, FontWeight::SEMI_BOLD),
         Message::RejectedWithCapsLock => (
             copy::REJECTED_WITH_CAPS_LOCK,
-            tint::ERROR,
+            tint::ERROR_ON_PANE,
             FontWeight::SEMI_BOLD,
         ),
-        Message::Uncheckable => (copy::UNCHECKABLE, tint::ERROR, FontWeight::SEMI_BOLD),
+        Message::Uncheckable => (
+            copy::UNCHECKABLE,
+            tint::ERROR_ON_PANE,
+            FontWeight::SEMI_BOLD,
+        ),
     };
+    let line = pane::pill(ui, MESSAGE_HEIGHT, PaneTint::Smoky)
+        .padding_xy(MESSAGE_PADDING, Dp::ZERO)
+        .gap(MESSAGE_GAP)
+        .align_items(Align::Center);
     ui.row(line, |ui| {
         if message == Message::CapsLock {
             let options = IconOptions {
