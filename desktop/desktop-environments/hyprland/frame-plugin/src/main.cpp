@@ -9,6 +9,7 @@
 #include "TitleBars.hpp"
 #include "TopBarZone.hpp"
 #include "WindowPlacements.hpp"
+#include "WindowShadows.hpp"
 #include "X11MoveResizeRequests.hpp"
 
 #include <hyprland/src/desktop/view/window/Window.hpp>
@@ -38,6 +39,7 @@ namespace {
         Frame::CEdgeSnap            edgeSnap{placements};
         Frame::CMaximizeRequests    maximizeRequests{placements};
         Frame::CPlacementReport     placementReport{placements};
+        Frame::CWindowShadows       windowShadows{placements};
         std::vector<CFunctionHook*> hooks;
         CFunctionHook*              mapWindowHook         = nullptr;
         CFunctionHook*              mouseMoveHook         = nullptr;

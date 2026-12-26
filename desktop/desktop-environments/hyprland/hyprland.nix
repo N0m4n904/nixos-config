@@ -134,6 +134,21 @@ in
           # gradient border would only repeat it around every window.
           general.border_size = lib.mkForce 0;
 
+          # Hyprland starts fading the shadow at its shifted edge, so a larger offset
+          # shows as a solid band below the window. The plugin takes the shadow away
+          # from snapped and maximized windows.
+          decoration.shadow = lib.mkForce {
+            enabled = true;
+            range = 40;
+            render_power = 2;
+            offset = [
+              0
+              2
+            ];
+            color = "rgba(00000080)";
+            color_inactive = "rgba(00000050)";
+          };
+
           misc.force_default_wallpaper = lib.mkForce defaultWallpaper;
         };
 

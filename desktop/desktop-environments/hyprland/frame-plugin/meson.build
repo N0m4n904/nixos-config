@@ -52,6 +52,7 @@ shared_module(
   'src/TitleBars.cpp',
   'src/TopBarZone.cpp',
   'src/WindowPlacements.cpp',
+  'src/WindowShadows.cpp',
   'src/X11MoveResizeRequests.cpp',
   frame_app_id_header,
   frame_geometry_header,
