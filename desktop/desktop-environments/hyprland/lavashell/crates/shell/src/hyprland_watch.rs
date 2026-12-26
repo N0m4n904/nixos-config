@@ -79,10 +79,12 @@ fn report_changes(
             Ok(WindowEvent::MonitorsChanged) => {
                 (reports.overview_requests).send(OverviewRequest::MonitorsChanged)?;
             }
+            Ok(WindowEvent::Opened(_) | WindowEvent::Closed(_)) => {
+                report_dock()?;
+                (reports.overview_requests).send(OverviewRequest::WindowsChanged)?;
+            }
             Ok(
-                WindowEvent::Opened(_)
-                | WindowEvent::Closed(_)
-                | WindowEvent::Moved(_)
+                WindowEvent::Moved(_)
                 | WindowEvent::FullscreenChanged
                 | WindowEvent::Placed { .. }
                 | WindowEvent::WorkspaceShown,

@@ -2,7 +2,7 @@
 use super::Opener;
 use super::item_look::item_look;
 use super::shown::ShownWindow;
-use super::window_picture;
+use super::{close_button, window_picture};
 use crate::window_commands::WindowCommand;
 use hyprland_glass::{tint, type_size};
 use lavashell::prelude::*;
@@ -61,15 +61,21 @@ fn source_of(window: &ShownWindow) -> String {
 
 fn compose_card(ui: &mut Ui, window: &ShownWindow, selected: bool, opener: &Opener) {
     let (opening, command) = (opener.clone(), WindowCommand::BringToFront(window.address));
+    let pointer = ui.state("pointer", InteractionState::default);
+    let hovered = pointer.with(|interaction| interaction.pointer.is_hovered_within());
     let card = item_look(CARD.height, ROUNDING, selected)
         .size(CARD.width, CARD.height)
         .padding(PADDING)
         .gap(CONTENT_GAP)
         .align_items(Align::Center)
         .accessible_name(window.title.clone())
+        .track_interaction(pointer)
         .on_activate(move |_| opening.open(command.clone()));
     ui.row(card, |ui| {
-        window_picture::compose(ui, window, THUMBNAIL);
+        let closing = &opener.actions;
+        close_button::compose_over(ui, window.address, THUMBNAIL, hovered, closing, |ui| {
+            window_picture::compose(ui, window, THUMBNAIL);
+        });
         ui.column(Modifier::new().width(TEXT_WIDTH).gap(TEXT_GAP), |ui| {
             let title = Modifier::new()
                 .max_lines(TITLE_LINES)

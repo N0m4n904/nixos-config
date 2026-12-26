@@ -2,7 +2,7 @@
 use super::Opener;
 use super::shown::ShownWindow;
 use super::spread::{CAPTION, Spread};
-use super::window_picture;
+use super::{close_button, window_picture};
 use crate::actions::Actions;
 use crate::sources::window_pictures::WantedPicture;
 use crate::window_commands::WindowCommand;
@@ -82,6 +82,8 @@ fn compose_window(
 ) {
     let (opening, command) = (opener.clone(), WindowCommand::BringToFront(window.address));
     let label = window.label();
+    let pointer = ui.state("pointer", InteractionState::default);
+    let hovered = pointer.with(|interaction| interaction.pointer.is_hovered_within());
     let placed = Modifier::new()
         .offset(picture.x - CAPTION_OVERHANG, picture.y)
         .size(
@@ -91,6 +93,7 @@ fn compose_window(
         .gap(CAPTION_GAP)
         .align_items(Align::Center)
         .accessible_name(label.clone())
+        .track_interaction(pointer)
         .on_activate(move |_| opening.open(command.clone()));
     ui.column(placed, |ui| {
         let corners = Corners::all(window_picture::ROUNDING);
@@ -100,7 +103,11 @@ fn compose_window(
             Modifier::new()
         };
         ui.column(ring, |ui| {
-            window_picture::compose(ui, window, Size::new(picture.width, picture.height));
+            let size = Size::new(picture.width, picture.height);
+            let closing = &opener.actions;
+            close_button::compose_over(ui, window.address, size, hovered, closing, |ui| {
+                window_picture::compose(ui, window, size);
+            });
         });
         let caption = Modifier::new().gap(ICON_GAP).align_items(Align::Center);
         ui.row(caption, |ui| {

@@ -8,6 +8,7 @@ use std::sync::mpsc::Receiver;
 pub enum WindowCommand {
     Launch(DesktopId),
     BringToFront(WindowAddress),
+    Close(WindowAddress),
     LogOut,
 }
 
@@ -40,6 +41,7 @@ impl WindowCommands<'_> {
                 instance.run_command(&line)?;
             }
             WindowCommand::BringToFront(window) => instance.bring_window_to_front(*window)?,
+            WindowCommand::Close(window) => instance.close_window(*window)?,
             WindowCommand::LogOut => instance.exit()?,
         }
         Ok(())

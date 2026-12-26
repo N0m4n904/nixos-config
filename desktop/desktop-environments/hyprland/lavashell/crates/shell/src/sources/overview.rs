@@ -13,6 +13,7 @@ use std::sync::mpsc::Receiver;
 pub enum OverviewRequest {
     Opened,
     MonitorsChanged,
+    WindowsChanged,
 }
 
 pub fn follow_overview(
@@ -27,13 +28,20 @@ pub fn follow_overview(
         icons: IconCache::default(),
         backdrops: PreparedWallpapers::new(sources.wallpaper.to_owned(), Wallpaper::backdrop),
     };
-    drop(lists.report_apps());
+    let mut catalog = lists.report_apps();
     drop(lists.report_backdrops());
     for request in requests {
-        let monitors = lists.report_backdrops();
-        if let OverviewRequest::Opened = request {
-            let catalog = lists.report_apps();
-            lists.report_windows(&catalog, &monitors);
+        match request {
+            OverviewRequest::Opened => {
+                catalog = lists.report_apps();
+                let monitors = lists.report_backdrops();
+                lists.report_windows(&catalog, &monitors);
+            }
+            OverviewRequest::MonitorsChanged => drop(lists.report_backdrops()),
+            OverviewRequest::WindowsChanged => {
+                let monitors = lists.monitors();
+                lists.report_windows(&catalog, &monitors);
+            }
         }
     }
 }
@@ -55,12 +63,16 @@ impl OverviewLists<'_> {
         catalog
     }
 
-    fn report_backdrops(&mut self) -> Vec<Monitor> {
-        let monitors = (self.sources.monitors())
+    fn monitors(&self) -> Vec<Monitor> {
+        (self.sources.monitors())
             .inspect_err(|failure| {
                 log::warn!("the monitors cannot be read: {}", message_chain(failure));
             })
-            .unwrap_or_default();
+            .unwrap_or_default()
+    }
+
+    fn report_backdrops(&mut self) -> Vec<Monitor> {
+        let monitors = self.monitors();
         let pixels: Vec<_> = monitors.iter().map(MonitorPixels::from).collect();
         if let Some(prepared) = self.backdrops.changed(&pixels) {
             send(self.readings, Reading::OverviewBackdrops(prepared));

@@ -103,7 +103,7 @@ fn run_shell() -> Result<(), ShellError> {
         })?;
         let wanted_pictures = spawn_window_pictures(scope, reported.clone())?;
         let overview_requests = spawn_overview(scope, &instance, &settings.wallpaper, reported)?;
-        let watched_monitors = overview_requests.clone();
+        let watched_changes = overview_requests.clone();
         let dock_sources = DockSources {
             instance: &instance,
             catalog: &catalog,
@@ -115,7 +115,7 @@ fn run_shell() -> Result<(), ShellError> {
                 readings: &on_hyprland,
                 focus_moved: &focus_moved,
                 overview_toggled: &overview_toggled,
-                overview_requests: &watched_monitors,
+                overview_requests: &watched_changes,
             };
             hyprland_watch::follow(&dock_sources, events, &reports);
         })?;
