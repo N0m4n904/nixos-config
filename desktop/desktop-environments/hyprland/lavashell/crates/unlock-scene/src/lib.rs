@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #![forbid(unsafe_code)]
+#[cfg(test)]
+mod tests;
+
 mod account;
 mod clock;
 mod copy;
@@ -11,7 +14,6 @@ mod notices;
 mod power;
 
 use entry::PasswordEntry;
-use hyprland_glass as glass;
 use hyprland_shell_data::media::{MediaCommand, NowPlaying};
 use hyprland_shell_data::power::PowerCommand;
 use jiff::ZonedDateTime;
@@ -166,6 +168,9 @@ impl UnlockScene {
                 .update(|count| *count = count.wrapping_add(1));
         }
         self.check.set(CheckState::Finished(outcome));
+        if outcome == CheckOutcome::Accepted {
+            (self.actions.leave)();
+        }
     }
 
     fn submit(&self) {
@@ -186,18 +191,13 @@ impl UnlockScene {
             CheckState::Checking | CheckState::Finished(CheckOutcome::Accepted)
         )
     }
-
-    fn accepted(&self) -> bool {
-        self.check.get() == CheckState::Finished(CheckOutcome::Accepted)
-    }
 }
 
-pub fn compose_column(ui: &mut Ui, scene: &UnlockScene, backdrop: impl FnOnce(&mut Ui, Modifier)) {
-    let fade = unlock_fade(ui, scene);
+pub fn compose_column(ui: &mut Ui, scene: &UnlockScene, backdrop: impl FnOnce(&mut Ui)) {
     let screen = Modifier::new().fill_max_width().fill_max_height();
     ui.stack(screen.clone(), |ui| {
-        backdrop(ui, fade.clone());
-        let column = screen.align_items(Align::Center).then(fade);
+        backdrop(ui);
+        let column = screen.align_items(Align::Center);
         ui.column(column, |ui| {
             ui.spacer(Dp::ZERO, Dp::ZERO, Modifier::new().weight(1.0));
             clock::compose(ui, &scene.clock);
@@ -224,32 +224,6 @@ pub fn compose_column(ui: &mut Ui, scene: &UnlockScene, backdrop: impl FnOnce(&m
             power::compose(ui, login);
         }
     });
-}
-
-pub fn compose_side(ui: &mut Ui, scene: &UnlockScene, backdrop: impl FnOnce(&mut Ui, Modifier)) {
-    let fade = unlock_fade(ui, scene);
-    let screen = Modifier::new().fill_max_width().fill_max_height();
-    ui.stack(screen, |ui| backdrop(ui, fade));
-}
-
-fn unlock_fade(ui: &mut Ui, scene: &UnlockScene) -> Modifier {
-    let accepted = scene.accepted();
-    let target = if accepted { 0.0 } else { 1.0 };
-    match ui.animate("unlock-fade", target, glass::opening_motion()) {
-        Ok(fade) => {
-            if accepted && fade.is_finished() {
-                (scene.actions.leave)();
-            }
-            Modifier::new().animated_opacity(fade)
-        }
-        Err(failure) => {
-            log::warn!("the unlock cannot fade: {failure}");
-            if accepted {
-                (scene.actions.leave)();
-            }
-            Modifier::new()
-        }
-    }
 }
 
 fn is_pointer(event: &InputEvent) -> bool {

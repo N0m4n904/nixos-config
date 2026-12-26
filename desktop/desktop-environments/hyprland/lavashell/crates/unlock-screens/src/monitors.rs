@@ -3,27 +3,12 @@ use crate::settings::ScreenSettings;
 use hyprland_ipc::{Instance, Monitor, WindowEvent};
 use hyprland_wallpaper::{MonitorPixels, PreparedWallpapers, Wallpaper};
 use lavashell::errors::message_chain;
-use lavashell::prelude::{Image, MessageSender, PixelSize};
+use lavashell::prelude::{Image, MessageSender};
 use std::collections::HashMap;
 
-const SHARP_PERCENT: u32 = 100;
-
-#[derive(Clone)]
-pub struct ScreenWallpaper {
-    pub backdrop: Image,
-    pub sharp: Image,
-}
-
 pub enum MonitorReading {
-    Wallpapers(HashMap<String, ScreenWallpaper>),
+    Backdrops(HashMap<String, Image>),
     MainMonitorPresent(bool),
-}
-
-fn screen_wallpaper(wallpaper: &Wallpaper, pixels: PixelSize) -> Option<ScreenWallpaper> {
-    Some(ScreenWallpaper {
-        backdrop: wallpaper.backdrop(pixels)?,
-        sharp: wallpaper.covering_share(pixels, SHARP_PERCENT)?,
-    })
 }
 
 pub fn follow<R: From<MonitorReading>>(settings: &ScreenSettings, readings: &MessageSender<R>) {
@@ -35,7 +20,7 @@ pub fn follow<R: From<MonitorReading>>(settings: &ScreenSettings, readings: &Mes
         }
     };
     let mut wallpapers =
-        (settings.wallpaper.clone()).map(|file| PreparedWallpapers::new(file, screen_wallpaper));
+        (settings.wallpaper.clone()).map(|file| PreparedWallpapers::new(file, Wallpaper::backdrop));
     let mut report = |monitors: &[Monitor]| {
         let present = settings.main_monitor.as_ref().is_some_and(|main| {
             monitors
@@ -48,7 +33,7 @@ pub fn follow<R: From<MonitorReading>>(settings: &ScreenSettings, readings: &Mes
             .as_mut()
             .and_then(|wallpapers| wallpapers.changed(&pixels))
         {
-            sent = sent.and(readings.send(MonitorReading::Wallpapers(prepared).into()));
+            sent = sent.and(readings.send(MonitorReading::Backdrops(prepared).into()));
         }
         sent.is_ok()
     };
