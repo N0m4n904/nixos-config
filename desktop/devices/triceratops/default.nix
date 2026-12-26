@@ -37,6 +37,7 @@
       foundrixModules.config.gamescope-session
       ./filesystems.nix
       inputs.ammaster-bridge.nixosModules.default
+      ../../../modules/gaming/game-mode-audio.nix
       ../../../modules/teamviewer.nix
       ../../../modules/voidport/share.nix
     ];
@@ -91,6 +92,13 @@
       "steam-run"
       "steam-unwrapped"
     ];
+  };
+
+  gameModeAudio = {
+    user = "noah";
+    # The GoXLR's System channel and its Chat Mic.
+    output = "alsa_output.usb-TC-Helicon_GoXLR-00.HiFi__Speaker__sink";
+    microphone = "alsa_input.usb-TC-Helicon_GoXLR-00.HiFi__Headset__source";
   };
 
   hardware = {
