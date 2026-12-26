@@ -36,6 +36,7 @@ in
     ../modules/gaming/proton-cachyos.nix
     ../modules/gaming/console-home.nix
     ../modules/browser/zen.nix
+    ../modules/hardware/hid/steam-controller.nix
     ../modules/overlays/noriskclient-launcher.nix
     inputs.joycon-colors.nixosModules.default
     ./home.nix

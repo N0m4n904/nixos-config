@@ -23,6 +23,7 @@
     ../modules/gaming/non-steam-games.nix
     ../modules/gaming/proton-cachyos.nix
     ../modules/browser/zen.nix
+    ../modules/hardware/hid/steam-controller.nix
     ../modules/overlays/noriskclient-launcher.nix
     ../modules/overlays/teamspeak6-client.nix
     ../modules/shell/zsh-init-outside-home.nix
