@@ -142,6 +142,7 @@ in
             "zen.view.window.scheme" = 0;
             "zen.workspace.separate-essentials" = false;
             "zen.welcome-screen.seen" = true;
+            "media.eme.enabled" = true;
             "media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled" = true;
             "media.peerconnection.ice.proxy_only" = false;
             "media.webrtc.hw.h264.enabled" = true;
