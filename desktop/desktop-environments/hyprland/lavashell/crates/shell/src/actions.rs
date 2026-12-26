@@ -2,6 +2,7 @@
 use crate::overview::Overview;
 use crate::panels::{OpenPanels, Panel};
 use crate::sources::overview::OverviewRequest;
+use crate::sources::window_pictures::WantedPicture;
 use crate::window_commands::WindowCommand;
 use async_channel::Sender;
 use hyprland_shell_data::audio::AudioCommand;
@@ -27,6 +28,7 @@ pub struct Senders {
     pub panels: OpenPanels,
     pub overview: Overview,
     pub overview_requests: mpsc::Sender<OverviewRequest>,
+    pub wanted_pictures: Sender<Vec<WantedPicture>>,
     pub windows: SyncSender<WindowCommand>,
 }
 
@@ -88,8 +90,12 @@ impl Actions {
 
     pub fn read_overview(&self) {
         let opened = OverviewRequest::Opened;
-        let described = format!("{opened:?}");
-        report_refusal(self.0.overview_requests.send(opened), described);
+        report_refusal(self.0.overview_requests.send(opened), opened);
+    }
+
+    pub fn picture_windows(&self, wanted: Vec<WantedPicture>) {
+        let described = format!("{wanted:?}");
+        report_refusal(self.0.wanted_pictures.try_send(wanted), described);
     }
 
     pub fn window(&self, command: WindowCommand) {

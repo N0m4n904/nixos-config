@@ -45,13 +45,9 @@ pub fn window_picture(picture: WindowPicture) -> Option<Image> {
         width: picture.width,
         height: picture.height,
     };
-    Image::from_pixels(
-        picture.premultiplied_rgba,
-        size,
-        PixelFormat::PremultipliedSrgbRgba8,
-    )
-    .inspect_err(|failure| log::debug!("a window picture cannot be shown: {failure}"))
-    .ok()
+    Image::from_pixels(picture.straight_rgba, size, PixelFormat::StraightSrgbRgba8)
+        .inspect_err(|failure| log::debug!("a window picture cannot be shown: {failure}"))
+        .ok()
 }
 
 pub fn clipboard_thumbnail(encoded: &[u8]) -> Option<Image> {

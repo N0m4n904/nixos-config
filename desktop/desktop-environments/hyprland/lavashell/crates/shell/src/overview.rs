@@ -8,10 +8,11 @@ mod screen;
 mod search_field;
 mod selection;
 pub mod shown;
+mod spread;
 mod window_picture;
 mod window_results;
-mod workspace_layer;
-mod workspace_preview;
+mod window_spread;
+mod windows_layer;
 
 use crate::actions::Actions;
 use crate::readings::Readings;
@@ -23,12 +24,14 @@ use hyprland_glass::{tint, type_size};
 use hyprland_shell_data::apps::search::SearchText;
 use keys::{Chosen, OverviewKeys, Scrolls};
 use lavashell::prelude::*;
-use selection::{Section, SectionShape, Selection, Shapes};
-use shown::{ShownWallpaper, ShownWindow};
+use selection::{Grid, Section, Selection, Shapes, WindowsShape};
+use spread::Spread;
 use std::num::{NonZeroU16, NonZeroUsize};
 use window_results::WindowResults;
-use workspace_preview::WorkspacePreview;
+use window_spread::WindowSpread;
 
+// The windows take this share of the monitor height and the apps the room below.
+const SPREAD_HEIGHT: f64 = 0.42;
 const TOP_GAP: Dp = Dp::new(20.0);
 const SECTION_GAP: Dp = Dp::new(36.0);
 const HEADING_GAP: Dp = Dp::new(12.0);
@@ -134,7 +137,7 @@ pub fn search_layer(
     Layer::new(surface, move |ui| compose(ui, &readings, &output, &opener))
 }
 
-pub fn workspace_layer(
+pub fn windows_layer(
     overview: &Overview,
     readings: &Readings,
     actions: &Actions,
@@ -143,7 +146,7 @@ pub fn workspace_layer(
     let surface = screen::surface(overview).admitted_to_focus_grab(overview.focus_grab());
     let (readings, output, opener) = (readings.clone(), output.clone(), opener(overview, actions));
     Layer::new(surface, move |ui| {
-        workspace_layer::compose(ui, &readings, &output, &opener);
+        windows_layer::compose(ui, &readings, &output, &opener);
     })
 }
 
@@ -169,24 +172,28 @@ fn compose(ui: &mut Ui, readings: &Readings, output: &State<MonitorInfo>, opener
         readings.overview_windows.get(),
     );
     let output = screen::output_name(output);
-    let wallpaper = screen::wallpaper_of(readings, output.as_deref());
+    let backdrop = screen::backdrop_of(readings, output.as_deref());
     let typed = query.get();
     let text = SearchText::new(&typed);
     let found = Found::of(&apps, &windows, text.as_ref(), output.as_deref());
     let monitor = ui.viewport().size;
     let room = Room::of(monitor);
+    let spread = window_spread::spread_of(&found.windows, room.spread);
     let shapes = Shapes {
-        windows: SectionShape {
-            count: found.windows.len(),
-            columns: NonZeroUsize::new(found.windows.len()).unwrap_or(NonZeroUsize::MIN),
+        windows: if text.is_some() {
+            WindowsShape::Strip {
+                count: found.windows.len(),
+            }
+        } else {
+            WindowsShape::SpreadAboveApps(spread.clone())
         },
-        apps: SectionShape {
+        apps: Grid {
             count: found.apps.len(),
             columns: room.columns,
         },
     };
     let earlier = chosen.get().filter(|chosen| chosen.query == typed);
-    let selection = shapes.resolve(earlier.map(|chosen| chosen.selection), text.is_some());
+    let selection = shapes.resolve(earlier.map(|chosen| chosen.selection));
     let keys = OverviewKeys {
         shapes,
         selection,
@@ -214,10 +221,7 @@ fn compose(ui: &mut Ui, readings: &Readings, output: &State<MonitorInfo>, opener
         selection,
         room,
         scrolls: &scrolls,
-        stacked: &windows,
-        wallpaper: wallpaper.as_ref(),
-        output: output.as_deref(),
-        monitor,
+        spread: &spread,
     };
     let results = Modifier::new()
         .weight(1.0)
@@ -225,7 +229,10 @@ fn compose(ui: &mut Ui, readings: &Readings, output: &State<MonitorInfo>, opener
         .gap(SECTION_GAP)
         .align_items(Align::Center);
     let overview = &opener.overview;
-    screen::compose(ui, overview, wallpaper.as_ref(), keyboard, |ui, motion| {
+    screen::compose(ui, overview, backdrop.as_ref(), keyboard, |ui, motion| {
+        if motion.has_opened && text.is_none() {
+            shown.window_spread().request_pictures(ui, &opener.actions);
+        }
         ui.column(content.then(motion.fade), |ui| {
             search_field::compose(ui, &query);
             ui.column(results.then(motion.growth), |ui| {
@@ -251,6 +258,7 @@ fn once_per_opening(ui: &mut Ui, actions: &Actions) {
 struct Room {
     columns: NonZeroUsize,
     grid_width: Dp,
+    spread: Size,
 }
 
 impl Room {
@@ -260,6 +268,10 @@ impl Room {
         Self {
             columns,
             grid_width: app_grid::width(columns.get(), columns),
+            spread: Size::new(
+                viewport.width - window_spread::SIDE_MARGIN * 2.0,
+                viewport.height * SPREAD_HEIGHT,
+            ),
         }
     }
 }
@@ -269,10 +281,7 @@ struct Shown<'a> {
     selection: Option<Selection>,
     room: Room,
     scrolls: &'a Scrolls,
-    stacked: &'a [ShownWindow],
-    wallpaper: Option<&'a ShownWallpaper>,
-    output: Option<&'a str>,
-    monitor: Size,
+    spread: &'a Spread,
 }
 
 impl Shown<'_> {
@@ -280,6 +289,15 @@ impl Shown<'_> {
         (self.selection)
             .filter(|selection| selection.section == section)
             .map(|selection| selection.index)
+    }
+
+    fn window_spread(&self) -> WindowSpread<'_> {
+        WindowSpread {
+            windows: &self.found.windows,
+            spread: self.spread,
+            area: self.room.spread,
+            selected: self.selected_in(Section::Windows),
+        }
     }
 
     fn app_grid(&self) -> AppGrid<'_> {
@@ -293,18 +311,7 @@ impl Shown<'_> {
 }
 
 fn compose_everything(ui: &mut Ui, shown: &Shown<'_>, opener: &Opener) {
-    let preview = WorkspacePreview {
-        stacked: shown.stacked,
-        selected: (shown.selected_in(Section::Windows))
-            .and_then(|index| shown.found.windows.get(index))
-            .map(|window| window.address),
-        output: shown.output,
-        monitor: shown.monitor,
-        wallpaper: shown
-            .wallpaper
-            .map(|wallpaper| &wallpaper.workspace_preview),
-    };
-    workspace_preview::compose(ui, &preview, opener);
+    shown.window_spread().compose(ui, opener);
     app_grid::compose(ui, &shown.app_grid(), Modifier::new().weight(1.0), opener);
 }
 

@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 pub mod overview;
 pub mod pictures;
+pub mod window_pictures;
 
 use crate::actions::BusSenders;
 use crate::dock::shown::ShownDock;
 use crate::hyprland_watch::HyprlandLost;
-use crate::overview::shown::{ShownApp, ShownWallpaper, ShownWindow};
+use crate::overview::shown::{ShownApp, ShownWindow};
 use async_channel::Receiver;
 use async_executor::{LocalExecutor, Task};
 use futures_lite::future;
@@ -49,7 +50,7 @@ pub enum Reading {
     Dock(ShownDock),
     OverviewApps(Vec<ShownApp>),
     OverviewWindows(Vec<ShownWindow>),
-    OverviewWallpapers(HashMap<String, ShownWallpaper>),
+    OverviewBackdrops(HashMap<String, Image>),
     WindowPicture {
         window: WindowAddress,
         picture: Image,

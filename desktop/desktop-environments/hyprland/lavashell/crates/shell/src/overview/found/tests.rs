@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::*;
-use crate::overview::shown::WorkspaceArea;
 use hyprland_ipc::WindowAddressRefusal;
 use hyprland_shell_data::apps::{App, DesktopId, DesktopIdRefusal};
-use lavashell::prelude::{Dp, Rect};
+use lavashell::prelude::{Dp, Size};
 
 #[derive(Debug, thiserror::Error)]
 enum FoundTestFailure {
@@ -31,7 +30,10 @@ fn app(file_name: &str, name: &str) -> Result<ShownApp, DesktopIdRefusal> {
 fn window(address: &str, title: &str, app_name: &str) -> Result<ShownWindow, WindowAddressRefusal> {
     Ok(ShownWindow {
         monitor: Some("AW3423DW".to_owned()),
-        workspace_area: None,
+        output: None,
+        hidden_workspace: None,
+        reaches_onto_monitor: true,
+        size: Size::new(Dp::new(1700.0), Dp::new(1390.0)),
         address: address.parse()?,
         title: title.to_owned(),
         app_name: app_name.to_owned(),
@@ -42,21 +44,9 @@ fn window(address: &str, title: &str, app_name: &str) -> Result<ShownWindow, Win
 
 const MAIN_OUTPUT: &str = "DP-2";
 
-fn at_left(left: f64, window: ShownWindow) -> ShownWindow {
-    on_output(MAIN_OUTPUT, left, window)
-}
-
-fn on_output(output: &str, left: f64, window: ShownWindow) -> ShownWindow {
+fn on_output(output: &str, window: ShownWindow) -> ShownWindow {
     ShownWindow {
-        workspace_area: Some(WorkspaceArea {
-            output: output.to_owned(),
-            rect: Rect::new(
-                Dp::new(left),
-                Dp::new(40.0),
-                Dp::new(1700.0),
-                Dp::new(1390.0),
-            ),
-        }),
+        output: Some(output.to_owned()),
         ..window
     }
 }
@@ -71,16 +61,16 @@ fn installed() -> Result<Vec<ShownApp>, DesktopIdRefusal> {
 
 fn open() -> Result<Vec<ShownWindow>, WindowAddressRefusal> {
     Ok(vec![
-        at_left(
-            1730.0,
+        on_output(
+            MAIN_OUTPUT,
             window(
                 "0x5d9cc9e04a80",
                 "Hyprland Wiki — Zen Browser",
                 "Zen Browser (Beta)",
             )?,
         ),
-        at_left(
-            10.0,
+        on_output(
+            MAIN_OUTPUT,
             window(
                 "0x5d9cc9cf1200",
                 "noah@triceratops: ~/Documents",
@@ -88,11 +78,7 @@ fn open() -> Result<Vec<ShownWindow>, WindowAddressRefusal> {
             )?,
         ),
         window("0x5d9cc9e1b3c0", "Release notes", "Text Editor")?,
-        on_output(
-            "HDMI-A-1",
-            0.0,
-            window("0x5d9cc9e2c4d0", "Signal", "Signal")?,
-        ),
+        on_output("HDMI-A-1", window("0x5d9cc9e2c4d0", "Signal", "Signal")?),
     ])
 }
 
@@ -113,8 +99,7 @@ fn names(found: &Found<'_>) -> Vec<String> {
 }
 
 #[test]
-fn without_search_text_every_app_and_the_workspace_shown_on_the_output_from_left_to_right_are_found()
--> TestResult {
+fn without_search_text_every_app_and_every_window_on_the_output_are_found() -> TestResult {
     let (apps, windows) = (installed()?, open()?);
     let found = Found::of(&apps, &windows, None, Some(MAIN_OUTPUT));
     assert_eq!(
@@ -124,8 +109,8 @@ fn without_search_text_every_app_and_the_workspace_shown_on_the_output_from_left
     assert_eq!(
         titles(&found),
         [
-            "noah@triceratops: ~/Documents",
-            "Hyprland Wiki — Zen Browser"
+            "Hyprland Wiki — Zen Browser",
+            "noah@triceratops: ~/Documents"
         ]
     );
     Ok(())
@@ -168,8 +153,23 @@ fn a_selected_app_launches_and_a_selected_window_gets_focus() -> TestResult {
     );
     assert_eq!(
         command(Section::Windows, 1),
-        Some(WindowCommand::BringToFront("0x5d9cc9e04a80".parse()?))
+        Some(WindowCommand::BringToFront("0x5d9cc9cf1200".parse()?))
     );
     assert_eq!(command(Section::Windows, 2), None);
+    Ok(())
+}
+
+#[test]
+fn a_window_on_a_hidden_workspace_is_found_and_names_the_workspace() -> TestResult {
+    let hidden = ShownWindow {
+        hidden_workspace: Some("2".to_owned()),
+        ..on_output(
+            MAIN_OUTPUT,
+            window("0x5d9cc9e3d5e0", "Terminal", "Terminal")?,
+        )
+    };
+    let windows = [hidden];
+    let found = Found::of(&[], &windows, None, Some(MAIN_OUTPUT));
+    assert_eq!(found.windows[0].label(), "Terminal, workspace 2");
     Ok(())
 }

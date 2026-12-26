@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::dock::shown::ShownDock;
 use crate::hyprland_watch::HyprlandLost;
-use crate::overview::shown::{self, ShownApp, ShownWallpaper, ShownWindow};
+use crate::overview::shown::{self, ShownApp, ShownWindow};
 use crate::sources::{Reading, ShownClipboardEntry, ShownMedia, ShownNotification, ShownTrayItem};
 use hyprland_shell_data::audio::{Output, Volume};
 use hyprland_shell_data::battery::Battery;
@@ -11,7 +11,7 @@ use hyprland_shell_data::network::{JoinAttempt, Network};
 use hyprland_shell_data::tray::TrayMenu;
 use hyprland_shell_data::vitals::Vitals;
 use jiff::ZonedDateTime;
-use lavashell::prelude::State;
+use lavashell::prelude::{Image, State};
 use std::collections::HashMap;
 
 #[derive(Clone)]
@@ -32,7 +32,7 @@ pub struct Readings {
     pub dock: State<Option<ShownDock>>,
     pub overview_apps: State<Vec<ShownApp>>,
     pub overview_windows: State<Vec<ShownWindow>>,
-    pub overview_wallpapers: State<HashMap<String, ShownWallpaper>>,
+    pub overview_backdrops: State<HashMap<String, Image>>,
     pub notifications: State<Vec<ShownNotification>>,
     pub focused_monitor: State<Option<String>>,
     pub hyprland_lost: State<Option<HyprlandLost>>,
@@ -57,7 +57,7 @@ impl Readings {
             dock: State::new(None),
             overview_apps: State::new(Vec::new()),
             overview_windows: State::new(Vec::new()),
-            overview_wallpapers: State::new(HashMap::new()),
+            overview_backdrops: State::new(HashMap::new()),
             notifications: State::new(Vec::new()),
             focused_monitor: State::new(None),
             hyprland_lost: State::new(None),
@@ -81,7 +81,7 @@ impl Readings {
             Reading::TrayMenu(menu) => self.tray_menu.set(Some(menu)),
             Reading::Dock(dock) => self.dock.set(Some(dock)),
             Reading::OverviewApps(apps) => self.overview_apps.set(apps),
-            Reading::OverviewWallpapers(wallpapers) => self.overview_wallpapers.set(wallpapers),
+            Reading::OverviewBackdrops(backdrops) => self.overview_backdrops.set(backdrops),
             Reading::OverviewWindows(mut windows) => self.overview_windows.update(|earlier| {
                 shown::keep_earlier_pictures(&mut windows, earlier);
                 *earlier = windows;

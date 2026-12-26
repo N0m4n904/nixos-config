@@ -48,11 +48,6 @@ impl Wallpaper {
         rgba_image(blurred)
     }
 
-    #[must_use]
-    pub fn covering_share(&self, monitor: PixelSize, percent: u32) -> Option<Image> {
-        rgba_image(self.covering(share_of(monitor, percent)))
-    }
-
     fn covering(&self, area: PixelSize) -> RgbaImage {
         let (width, height) = (self.0.width(), self.0.height());
         let (covering_width, covering_height) = if u64::from(area.width) * u64::from(height)

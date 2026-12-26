@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::selection::{Section, Selection};
-use super::shown::{ShownApp, ShownWindow};
+use super::shown::{self, ShownApp, ShownWindow};
 use crate::window_commands::WindowCommand;
 use hyprland_shell_data::apps::search::{self, SearchText};
 
@@ -17,14 +17,8 @@ impl<'a> Found<'a> {
         output: Option<&str>,
     ) -> Self {
         let Some(text) = text else {
-            let mut placed: Vec<_> = (windows.iter())
-                .filter_map(|window| Some((window.area_on(output)?, window)))
-                .collect();
-            placed.sort_by(|(one, _), (other, _)| {
-                (one.x.get().total_cmp(&other.x.get())).then(one.y.get().total_cmp(&other.y.get()))
-            });
             return Self {
-                windows: placed.into_iter().map(|(_, window)| window).collect(),
+                windows: shown::windows_on(windows, output),
                 apps: apps.iter().collect(),
             };
         };

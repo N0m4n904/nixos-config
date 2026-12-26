@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #![forbid(unsafe_code)]
+use hyprland_ipc::{Instance, InstanceError, RequestError};
 use hyprland_shell_data::window_capture::{
     CaptureRunError, CaptureSetupError, PictureBounds, WindowCapture, WindowPicture,
 };
@@ -37,24 +38,27 @@ fn main() -> ExitCode {
 }
 
 fn write_window_pictures(directory: &Path) -> Result<(), PicturesFailure> {
+    let windows = Instance::from_environment()?.clients()?;
     let mut capture = WindowCapture::connect()?;
-    capture.capture_windows(BOUNDS, |window, outcome| match outcome {
-        Ok(picture) => {
-            let file = directory.join(format!("{window}.png"));
-            match write_png(&file, &picture) {
-                Ok(()) => println!(
-                    "{window}: {}x{} in {}",
-                    picture.width,
-                    picture.height,
-                    file.display()
-                ),
-                Err(failure) => {
-                    eprintln!("{window}: {} cannot be written: {failure}", file.display());
+    for window in windows.into_iter().map(|client| client.address) {
+        match async_io::block_on(capture.capture_window(window, BOUNDS))? {
+            Ok(picture) => {
+                let file = directory.join(format!("{window}.png"));
+                match write_png(&file, &picture) {
+                    Ok(()) => println!(
+                        "{window}: {}x{} in {}",
+                        picture.width,
+                        picture.height,
+                        file.display()
+                    ),
+                    Err(failure) => {
+                        eprintln!("{window}: {} cannot be written: {failure}", file.display());
+                    }
                 }
             }
+            Err(failure) => eprintln!("{window}: {failure}"),
         }
-        Err(failure) => eprintln!("{window}: {failure}"),
-    })?;
+    }
     Ok(())
 }
 
@@ -65,11 +69,15 @@ fn write_png(file: &Path, picture: &WindowPicture) -> Result<(), png::EncodingEr
     encoder.set_depth(png::BitDepth::Eight);
     encoder
         .write_header()?
-        .write_image_data(&picture.premultiplied_rgba)
+        .write_image_data(&picture.straight_rgba)
 }
 
 #[derive(Debug, thiserror::Error)]
 enum PicturesFailure {
+    #[error(transparent)]
+    Instance(#[from] InstanceError),
+    #[error(transparent)]
+    ListWindows(#[from] RequestError),
     #[error(transparent)]
     Setup(#[from] CaptureSetupError),
     #[error(transparent)]

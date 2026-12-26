@@ -29,6 +29,7 @@ use panels::{OpenPanels, Panel};
 use readings::Readings;
 use settings::{MonitorDescription, Settings, SettingsError};
 use sources::overview::OverviewRequest;
+use sources::window_pictures::{self, WantedPicture};
 use sources::{ClipboardCopied, Reading};
 use std::convert::Infallible;
 use std::io;
@@ -100,6 +101,7 @@ fn run_shell() -> Result<(), ShellError> {
                 &clipboard_copied,
             );
         })?;
+        let wanted_pictures = spawn_window_pictures(scope, reported.clone())?;
         let overview_requests = spawn_overview(scope, &instance, &settings.wallpaper, reported)?;
         let watched_monitors = overview_requests.clone();
         let dock_sources = DockSources {
@@ -130,6 +132,7 @@ fn run_shell() -> Result<(), ShellError> {
             panels: open_panels.clone(),
             overview: overview.clone(),
             overview_requests,
+            wanted_pictures,
             windows,
         });
         let lost = readings.hyprland_lost.clone();
@@ -184,7 +187,7 @@ fn add_layers(
             ));
             layers.push(dock::layer(&readings, &actions, &overview));
         } else {
-            layers.push(overview::workspace_layer(
+            layers.push(overview::windows_layer(
                 &overview, &readings, &actions, &output,
             ));
         }
@@ -219,6 +222,17 @@ fn spawn_overview<'scope>(
         sources::overview::follow_overview(&overview_sources, &requests, &readings);
     })?;
     Ok(overview_requests)
+}
+
+fn spawn_window_pictures<'scope>(
+    scope: &'scope Scope<'scope, '_>,
+    readings: MessageSender<Reading>,
+) -> Result<async_channel::Sender<Vec<WantedPicture>>, ShellError> {
+    let (wanted_pictures, requests) = async_channel::unbounded();
+    spawn(scope, "window-pictures", move || {
+        async_io::block_on(window_pictures::follow_wanted(&requests, &readings));
+    })?;
+    Ok(wanted_pictures)
 }
 
 fn spawn_window_commands<'scope>(

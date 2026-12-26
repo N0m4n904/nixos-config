@@ -1,15 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::dock::shown::IconCache;
 use crate::sources::pictures;
-use hyprland_ipc::{Client, Instance, Monitor, RequestError, WindowAddress, Workspace};
+use hyprland_ipc::{
+    Client, Instance, Monitor, MonitorLayout, RequestError, WindowAddress, WindowSize, Workspace,
+};
 use hyprland_shell_data::apps::{App, AppCatalog, AppIcon};
-use hyprland_wallpaper::Wallpaper;
-use lavashell::prelude::{Dp, Image, PixelSize, Rect};
+use lavashell::prelude::{Dp, Image, Size};
 use std::collections::HashMap;
 use std::path::Path;
-
-// The overview shows the workspace of its monitor at this share of the monitor's size.
-pub const PREVIEW_PERCENT: u32 = 42;
 
 #[derive(Clone)]
 pub struct ShownApp {
@@ -25,27 +23,25 @@ pub struct ShownWindow {
     pub icon: Option<Image>,
     pub picture: Option<Image>,
     pub monitor: Option<String>,
-    pub workspace_area: Option<WorkspaceArea>,
-}
-
-#[derive(Clone)]
-pub struct WorkspaceArea {
-    pub output: String,
-    pub rect: Rect,
+    pub output: Option<String>,
+    pub hidden_workspace: Option<String>,
+    pub size: Size,
+    pub reaches_onto_monitor: bool,
 }
 
 impl ShownWindow {
-    pub fn area_on(&self, output: Option<&str>) -> Option<Rect> {
-        (self.workspace_area.as_ref())
-            .filter(|area| Some(area.output.as_str()) == output)
-            .map(|area| area.rect)
+    pub fn label(&self) -> String {
+        match &self.hidden_workspace {
+            Some(workspace) => format!("{}, workspace {workspace}", self.title),
+            None => self.title.clone(),
+        }
     }
 }
 
-#[derive(Clone)]
-pub struct ShownWallpaper {
-    pub backdrop: Image,
-    pub workspace_preview: Image,
+pub fn windows_on<'a>(windows: &'a [ShownWindow], output: Option<&str>) -> Vec<&'a ShownWindow> {
+    (windows.iter())
+        .filter(|window| output.is_some() && window.output.as_deref() == output)
+        .collect()
 }
 
 impl AsRef<App> for ShownApp {
@@ -57,13 +53,6 @@ impl AsRef<App> for ShownApp {
 pub struct OverviewSources<'a> {
     pub instance: &'a Instance,
     pub wallpaper: &'a Path,
-}
-
-pub fn prepared_wallpaper(wallpaper: &Wallpaper, pixels: PixelSize) -> Option<ShownWallpaper> {
-    Some(ShownWallpaper {
-        backdrop: wallpaper.backdrop(pixels)?,
-        workspace_preview: wallpaper.covering_share(pixels, PREVIEW_PERCENT)?,
-    })
 }
 
 #[derive(Default)]
@@ -116,7 +105,12 @@ impl OverviewSources<'_> {
                 let app = catalog.app_of_window(&client.class);
                 let monitor = (monitors.iter()).find(|monitor| monitor.id == client.monitor);
                 ShownWindow {
-                    workspace_area: monitor.and_then(|monitor| workspace_area(&client, monitor)),
+                    output: monitor.map(|monitor| monitor.name.clone()),
+                    hidden_workspace: (monitor)
+                        .and_then(|monitor| hidden_workspace(&client.workspace, monitor)),
+                    size: logical_size(client.size),
+                    reaches_onto_monitor: monitor
+                        .is_some_and(|monitor| reaches_onto(&client, &monitor.layout)),
                     monitor: monitor.map(|monitor| monitor.display_name().to_owned()),
                     address: client.address,
                     title: client.title,
@@ -129,19 +123,32 @@ impl OverviewSources<'_> {
     }
 }
 
-fn workspace_area(client: &Client, monitor: &Monitor) -> Option<WorkspaceArea> {
-    let shown = matches!(&client.workspace, Workspace::Normal(workspace)
-        if workspace.id == monitor.active_workspace.id);
-    let origin = monitor.layout.origin();
-    shown.then(|| WorkspaceArea {
-        output: monitor.name.clone(),
-        rect: Rect::new(
-            Dp::new(f64::from(client.at.x - origin.x)),
-            Dp::new(f64::from(client.at.y - origin.y)),
-            Dp::new(f64::from(client.size.width)),
-            Dp::new(f64::from(client.size.height)),
-        ),
-    })
+fn hidden_workspace(workspace: &Workspace, monitor: &Monitor) -> Option<String> {
+    match workspace {
+        Workspace::Normal(workspace) if workspace.id != monitor.active_workspace.id => {
+            Some(workspace.name.clone())
+        }
+        Workspace::Normal(_) | Workspace::Special { .. } => None,
+    }
+}
+
+// Hyprland never answers the capture of a window that lies outside its monitor
+// (https://github.com/hyprwm/Hyprland/blob/v0.57.2/src/managers/screenshare/ScreenshareManager.cpp).
+fn reaches_onto(client: &Client, monitor: &MonitorLayout) -> bool {
+    let (origin, monitor) = (monitor.origin(), monitor.logical_size());
+    let overlaps = |start: i32, length: u32, monitor_start: i32, monitor_length: f64| {
+        let start = f64::from(start) - f64::from(monitor_start);
+        start < monitor_length && start + f64::from(length) > 0.0
+    };
+    overlaps(client.at.x, client.size.width, origin.x, monitor.width)
+        && overlaps(client.at.y, client.size.height, origin.y, monitor.height)
+}
+
+fn logical_size(size: WindowSize) -> Size {
+    Size::new(
+        Dp::new(f64::from(size.width)),
+        Dp::new(f64::from(size.height)),
+    )
 }
 
 pub fn keep_earlier_pictures(windows: &mut [ShownWindow], earlier: &[ShownWindow]) {

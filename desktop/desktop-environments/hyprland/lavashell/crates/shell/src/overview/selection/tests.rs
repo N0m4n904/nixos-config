@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::*;
+use lavashell::prelude::{Dp, Size};
 
 const ONE: NonZeroUsize = NonZeroUsize::MIN;
 const TEN: NonZeroUsize = match NonZeroUsize::new(10) {
@@ -9,14 +10,19 @@ const TEN: NonZeroUsize = match NonZeroUsize::new(10) {
 
 fn shapes(windows: usize, apps: usize) -> Shapes {
     Shapes {
-        windows: SectionShape {
-            count: windows,
-            columns: NonZeroUsize::new(windows).unwrap_or(ONE),
-        },
-        apps: SectionShape {
+        windows: WindowsShape::Strip { count: windows },
+        apps: Grid {
             count: apps,
             columns: TEN,
         },
+    }
+}
+
+fn spread_shapes(windows: usize, apps: usize) -> Shapes {
+    let square = Size::new(Dp::new(900.0), Dp::new(900.0));
+    Shapes {
+        windows: WindowsShape::SpreadAboveApps(Spread::of(&vec![square; windows], square)),
+        ..shapes(0, apps)
     }
 }
 
@@ -35,22 +41,37 @@ fn window(index: usize) -> Selection {
 }
 
 #[test]
-fn nothing_is_selected_until_the_search_has_text() {
-    assert_eq!(shapes(3, 30).resolve(None, false), None);
-    assert_eq!(shapes(3, 30).resolve(None, true), Some(app(0)));
+fn a_search_starts_at_the_first_app() {
+    assert_eq!(shapes(3, 30).resolve(None), Some(app(0)));
+}
+
+#[test]
+fn the_spread_starts_at_the_first_window_and_without_windows_nowhere() {
+    assert_eq!(spread_shapes(4, 30).resolve(None), Some(window(0)));
+    assert_eq!(spread_shapes(0, 30).resolve(None), None);
+}
+
+#[test]
+fn up_and_down_walk_through_the_spread_rows_and_on_into_the_apps() {
+    let shapes = spread_shapes(4, 23);
+    assert_eq!(shapes.moved(Some(window(1)), Step::Down), Some(window(3)));
+    assert_eq!(shapes.moved(Some(window(3)), Step::Down), Some(app(0)));
+    assert_eq!(shapes.moved(Some(app(4)), Step::Up), Some(window(0)));
+    assert_eq!(shapes.moved(Some(app(14)), Step::Up), Some(app(4)));
+    assert_eq!(shapes.moved(Some(window(0)), Step::Up), Some(window(0)));
 }
 
 #[test]
 fn a_search_finding_only_windows_selects_the_first_window() {
-    assert_eq!(shapes(2, 0).resolve(None, true), Some(window(0)));
-    assert_eq!(shapes(0, 0).resolve(None, true), None);
+    assert_eq!(shapes(2, 0).resolve(None), Some(window(0)));
+    assert_eq!(shapes(0, 0).resolve(None), None);
 }
 
 #[test]
 fn a_chosen_item_that_is_gone_falls_back_to_the_first_match() {
-    assert_eq!(shapes(3, 7).resolve(Some(app(5)), true), Some(app(5)));
-    assert_eq!(shapes(3, 4).resolve(Some(app(5)), true), Some(app(0)));
-    assert_eq!(shapes(3, 4).resolve(Some(app(5)), false), None);
+    assert_eq!(shapes(3, 7).resolve(Some(app(5))), Some(app(5)));
+    assert_eq!(shapes(3, 4).resolve(Some(app(5))), Some(app(0)));
+    assert_eq!(spread_shapes(4, 4).resolve(Some(app(5))), Some(window(0)));
 }
 
 #[test]

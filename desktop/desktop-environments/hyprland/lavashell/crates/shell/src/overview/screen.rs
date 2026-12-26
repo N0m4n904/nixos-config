@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::Overview;
-use super::shown::ShownWallpaper;
 use crate::readings::Readings;
 use hyprland_wallpaper::draw_backdrop;
 use lavashell::prelude::*;
@@ -22,15 +21,15 @@ pub fn output_name(output: &State<MonitorInfo>) -> Option<String> {
     output.peek_with(|output| output.name.clone())
 }
 
-pub fn wallpaper_of(readings: &Readings, output: Option<&str>) -> Option<ShownWallpaper> {
-    let wallpapers = readings.overview_wallpapers.get();
-    output.and_then(|output| wallpapers.get(output).cloned())
+pub fn backdrop_of(readings: &Readings, output: Option<&str>) -> Option<Image> {
+    let backdrops = readings.overview_backdrops.get();
+    output.and_then(|output| backdrops.get(output).cloned())
 }
 
 pub fn compose(
     ui: &mut Ui,
     overview: &Overview,
-    wallpaper: Option<&ShownWallpaper>,
+    backdrop: Option<&Image>,
     screen: Modifier,
     content: impl FnOnce(&mut Ui, OpeningMotion),
 ) {
@@ -41,7 +40,6 @@ pub fn compose(
         .fill_max_height()
         .on_activate(move |_| closing.close());
     ui.stack(screen, |ui| {
-        let backdrop = wallpaper.map(|wallpaper| &wallpaper.backdrop);
         draw_backdrop(ui, backdrop, motion.fade.clone());
         content(ui, motion);
     });
@@ -50,6 +48,7 @@ pub fn compose(
 pub struct OpeningMotion {
     pub fade: Modifier,
     pub growth: Modifier,
+    pub has_opened: bool,
 }
 
 impl OpeningMotion {
@@ -65,6 +64,7 @@ impl OpeningMotion {
                     overview.finish_closing();
                 }
                 Self {
+                    has_opened: open && fade.is_finished(),
                     fade: Modifier::new().animated_opacity(fade),
                     growth: Modifier::new().animated_shrink(growth),
                 }
@@ -75,6 +75,7 @@ impl OpeningMotion {
                 Self {
                     fade: Modifier::new(),
                     growth: Modifier::new(),
+                    has_opened: open,
                 }
             }
         }

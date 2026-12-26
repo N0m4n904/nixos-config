@@ -10,7 +10,7 @@ const OPAQUE: u8 = u8::MAX;
 pub struct WindowPicture {
     pub width: u32,
     pub height: u32,
-    pub premultiplied_rgba: Vec<u8>,
+    pub straight_rgba: Vec<u8>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -40,6 +40,12 @@ pub(super) fn preferred_format(offered: &[Format]) -> Option<(Format, PixelLayou
         .find(|(format, _)| offered.contains(format))
 }
 
+struct PremultipliedPixels {
+    width: u32,
+    height: u32,
+    rgba: Vec<u8>,
+}
+
 pub(super) struct CapturedPixels {
     pub layout: PixelLayout,
     pub width: u32,
@@ -57,12 +63,31 @@ pub(super) fn window_picture(captured: CapturedPixels, bounds: PictureBounds) ->
     for pixel in bytes.as_chunks_mut::<CHANNELS>().0 {
         convert_to_rgba(layout, pixel);
     }
-    let full = WindowPicture {
+    let full = PremultipliedPixels {
         width,
         height,
-        premultiplied_rgba: bytes,
+        rgba: bytes,
     };
-    downscaled(full, bounds)
+    let mut fitted = downscaled(full, bounds);
+    for pixel in fitted.rgba.as_chunks_mut::<CHANNELS>().0 {
+        divide_by_alpha(pixel);
+    }
+    WindowPicture {
+        width: fitted.width,
+        height: fitted.height,
+        straight_rgba: fitted.rgba,
+    }
+}
+
+fn divide_by_alpha([red, green, blue, alpha]: &mut [u8; CHANNELS]) {
+    if matches!(*alpha, 0 | OPAQUE) {
+        return;
+    }
+    for channel in [red, green, blue] {
+        let straight =
+            (u32::from(*channel) * u32::from(OPAQUE) + u32::from(*alpha) / 2) / u32::from(*alpha);
+        *channel = u8::try_from(straight).unwrap_or(OPAQUE);
+    }
 }
 
 fn convert_to_rgba(layout: PixelLayout, pixel: &mut [u8; CHANNELS]) {
@@ -77,7 +102,7 @@ fn convert_to_rgba(layout: PixelLayout, pixel: &mut [u8; CHANNELS]) {
     }
 }
 
-fn downscaled(source: WindowPicture, bounds: PictureBounds) -> WindowPicture {
+fn downscaled(source: PremultipliedPixels, bounds: PictureBounds) -> PremultipliedPixels {
     let (width, height) = fitted_size(source.width, source.height, bounds);
     if (width, height) == (source.width, source.height) {
         return source;
@@ -91,8 +116,8 @@ fn downscaled(source: WindowPicture, bounds: PictureBounds) -> WindowPicture {
             let mut sums = [0_u64; CHANNELS];
             for line in row.clone() {
                 let start = line * source_row;
-                let area = &source.premultiplied_rgba
-                    [start + column.start * CHANNELS..start + column.end * CHANNELS];
+                let area =
+                    &source.rgba[start + column.start * CHANNELS..start + column.end * CHANNELS];
                 for pixel in area.as_chunks::<CHANNELS>().0 {
                     for (sum, channel) in sums.iter_mut().zip(pixel) {
                         *sum += u64::from(*channel);
@@ -103,10 +128,10 @@ fn downscaled(source: WindowPicture, bounds: PictureBounds) -> WindowPicture {
             pixels.extend(sums.map(|sum| average(sum, count)));
         }
     }
-    WindowPicture {
+    PremultipliedPixels {
         width,
         height,
-        premultiplied_rgba: pixels,
+        rgba: pixels,
     }
 }
 

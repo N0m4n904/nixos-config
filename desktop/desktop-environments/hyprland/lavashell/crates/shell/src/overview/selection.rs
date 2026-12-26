@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+use super::spread::{RowStep, Spread};
 use std::num::NonZeroUsize;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -23,15 +24,21 @@ pub enum Step {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SectionShape {
+pub struct Grid {
     pub count: usize,
     pub columns: NonZeroUsize,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
+pub enum WindowsShape {
+    SpreadAboveApps(Spread),
+    Strip { count: usize },
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct Shapes {
-    pub windows: SectionShape,
-    pub apps: SectionShape,
+    pub windows: WindowsShape,
+    pub apps: Grid,
 }
 
 impl Section {
@@ -43,7 +50,30 @@ impl Section {
     }
 }
 
-impl SectionShape {
+impl WindowsShape {
+    fn count(&self) -> usize {
+        match self {
+            Self::SpreadAboveApps(spread) => spread.count(),
+            Self::Strip { count } => *count,
+        }
+    }
+
+    fn moved(&self, index: usize, step: Step) -> usize {
+        match (self, step) {
+            (_, Step::Left) => index.saturating_sub(1),
+            (_, Step::Right) => (index + 1).min(self.count().saturating_sub(1)),
+            (Self::SpreadAboveApps(spread), Step::Up) => {
+                spread.beside_row(index, RowStep::Up).unwrap_or(index)
+            }
+            (Self::SpreadAboveApps(spread), Step::Down) => {
+                spread.beside_row(index, RowStep::Down).unwrap_or(index)
+            }
+            (Self::Strip { .. }, Step::Up | Step::Down) | (_, Step::OtherSection) => index,
+        }
+    }
+}
+
+impl Grid {
     fn moved(self, index: usize, step: Step) -> usize {
         let columns = self.columns.get();
         let last = self.count.saturating_sub(1);
@@ -58,41 +88,62 @@ impl SectionShape {
 }
 
 impl Shapes {
-    pub fn resolve(self, chosen: Option<Selection>, searching: bool) -> Option<Selection> {
-        (chosen.filter(|chosen| self.contains(*chosen)))
-            .or_else(|| searching.then(|| self.first()).flatten())
+    pub fn resolve(&self, chosen: Option<Selection>) -> Option<Selection> {
+        (chosen.filter(|chosen| self.contains(*chosen))).or_else(|| match self.windows {
+            WindowsShape::SpreadAboveApps(_) => self.first_of(Section::Windows),
+            WindowsShape::Strip { .. } => self.first(),
+        })
     }
 
-    pub fn moved(self, from: Option<Selection>, step: Step) -> Option<Selection> {
+    pub fn moved(&self, from: Option<Selection>, step: Step) -> Option<Selection> {
         let Some(from) = from else {
             return self.first();
         };
-        match step {
-            Step::OtherSection => self.first_of(from.section.other()).or(Some(from)),
-            _ => Some(Selection {
-                index: self.shape(from.section).moved(from.index, step),
-                ..from
-            }),
+        if step == Step::OtherSection {
+            return self.first_of(from.section.other()).or(Some(from));
+        }
+        let moved = Selection {
+            index: self.moved_within(from, step),
+            ..from
+        };
+        let beyond = (moved == from)
+            .then(|| self.section_beyond(from.section, step))
+            .flatten();
+        (beyond.and_then(|section| self.first_of(section))).or(Some(moved))
+    }
+
+    fn moved_within(&self, from: Selection, step: Step) -> usize {
+        match from.section {
+            Section::Windows => self.windows.moved(from.index, step),
+            Section::Apps => self.apps.moved(from.index, step),
         }
     }
 
-    fn first(self) -> Option<Selection> {
+    fn section_beyond(&self, section: Section, step: Step) -> Option<Section> {
+        match (&self.windows, section, step) {
+            (WindowsShape::SpreadAboveApps(_), Section::Windows, Step::Down) => Some(Section::Apps),
+            (WindowsShape::SpreadAboveApps(_), Section::Apps, Step::Up) => Some(Section::Windows),
+            _ => None,
+        }
+    }
+
+    fn first(&self) -> Option<Selection> {
         self.first_of(Section::Apps)
             .or_else(|| self.first_of(Section::Windows))
     }
 
-    fn first_of(self, section: Section) -> Option<Selection> {
-        (self.shape(section).count > 0).then_some(Selection { section, index: 0 })
+    fn first_of(&self, section: Section) -> Option<Selection> {
+        (self.count(section) > 0).then_some(Selection { section, index: 0 })
     }
 
-    fn contains(self, selection: Selection) -> bool {
-        selection.index < self.shape(selection.section).count
+    fn contains(&self, selection: Selection) -> bool {
+        selection.index < self.count(selection.section)
     }
 
-    fn shape(self, section: Section) -> SectionShape {
+    fn count(&self, section: Section) -> usize {
         match section {
-            Section::Windows => self.windows,
-            Section::Apps => self.apps,
+            Section::Windows => self.windows.count(),
+            Section::Apps => self.apps.count,
         }
     }
 }

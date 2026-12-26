@@ -22,7 +22,7 @@ fn blue_green_red_pixels_turn_into_red_green_blue() -> Result<(), &'static str> 
     let bounds = bounds(8, 8).ok_or("zero bounds")?;
     let pixels = vec![10, 20, 30, 128, 1, 2, 3, 0];
     let picture = window_picture(captured(PixelLayout::Bgra, 2, 1, pixels), bounds);
-    assert_eq!(picture.premultiplied_rgba, [30, 20, 10, 128, 3, 2, 1, 0]);
+    assert_eq!(picture.straight_rgba, [60, 40, 20, 128, 3, 2, 1, 0]);
     Ok(())
 }
 
@@ -37,8 +37,8 @@ fn formats_without_alpha_become_opaque() -> Result<(), &'static str> {
         captured(PixelLayout::Rgbx, 1, 1, vec![10, 20, 30, 7]),
         bounds,
     );
-    assert_eq!(bgrx.premultiplied_rgba, [30, 20, 10, 255]);
-    assert_eq!(rgbx.premultiplied_rgba, [10, 20, 30, 255]);
+    assert_eq!(bgrx.straight_rgba, [30, 20, 10, 255]);
+    assert_eq!(rgbx.straight_rgba, [10, 20, 30, 255]);
     Ok(())
 }
 
@@ -70,8 +70,8 @@ fn shrinking_averages_the_pixels_each_target_pixel_covers() -> Result<(), &'stat
     let picture = window_picture(captured(PixelLayout::Rgba, 4, 2, pixels), bounds);
     assert_eq!((picture.width, picture.height), (2, 1));
     assert_eq!(
-        picture.premultiplied_rgba,
-        [50, 50, 50, 50, 228, 228, 228, 228]
+        picture.straight_rgba,
+        [255, 255, 255, 50, 255, 255, 255, 228]
     );
     Ok(())
 }

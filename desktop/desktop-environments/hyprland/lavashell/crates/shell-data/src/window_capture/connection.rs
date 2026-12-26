@@ -6,7 +6,6 @@ use super::protocol::hyprland_toplevel_window_mapping_handle_v1::{
 };
 use super::shm::{ShmBuffer, ShmBufferError};
 use hyprland_ipc::WindowAddress;
-use std::mem;
 use wayland_client::globals::GlobalListContents;
 use wayland_client::protocol::wl_buffer::WlBuffer;
 use wayland_client::protocol::wl_registry::WlRegistry;
@@ -51,8 +50,7 @@ impl Drop for Globals {
 pub(super) struct CaptureState {
     globals: Globals,
     toplevels: Vec<Toplevel>,
-    captures: Vec<Capture>,
-    bounds: Option<PictureBounds>,
+    capture: Option<Capture>,
 }
 
 struct Toplevel {
@@ -68,10 +66,32 @@ enum WindowLookup {
 }
 
 struct Capture {
-    window: WindowAddress,
-    source: ExtImageCaptureSourceV1,
-    session: ExtImageCopyCaptureSessionV1,
+    bounds: PictureBounds,
     progress: Progress,
+    session: Session,
+}
+
+struct Session {
+    source: ExtImageCaptureSourceV1,
+    copies: ExtImageCopyCaptureSessionV1,
+}
+
+impl Drop for Session {
+    fn drop(&mut self) {
+        self.copies.destroy();
+        self.source.destroy();
+    }
+}
+
+struct Frame {
+    copy: ExtImageCopyCaptureFrameV1,
+    buffer: ShmBuffer,
+}
+
+impl Drop for Frame {
+    fn drop(&mut self) {
+        self.copy.destroy();
+    }
 }
 
 #[derive(Default)]
@@ -83,18 +103,18 @@ struct Negotiation {
 enum Progress {
     Negotiating(Negotiation),
     Capturing {
-        frame: ExtImageCopyCaptureFrameV1,
-        buffer: ShmBuffer,
+        frame: Frame,
         layout: PixelLayout,
         width: u32,
         height: u32,
     },
     Finished(Result<WindowPicture, WindowPictureError>),
-    Delivered,
 }
 
 #[derive(Debug, thiserror::Error)]
 pub enum WindowPictureError {
+    #[error("Hyprland lists no such window")]
+    WindowNotListed,
     #[error("Hyprland named no size for the picture")]
     NoBufferSize,
     #[error("Hyprland offered no shared memory format the shell can read: {0:?}")]
@@ -112,116 +132,74 @@ impl CaptureState {
         Self {
             globals,
             toplevels: Vec::new(),
-            captures: Vec::new(),
-            bounds: None,
+            capture: None,
         }
     }
 
-    pub(super) fn start_captures(&mut self, bounds: PictureBounds, queue: &QueueHandle<Self>) {
-        self.bounds = Some(bounds);
-        let found = self
-            .toplevels
-            .iter()
-            .filter_map(|toplevel| match toplevel.window {
-                WindowLookup::Found(window) => Some((window, &toplevel.handle)),
-                WindowLookup::Asked | WindowLookup::Unknown => None,
-            });
-        self.captures = found
-            .enumerate()
-            .map(|(index, (window, handle))| {
-                let source = self.globals.sources.create_source(handle, queue, ());
-                let session =
-                    (self.globals.copies).create_session(&source, Options::empty(), queue, index);
-                Capture {
-                    window,
-                    source,
-                    session,
-                    progress: Progress::Negotiating(Negotiation::default()),
-                }
-            })
-            .collect();
-    }
-
-    pub(super) fn deliver_finished(
+    pub(super) fn start_capture(
         &mut self,
-        deliver: &mut impl FnMut(WindowAddress, Result<WindowPicture, WindowPictureError>),
-    ) {
-        for capture in &mut self.captures {
-            match mem::replace(&mut capture.progress, Progress::Delivered) {
-                Progress::Finished(outcome) => deliver(capture.window, outcome),
-                unfinished => capture.progress = unfinished,
-            }
+        window: WindowAddress,
+        bounds: PictureBounds,
+        queue: &QueueHandle<Self>,
+    ) -> Result<(), WindowPictureError> {
+        let toplevel = (self.toplevels.iter())
+            .find(|toplevel| toplevel.window == WindowLookup::Found(window))
+            .ok_or(WindowPictureError::WindowNotListed)?;
+        let source = (self.globals.sources).create_source(&toplevel.handle, queue, ());
+        let copies = (self.globals.copies).create_session(&source, Options::empty(), queue, ());
+        self.capture = Some(Capture {
+            bounds,
+            progress: Progress::Negotiating(Negotiation::default()),
+            session: Session { source, copies },
+        });
+        Ok(())
+    }
+
+    pub(super) fn take_finished(&mut self) -> Option<Result<WindowPicture, WindowPictureError>> {
+        let finished =
+            (self.capture).take_if(|capture| matches!(capture.progress, Progress::Finished(_)))?;
+        match finished.progress {
+            Progress::Finished(outcome) => Some(outcome),
+            Progress::Negotiating(_) | Progress::Capturing { .. } => None,
         }
     }
 
-    pub(super) fn all_delivered(&self) -> bool {
-        (self.captures.iter()).all(|capture| matches!(capture.progress, Progress::Delivered))
+    fn capture_of(&mut self, session: &ExtImageCopyCaptureSessionV1) -> Option<&mut Capture> {
+        (self.capture.as_mut()).filter(|capture| capture.session.copies == *session)
     }
 
-    pub(super) fn end_captures(&mut self) {
-        for capture in self.captures.drain(..) {
-            if let Progress::Capturing { frame, .. } = capture.progress {
-                frame.destroy();
-            }
-            capture.session.destroy();
-            capture.source.destroy();
-        }
-        self.bounds = None;
-    }
-
-    fn finish(&mut self, index: usize, outcome: Result<WindowPicture, WindowPictureError>) {
-        if let Some(capture) = self.captures.get_mut(index)
-            && !matches!(capture.progress, Progress::Delivered)
-        {
-            if let Progress::Capturing { frame, .. } = &capture.progress {
-                frame.destroy();
-            }
-            capture.progress = Progress::Finished(outcome);
-        }
-    }
-
-    fn negotiation(&mut self, index: usize) -> Option<&mut Negotiation> {
-        match &mut self.captures.get_mut(index)?.progress {
-            Progress::Negotiating(negotiation) => Some(negotiation),
-            Progress::Capturing { .. } | Progress::Finished(_) | Progress::Delivered => None,
-        }
-    }
-
-    fn capture_frame(&mut self, index: usize, queue: &QueueHandle<Self>) {
-        let Some(capture) = self.captures.get_mut(index) else {
+    fn capture_frame(&mut self, session: &ExtImageCopyCaptureSessionV1, queue: &QueueHandle<Self>) {
+        let shm = self.globals.shm.clone();
+        let Some(capture) = self.capture_of(session) else {
             return;
         };
         let Progress::Negotiating(negotiation) = &capture.progress else {
             return;
         };
-        let started = start_frame(
-            &self.globals.shm,
-            &capture.session,
-            negotiation,
-            index,
-            queue,
-        );
-        match started {
-            Ok(capturing) => capture.progress = capturing,
-            Err(failure) => self.finish(index, Err(failure)),
+        capture.progress = start_frame(&shm, session, negotiation, queue)
+            .unwrap_or_else(|failure| Progress::Finished(Err(failure)));
+    }
+}
+
+impl Capture {
+    fn negotiation(&mut self) -> Option<&mut Negotiation> {
+        match &mut self.progress {
+            Progress::Negotiating(negotiation) => Some(negotiation),
+            Progress::Capturing { .. } | Progress::Finished(_) => None,
         }
     }
 
-    fn read_frame(&mut self, index: usize) {
-        let (Some(capture), Some(bounds)) = (self.captures.get(index), self.bounds) else {
-            return;
-        };
+    fn read_frame(&mut self) {
         let Progress::Capturing {
-            buffer,
+            frame,
             layout,
             width,
             height,
-            ..
-        } = &capture.progress
+        } = &self.progress
         else {
             return;
         };
-        let outcome = buffer
+        let outcome = (frame.buffer)
             .read()
             .map_err(WindowPictureError::Buffer)
             .map(|bytes| {
@@ -231,9 +209,9 @@ impl CaptureState {
                     height: *height,
                     bytes,
                 };
-                picture::window_picture(captured, bounds)
+                picture::window_picture(captured, self.bounds)
             });
-        self.finish(index, outcome);
+        self.progress = Progress::Finished(outcome);
     }
 }
 
@@ -241,7 +219,6 @@ fn start_frame(
     shm: &WlShm,
     session: &ExtImageCopyCaptureSessionV1,
     negotiation: &Negotiation,
-    index: usize,
     queue: &QueueHandle<CaptureState>,
 ) -> Result<Progress, WindowPictureError> {
     let Negotiation { size, formats } = negotiation;
@@ -250,12 +227,11 @@ fn start_frame(
         .ok_or_else(|| WindowPictureError::NoReadableFormat(formats.clone()))?;
     let buffer =
         ShmBuffer::new(shm, width, height, format, queue).map_err(WindowPictureError::Buffer)?;
-    let frame = session.create_frame(queue, index);
-    buffer.attach_whole(&frame);
-    frame.capture();
+    let copy = session.create_frame(queue, session.clone());
+    buffer.attach_whole(&copy);
+    copy.capture();
     Ok(Progress::Capturing {
-        frame,
-        buffer,
+        frame: Frame { copy, buffer },
         layout,
         width,
         height,
@@ -335,50 +311,57 @@ impl Dispatch<HyprlandToplevelWindowMappingHandleV1, ExtForeignToplevelHandleV1>
     }
 }
 
-impl Dispatch<ExtImageCopyCaptureSessionV1, usize> for CaptureState {
+impl Dispatch<ExtImageCopyCaptureSessionV1, ()> for CaptureState {
     fn event(
         state: &mut Self,
-        _session: &ExtImageCopyCaptureSessionV1,
+        session: &ExtImageCopyCaptureSessionV1,
         event: capture_session::Event,
-        index: &usize,
+        (): &(),
         _connection: &Connection,
         queue: &QueueHandle<Self>,
     ) {
+        let Some(capture) = state.capture_of(session) else {
+            return;
+        };
         match event {
             capture_session::Event::BufferSize { width, height } => {
-                if let Some(negotiation) = state.negotiation(*index) {
+                if let Some(negotiation) = capture.negotiation() {
                     negotiation.size = Some((width, height));
                 }
             }
             capture_session::Event::ShmFormat {
                 format: WEnum::Value(format),
             } => {
-                if let Some(negotiation) = state.negotiation(*index) {
+                if let Some(negotiation) = capture.negotiation() {
                     negotiation.formats.push(format);
                 }
             }
-            capture_session::Event::Done => state.capture_frame(*index, queue),
+            capture_session::Event::Done => state.capture_frame(session, queue),
             capture_session::Event::Stopped => {
-                state.finish(*index, Err(WindowPictureError::SessionStopped));
+                capture.progress = Progress::Finished(Err(WindowPictureError::SessionStopped));
             }
             _ => {}
         }
     }
 }
 
-impl Dispatch<ExtImageCopyCaptureFrameV1, usize> for CaptureState {
+impl Dispatch<ExtImageCopyCaptureFrameV1, ExtImageCopyCaptureSessionV1> for CaptureState {
     fn event(
         state: &mut Self,
         _frame: &ExtImageCopyCaptureFrameV1,
         event: capture_frame::Event,
-        index: &usize,
+        session: &ExtImageCopyCaptureSessionV1,
         _connection: &Connection,
         _queue: &QueueHandle<Self>,
     ) {
+        let Some(capture) = state.capture_of(session) else {
+            return;
+        };
         match event {
-            capture_frame::Event::Ready => state.read_frame(*index),
+            capture_frame::Event::Ready => capture.read_frame(),
             capture_frame::Event::Failed { reason } => {
-                state.finish(*index, Err(WindowPictureError::FrameFailed(reason)));
+                let failure = WindowPictureError::FrameFailed(reason);
+                capture.progress = Progress::Finished(Err(failure));
             }
             _ => {}
         }

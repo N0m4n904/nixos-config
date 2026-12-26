@@ -8,8 +8,11 @@ pub use connection::WindowPictureError;
 pub use picture::{PictureBounds, WindowPicture};
 pub use shm::ShmBufferError;
 
+use async_io::Async;
 use connection::{CaptureState, Globals};
 use hyprland_ipc::WindowAddress;
+use std::io;
+use wayland_client::backend::WaylandError;
 use wayland_client::globals::{BindError, GlobalError, GlobalList, registry_queue_init};
 use wayland_client::{ConnectError, Connection, Dispatch, DispatchError, EventQueue, Proxy};
 
@@ -35,8 +38,18 @@ pub enum CaptureSetupError {
 }
 
 #[derive(Debug, thiserror::Error)]
-#[error("the Wayland connection broke while windows were captured")]
-pub struct CaptureRunError(#[source] DispatchError);
+#[error("the Wayland connection broke while a window was captured")]
+pub struct CaptureRunError(#[from] CaptureRunCause);
+
+#[derive(Debug, thiserror::Error)]
+enum CaptureRunCause {
+    #[error("the answers cannot be handled")]
+    Dispatch(#[from] DispatchError),
+    #[error("the connection cannot be written or read")]
+    Transfer(#[from] WaylandError),
+    #[error("the connection cannot be waited for")]
+    Wait(#[from] io::Error),
+}
 
 impl WindowCapture {
     pub fn connect() -> Result<Self, CaptureSetupError> {
@@ -57,30 +70,44 @@ impl WindowCapture {
         Ok(Self { queue, state })
     }
 
-    pub fn capture_windows(
+    pub async fn capture_window(
         &mut self,
+        window: WindowAddress,
         bounds: PictureBounds,
-        mut deliver: impl FnMut(WindowAddress, Result<WindowPicture, WindowPictureError>),
-    ) -> Result<(), CaptureRunError> {
-        self.roundtrip()?;
-        self.roundtrip()?;
-        self.state.start_captures(bounds, &self.queue.handle());
-        while !self.state.all_delivered() {
-            self.queue
-                .blocking_dispatch(&mut self.state)
-                .map(drop)
-                .map_err(CaptureRunError)?;
-            self.state.deliver_finished(&mut deliver);
+    ) -> Result<Result<WindowPicture, WindowPictureError>, CaptureRunError> {
+        self.learn_open_windows()?;
+        if let Err(refusal) = (self.state).start_capture(window, bounds, &self.queue.handle()) {
+            return Ok(Err(refusal));
         }
-        self.state.end_captures();
+        loop {
+            self.dispatch_arriving().await?;
+            if let Some(outcome) = self.state.take_finished() {
+                return Ok(outcome);
+            }
+        }
+    }
+
+    async fn dispatch_arriving(&mut self) -> Result<(), CaptureRunCause> {
+        self.queue.flush()?;
+        if let Some(reading) = self.queue.prepare_read() {
+            Async::new(reading.connection_fd())?.readable().await?;
+            match reading.read() {
+                Err(WaylandError::Io(refusal)) if refusal.kind() == io::ErrorKind::WouldBlock => {}
+                read => drop(read?),
+            }
+        }
+        self.queue.dispatch_pending(&mut self.state).map(drop)?;
         Ok(())
     }
 
-    fn roundtrip(&mut self) -> Result<(), CaptureRunError> {
-        self.queue
-            .roundtrip(&mut self.state)
-            .map(drop)
-            .map_err(CaptureRunError)
+    fn learn_open_windows(&mut self) -> Result<(), CaptureRunCause> {
+        self.roundtrip()?;
+        self.roundtrip()
+    }
+
+    fn roundtrip(&mut self) -> Result<(), CaptureRunCause> {
+        self.queue.roundtrip(&mut self.state).map(drop)?;
+        Ok(())
     }
 }
 
