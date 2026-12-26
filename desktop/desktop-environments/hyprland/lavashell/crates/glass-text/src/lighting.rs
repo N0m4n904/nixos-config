@@ -82,11 +82,6 @@ impl Seen for Behind<'_> {
     }
 }
 
-/// How far from a letter of this size its glass shows what lies behind.
-pub fn reach(size: f32) -> f32 {
-    size * REACH + SMALLEST_REACH
-}
-
 pub fn light(
     relief: &Relief,
     behind: &impl Seen,
@@ -94,7 +89,7 @@ pub fn light(
     size: f32,
 ) -> Result<Image, LettersUnlit> {
     let ink = ink_channels(relief.subject.style.ink);
-    let reach = reach(size);
+    let reach = size * REACH + SMALLEST_REACH;
     let places = (0..relief.height).flat_map(|y| (0..relief.width).map(move |x| (x, y)));
     let bytes: Vec<u8> = (places.zip(&relief.facets))
         .flat_map(|((x, y), facet)| {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use crate::writing::{FROST, Writing};
+use crate::writing::Writing;
 use hyprland_glass::tint;
-use hyprland_glass_text::GlassStyle;
+use hyprland_glass_text::{GlassStyle, LARGE_LETTERS_INK, SMALL_LETTERS_INK};
 use jiff::ZonedDateTime;
 use lavashell::prelude::*;
 
@@ -15,16 +15,14 @@ const DATE: GlassStyle = GlassStyle {
     weight: FontWeight::SEMI_BOLD,
     tracking: Em::ZERO,
     ink: tint::TEXT,
-    ink_share: 0.75,
-    frost: FROST,
+    ink_share: SMALL_LETTERS_INK,
 };
 const TIME: GlassStyle = GlassStyle {
     size: Dp::new(200.0),
     weight: FontWeight::BOLD,
     tracking: Em::new(-0.03),
     ink: tint::TEXT,
-    ink_share: 0.5,
-    frost: FROST,
+    ink_share: LARGE_LETTERS_INK,
 };
 
 pub fn write(ui: &mut Ui, clock: &State<Option<ZonedDateTime>>, writing: &Writing<'_>) {

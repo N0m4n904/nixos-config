@@ -1,38 +1,30 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::Canvas;
-use hyprland_glass_text::{Across, GlassLine, GlassStyle};
+use hyprland_glass_text::{Across, GlassLine, GlassStyle, LARGE_LETTERS_INK, SMALL_LETTERS_INK};
 use lavashell::prelude::*;
 
 pub const PLAIN: Color = Color::WHITE;
-const CLEAR: f32 = 0.2;
-const CLOUDED: f32 = 0.42;
-const MILKY: f32 = 0.55;
-// The lit rim of letters this small already covers most of them.
-const FROSTED: f32 = 0.5;
 
 pub const TIME: GlassStyle = GlassStyle {
     size: Dp::new(232.0),
     weight: FontWeight::SEMI_BOLD,
     tracking: Em::new(-9.0 / 232.0),
     ink: PLAIN,
-    ink_share: CLEAR,
-    frost: Dp::ZERO,
+    ink_share: LARGE_LETTERS_INK,
 };
 pub const DATE: GlassStyle = GlassStyle {
     size: Dp::new(30.0),
     weight: FontWeight::SEMI_BOLD,
     tracking: Em::ZERO,
     ink: PLAIN,
-    ink_share: MILKY,
-    frost: Dp::ZERO,
+    ink_share: SMALL_LETTERS_INK,
 };
 pub const NUMBER: GlassStyle = GlassStyle {
     size: Dp::new(46.0),
     weight: FontWeight::BOLD,
     tracking: Em::new(-1.0 / 46.0),
     ink: PLAIN,
-    ink_share: CLOUDED,
-    frost: Dp::ZERO,
+    ink_share: LARGE_LETTERS_INK,
 };
 /// Leaves the arrow its room in the column.
 pub const NUMBER_BESIDE_ARROW: GlassStyle = GlassStyle {
@@ -44,16 +36,14 @@ pub const UNIT: GlassStyle = GlassStyle {
     weight: FontWeight::MEDIUM,
     tracking: Em::ZERO,
     ink: PLAIN,
-    ink_share: FROSTED,
-    frost: Dp::ZERO,
+    ink_share: SMALL_LETTERS_INK,
 };
 pub const LABEL: GlassStyle = GlassStyle {
     size: Dp::new(13.0),
     weight: FontWeight::NORMAL,
     tracking: Em::ZERO,
     ink: PLAIN,
-    ink_share: FROSTED,
-    frost: Dp::ZERO,
+    ink_share: SMALL_LETTERS_INK,
 };
 
 /// Text of one style, some way behind the ink of the text before it on its line.

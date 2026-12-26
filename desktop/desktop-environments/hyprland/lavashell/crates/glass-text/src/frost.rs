@@ -4,44 +4,53 @@ mod tests;
 
 use crate::lighting::{Behind, Seen};
 use crate::plane::Plane;
+use lavashell::prelude::{UniqueId, Viewport};
 use num_traits::ToPrimitive;
 
-// The blur gathers next to nothing from farther away than this many times its softness.
-const GATHERED: f32 = 2.5;
+// A blurred picture has no detail finer than this many pixels.
+const GRAIN: f32 = 4.0;
+const SAMPLES: [[f32; 2]; 4] = [[1.0, 1.0], [3.0, 1.0], [1.0, 3.0], [3.0, 3.0]];
 
-/// What rough glass shows of the picture behind it: a blurred cutout.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FrostSubject {
+    pub wallpaper: Option<UniqueId>,
+    pub viewport: Viewport,
+}
+
+/// What rough glass shows of the picture behind it, blurred once for the whole surface.
 pub struct Frosted {
+    pub subject: FrostSubject,
     channels: [Plane; 3],
-    corner: [f32; 2],
 }
 
 impl Frosted {
-    /// The cutout covers `size` from `corner` on and `reach` around it. `softness` is how far the
-    /// glass blurs.
+    /// `softness` is how far the glass blurs, in pixels like the size of the `surface`.
     pub fn over(
+        subject: FrostSubject,
         behind: &Behind<'_>,
-        corner: [f32; 2],
-        size: [u16; 2],
-        reach: f32,
+        surface: [f32; 2],
         softness: f32,
     ) -> Self {
-        let margin = (reach + softness * GATHERED).ceil().to_u16().unwrap_or(0);
-        let around = |length: u16| length.saturating_add(margin.saturating_mul(2));
-        let [width, height] = size.map(around);
-        let corner = corner.map(|place| place - f32::from(margin));
+        let [width, height] = surface.map(|length| {
+            let grains = (length / GRAIN).ceil().to_u16();
+            grains.unwrap_or(u16::MAX).max(1)
+        });
         let channels = [0, 1, 2].map(|channel| {
             Plane::from_fn(width, height, |x, y| {
-                let at = [corner[0] + f32::from(x), corner[1] + f32::from(y)];
-                behind.channel(at, channel)
+                let corner = [f32::from(x) * GRAIN, f32::from(y) * GRAIN];
+                let shades = SAMPLES.map(|[right, down]| {
+                    behind.channel([corner[0] + right, corner[1] + down], channel)
+                });
+                shades.iter().sum::<f32>() / 4.0
             })
-            .blurred(softness)
+            .blurred(softness / GRAIN)
         });
-        Self { channels, corner }
+        Self { subject, channels }
     }
 }
 
 impl Seen for Frosted {
     fn channel(&self, at: [f32; 2], channel: usize) -> f32 {
-        self.channels[channel].between([at[0] - self.corner[0], at[1] - self.corner[1]])
+        self.channels[channel].between(at.map(|place| place / GRAIN - 0.5))
     }
 }
