@@ -81,6 +81,7 @@ fn compose(
         .fill_max_width()
         .fill_max_height()
         .background(BASE)
+        .cursor(Cursor::Default)
         .on_context(move |request| opening.open_at(request.position))
         .on_activate(move |_| on_press());
     let mut top_covers = false;
