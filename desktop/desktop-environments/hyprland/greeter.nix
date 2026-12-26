@@ -21,9 +21,15 @@ let
   account = config.users.users.${cfg.user};
   normalUsers = lib.attrNames (lib.filterAttrs (_: user: user.isNormalUser) config.users.users);
 
+  # greetd hands the greeter and the session tty1 as their output, so whatever
+  # they print stays on the console between the greeter and the desktop. The
+  # journal takes it instead.
+  toJournal = identifier: "${lib.getExe' pkgs.systemd "systemd-cat"} --identifier=${identifier}";
+  setterm = lib.getExe' pkgs.util-linux "setterm";
+
   # The command line greetd runs as the user once the login is accepted. greetd
   # hands it to the shell, so it is one line, the way tuigreet's --cmd takes it.
-  sessionCommand = "${lib.getExe pkgs.uwsm} start hyprland-uwsm.desktop";
+  sessionCommand = "${toJournal "uwsm"} ${lib.getExe pkgs.uwsm} start hyprland-uwsm.desktop";
 
   greeter = pkgs.writeShellApplication {
     name = "hyprland-greeter";
@@ -86,13 +92,15 @@ let
     text = ''
       outcome=$(mktemp --directory)
       trap 'rm -r "$outcome"' EXIT
+      ${setterm} --term linux --cursor off
       HYPRLAND_GREETER_SESSION_STARTED="$outcome/session-started" \
-        ${lib.getExe' hyprland "Hyprland"} --config ${hyprlandConfig} ||
+        ${toJournal "hyprland-greeter"} ${lib.getExe' hyprland "Hyprland"} --config ${hyprlandConfig} ||
         echo "the greeter's Hyprland ended with a failure" >&2
       if [ -e "$outcome/session-started" ]; then
         exit 0
       fi
       echo "the greeter ended without a session to start, so tuigreet asks instead" >&2
+      ${setterm} --term linux --cursor on
       ${tuigreet}
     '';
   };
@@ -122,8 +130,15 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    # Kernel warnings would land on the black console between the greeter and
+    # the desktop; errors and worse still reach it.
+    boot.consoleLogLevel = 3;
+
     services.greetd = {
       enable = true;
+      # Clears tty1 of the boot text before the greeter starts, and gives
+      # tuigreet, the fallback, the console it needs.
+      useTextGreeter = true;
       settings.default_session = {
         # Replaces the tuigreet foundrix starts, which stays as the fallback.
         command = lib.mkForce (lib.getExe greeterSession);
