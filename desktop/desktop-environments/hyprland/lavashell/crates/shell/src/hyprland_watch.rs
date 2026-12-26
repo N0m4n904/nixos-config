@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::dock::shown::{DockSources, IconCache};
-use crate::main_monitor::MainMonitorWindows;
 use crate::overview::OverviewToggled;
 use crate::sources::Reading;
 use crate::sources::overview::OverviewRequest;
@@ -53,14 +52,14 @@ fn report_changes(
 ) -> Result<Infallible, WatchStop> {
     let mut icons = IconCache::default();
     let mut report_windows = || -> Result<(), WatchStop> {
-        let windows = MainMonitorWindows::read(dock.instance, dock.monitor)?;
-        let maximized = windows.has_maximized_window();
-        (reports.readings).send(Reading::WindowMaximized(maximized))?;
+        let windows = dock.monitor.windows()?;
+        (reports.readings).send(Reading::BarReach(windows.bar_reach()))?;
         let shown = dock.shown_dock(&windows, &mut icons);
         Ok(reports.readings.send(Reading::Dock(shown))?)
     };
     report_windows()?;
     let focused = dock
+        .monitor
         .instance
         .monitors()?
         .into_iter()

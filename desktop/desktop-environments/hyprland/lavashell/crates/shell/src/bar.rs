@@ -5,6 +5,7 @@ mod clock;
 mod media;
 mod metric;
 mod pour;
+mod reach;
 mod status;
 mod tray;
 mod vitals;
@@ -18,6 +19,7 @@ use button::BarButton;
 use hyprland_glass::tint;
 use lavashell::prelude::*;
 use pour::Pour;
+pub use reach::BarReach;
 
 const NAMESPACE: &str = "hyprland-shell-bar";
 pub const BAR_HEIGHT: Dp = Dp::new(32.0);
@@ -26,6 +28,8 @@ pub const ROOM: Dp = Dp::new(BAR_HEIGHT.get() + 2.0 * BAR_MARGIN.get());
 const PADDING: Dp = Dp::new(8.0);
 const GAP: Dp = Dp::new(4.0);
 const SECTION_GAP: Dp = Dp::new(8.0);
+/// How far the glass runs past the clock when it ends there.
+const CLOCK_PADDING: Dp = Dp::new(18.0);
 
 pub fn layers(
     readings: &Readings,
@@ -46,31 +50,47 @@ fn bar_layer(
     placement: &MenuPlacement,
     panel_grab: &FocusGrab,
 ) -> Layer {
-    let right_part_width = State::new(Dp::ZERO);
+    let widths = PartWidths {
+        right_part: State::new(Dp::ZERO),
+        clock: State::new(Dp::ZERO),
+    };
     let surface = LayerSurface::new(NAMESPACE)
         .background_blur(BackgroundBlur::Backdrops)
-        .shape(reach(&readings.window_maximized, &right_part_width))
+        .shape(clicked_shape(&readings.bar_reach, &widths))
         .admitted_to_focus_grab(panel_grab.clone());
     let (readings, actions, placement) = (readings.clone(), actions.clone(), placement.clone());
     Layer::new(surface, move |ui| {
         let edges = Modifier::new().fill_max_width().padding(BAR_MARGIN);
         ui.column(edges, |ui| {
-            compose(ui, &readings, &actions, &placement, &right_part_width);
+            compose(ui, &readings, &actions, &placement, &widths);
         });
     })
 }
 
-/// Closed, the bar leaves the clicks beside its right part to what lies behind it.
-fn reach(open: &State<bool>, right_part_width: &State<Dp>) -> WindowShape {
-    let (open, right_part_width) = (open.clone(), right_part_width.clone());
+#[derive(Clone)]
+struct PartWidths {
+    right_part: State<Dp>,
+    /// The widest the clock has been, so the glass beside it stands still while the digits change.
+    clock: State<Dp>,
+}
+
+/// Where the glass ends when it runs only up to the clock, which stands in the middle.
+fn clock_end(bar_width: Dp, clock_width: Dp) -> Dp {
+    ((bar_width - clock_width) / 2.0 - CLOCK_PADDING).max(Dp::ZERO)
+}
+
+/// The bar leaves the clicks beside its glass to what lies behind it.
+fn clicked_shape(reach: &State<BarReach>, widths: &PartWidths) -> WindowShape {
+    let (reach, widths) = (reach.clone(), widths.clone());
     let shape = WindowShape::rounded_rect(move |size| {
-        let width = if open.get() {
-            size.width
-        } else {
-            (right_part_width.get() + BAR_MARGIN).min(size.width)
+        let right_part_left = (size.width - widths.right_part.get() - BAR_MARGIN).max(Dp::ZERO);
+        let left = match reach.get() {
+            BarReach::RightPart => right_part_left,
+            BarReach::Clock => (clock_end(size.width, widths.clock.get())).min(right_part_left),
+            BarReach::Whole => Dp::ZERO,
         };
-        let left = size.width - width;
-        Some((Rect::new(left, Dp::ZERO, width, size.height), Dp::ZERO))
+        let area = Rect::new(left, Dp::ZERO, size.width - left, size.height);
+        Some((area, Dp::ZERO))
     });
     shape.input_only()
 }
@@ -80,14 +100,15 @@ fn compose(
     readings: &Readings,
     actions: &Actions,
     placement: &MenuPlacement,
-    right_part_width: &State<Dp>,
+    widths: &PartWidths,
 ) {
     let bar_width = ui.viewport().size.width - BAR_MARGIN * 2.0;
     let right_part = NodeRef::new();
-    let pour = Pour::animate(ui, readings.window_maximized.get());
+    let pour = Pour::animate(ui, readings.bar_reach.get());
     let whole = Modifier::new().fill_max_width().height(BAR_HEIGHT);
     ui.stack(whole, |ui| {
-        pour.compose_glass(ui, bar_width, &right_part);
+        let clock_end = clock_end(bar_width, widths.clock.get());
+        pour.compose_glass(ui, bar_width, &right_part, clock_end);
         let parts = Modifier::new()
             .fill_max_width()
             .height(BAR_HEIGHT)
@@ -98,14 +119,18 @@ fn compose(
                 .padding_xy(PADDING, Dp::ZERO)
                 .align_items(Align::Center);
             ui.row(left, |ui| {
-                ui.row(pour.contents_look(), |ui| {
+                ui.row(pour.vitals_look(), |ui| {
                     vitals::compose(ui, &readings.vitals);
                 });
             });
-            ui.row(pour.contents_look(), |ui| clock::compose(ui, &readings.now));
+            let measured = widths.clock.clone();
+            let middle = (pour.clock_look()).on_measure(move |size| {
+                measured.set_if_changed(measured.peek().max(size.width));
+            });
+            ui.row(middle, |ui| clock::compose(ui, &readings.now));
             ui.row(Modifier::new().weight(1.0), |ui| {
                 ui.space(Modifier::new().weight(1.0));
-                let measured = right_part_width.clone();
+                let measured = widths.right_part.clone();
                 let right = Modifier::new()
                     .height(BAR_HEIGHT)
                     .padding_xy(PADDING, Dp::ZERO)

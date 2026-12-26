@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-3.0-only
+[package]
+name = "hyprland-widget-cover"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+hyprland-ipc.workspace = true
+lavashell.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

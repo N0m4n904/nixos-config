@@ -968,6 +968,7 @@ dependencies = [
  "hyprland-pictures",
  "hyprland-shell-data",
  "hyprland-wallpaper",
+ "hyprland-widget-cover",
  "jiff",
  "lavashell",
  "lavashell-core",
@@ -1103,6 +1104,7 @@ dependencies = [
  "hyprland-pictures",
  "hyprland-shell-data",
  "hyprland-wallpaper",
+ "hyprland-widget-cover",
  "image",
  "jiff",
  "lavashell",
@@ -1190,6 +1192,15 @@ dependencies = [
  "lavashell",
  "log",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "hyprland-widget-cover"
+version = "0.1.0"
+dependencies = [
+ "hyprland-ipc",
+ "lavashell",
+ "serde_json",
 ]
 
 [[package]]

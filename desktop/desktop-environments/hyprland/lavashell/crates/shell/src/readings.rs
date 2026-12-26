@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+use crate::bar::BarReach;
 use crate::dock::shown::ShownDock;
 use crate::hyprland_watch::HyprlandLost;
 use crate::overview::shown::{self, ShownApp, ShownWindow};
@@ -30,7 +31,7 @@ pub struct Readings {
     pub tray: State<Vec<ShownTrayItem>>,
     pub tray_menu: State<Option<TrayMenu>>,
     pub dock: State<Option<ShownDock>>,
-    pub window_maximized: State<bool>,
+    pub bar_reach: State<BarReach>,
     pub overview_apps: State<Vec<ShownApp>>,
     pub overview_windows: State<Vec<ShownWindow>>,
     pub overview_backdrops: State<HashMap<String, Image>>,
@@ -56,7 +57,7 @@ impl Readings {
             tray: State::new(Vec::new()),
             tray_menu: State::new(None),
             dock: State::new(None),
-            window_maximized: State::new(false),
+            bar_reach: State::new(BarReach::RightPart),
             overview_apps: State::new(Vec::new()),
             overview_windows: State::new(Vec::new()),
             overview_backdrops: State::new(HashMap::new()),
@@ -82,9 +83,7 @@ impl Readings {
             Reading::Tray(items) => self.tray.set(items),
             Reading::TrayMenu(menu) => self.tray_menu.set(Some(menu)),
             Reading::Dock(dock) => self.dock.set(Some(dock)),
-            Reading::WindowMaximized(maximized) => {
-                self.window_maximized.set_if_changed(maximized);
-            }
+            Reading::BarReach(reach) => self.bar_reach.set_if_changed(reach),
             Reading::OverviewApps(apps) => self.overview_apps.set(apps),
             Reading::OverviewBackdrops(backdrops) => self.overview_backdrops.set(backdrops),
             Reading::OverviewWindows(mut windows) => self.overview_windows.update(|earlier| {

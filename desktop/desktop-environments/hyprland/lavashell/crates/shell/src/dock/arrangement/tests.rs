@@ -92,6 +92,7 @@ fn arranged(clients: &[Client]) -> Result<Arrangement, DockTestFailure> {
         clients: clients.to_vec(),
         placements: Vec::new(),
         shown_workspace: None,
+        clock_covered: false,
     };
     Ok(Arrangement::of(&pinned()?, &windows, installed))
 }

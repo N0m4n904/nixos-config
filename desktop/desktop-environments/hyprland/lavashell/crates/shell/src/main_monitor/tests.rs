@@ -37,21 +37,22 @@ fn windows(
         }],
         placements: vec![WindowPlacement { address, placement }],
         shown_workspace: Some(workspace(SHOWN)),
+        clock_covered: false,
     })
 }
 
 #[test]
-fn maximized_and_snapped_windows_lie_beneath_the_dock_but_only_maximized_ones_open_the_bar()
+fn maximized_and_snapped_windows_lie_beneath_the_dock_but_only_maximized_ones_open_the_whole_bar()
 -> TestResult {
-    for (placement, beneath_dock, maximized) in [
-        (Placement::Free, false, false),
-        (Placement::SnappedLeft, true, false),
-        (Placement::SnappedRight, true, false),
-        (Placement::Maximized, true, true),
+    for (placement, beneath_dock, reach) in [
+        (Placement::Free, false, BarReach::RightPart),
+        (Placement::SnappedLeft, true, BarReach::RightPart),
+        (Placement::SnappedRight, true, BarReach::RightPart),
+        (Placement::Maximized, true, BarReach::Whole),
     ] {
         let shown = windows(SHOWN, placement, Fullscreen::Off)?;
         assert_eq!(shown.has_window_beneath_dock(), beneath_dock);
-        assert_eq!(shown.has_maximized_window(), maximized);
+        assert_eq!(shown.bar_reach(), reach);
     }
     Ok(())
 }
@@ -60,7 +61,7 @@ fn maximized_and_snapped_windows_lie_beneath_the_dock_but_only_maximized_ones_op
 fn a_fullscreen_window_counts_like_a_maximized_one() -> TestResult {
     let shown = windows(SHOWN, Placement::Free, Fullscreen::On)?;
     assert!(shown.has_window_beneath_dock());
-    assert!(shown.has_maximized_window());
+    assert_eq!(shown.bar_reach(), BarReach::Whole);
     Ok(())
 }
 
@@ -68,6 +69,22 @@ fn a_fullscreen_window_counts_like_a_maximized_one() -> TestResult {
 fn windows_on_a_hidden_workspace_count_for_nothing() -> TestResult {
     let hidden = windows(HIDDEN, Placement::Maximized, Fullscreen::On)?;
     assert!(!hidden.has_window_beneath_dock());
-    assert!(!hidden.has_maximized_window());
+    assert_eq!(hidden.bar_reach(), BarReach::RightPart);
+    Ok(())
+}
+
+#[test]
+fn a_covered_clock_opens_the_bar_up_to_the_clock_unless_a_window_is_maximized() -> TestResult {
+    for (placement, reach) in [
+        (Placement::Free, BarReach::Clock),
+        (Placement::SnappedLeft, BarReach::Clock),
+        (Placement::Maximized, BarReach::Whole),
+    ] {
+        let covering = MainMonitorWindows {
+            clock_covered: true,
+            ..windows(SHOWN, placement, Fullscreen::Off)?
+        };
+        assert_eq!(covering.bar_reach(), reach);
+    }
     Ok(())
 }

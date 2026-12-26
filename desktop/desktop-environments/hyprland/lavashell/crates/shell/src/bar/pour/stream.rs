@@ -14,6 +14,17 @@ const THINNING_WAY: Dp = Dp::new(160.0);
 /// How deep the neck reaches into the head, so both melt.
 const OVERLAP: Dp = Dp::new(32.0);
 
+/// How far along its way the head is when it ends at the clock.
+pub const AT_CLOCK: f64 = 0.5;
+
+/// What the glass runs between, measured from the left end of the bar.
+#[derive(Clone, Copy)]
+pub struct Banks {
+    pub bar_width: Dp,
+    pub source_width: Dp,
+    pub clock_end: Dp,
+}
+
 /// The shapes the glass melts together from, all inside the source while the bar is closed.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Stream {
@@ -23,11 +34,22 @@ pub struct Stream {
 }
 
 impl Stream {
-    /// `travel` moves the head from the source to the left end, `fill` widens the neck.
-    pub fn at(travel: f64, fill: f64, bar_width: Dp, source_width: Dp) -> Self {
+    /// `travel` moves the head from the source past the clock to the left end, `fill` widens the
+    /// neck.
+    pub fn at(travel: f64, fill: f64, banks: Banks) -> Self {
+        let Banks {
+            bar_width,
+            source_width,
+            clock_end,
+        } = banks;
         let source_left = bar_width - source_width;
         let rest_left = source_left + DEPTH;
-        let head_left = rest_left * (1.0 - travel);
+        let clock_end = clock_end.min(rest_left);
+        let head_left = if travel < AT_CLOCK {
+            rest_left - (rest_left - clock_end) * (travel / AT_CLOCK)
+        } else {
+            clock_end * ((1.0 - travel) / (1.0 - AT_CLOCK))
+        };
         let thinned = ((rest_left - head_left) / THINNING_WAY).clamp(0.0, 1.0);
         let rest_width = (source_width - DEPTH * 2.0).clamp(BAR_HEIGHT, HEAD_WIDTH);
         let head_width = rest_width + (HEAD_WIDTH - rest_width) * thinned;

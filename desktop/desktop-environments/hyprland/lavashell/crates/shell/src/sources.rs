@@ -4,8 +4,10 @@ pub mod pictures;
 pub mod window_pictures;
 
 use crate::actions::BusSenders;
+use crate::bar::BarReach;
 use crate::dock::shown::ShownDock;
 use crate::hyprland_watch::HyprlandLost;
+use crate::main_monitor::MainMonitor;
 use crate::overview::shown::{ShownApp, ShownWindow};
 use async_channel::Receiver;
 use async_executor::{LocalExecutor, Task};
@@ -48,7 +50,7 @@ pub enum Reading {
     Tray(Vec<ShownTrayItem>),
     TrayMenu(TrayMenu),
     Dock(ShownDock),
-    WindowMaximized(bool),
+    BarReach(BarReach),
     OverviewApps(Vec<ShownApp>),
     OverviewWindows(Vec<ShownWindow>),
     OverviewBackdrops(HashMap<String, Image>),
@@ -131,6 +133,7 @@ pub struct SystemCommands {
 }
 
 pub fn follow_all(
+    monitor: MainMonitor<'_>,
     readings: &MessageSender<Reading>,
     commands: BusCommands,
     stopped: &Receiver<Infallible>,
@@ -139,8 +142,10 @@ pub fn follow_all(
     let system = connect("system", async_io::block_on(Connection::system()));
     let executor = LocalExecutor::new();
     let mut tasks: Vec<Task<()>> = vec![
+        // Hyprland tells nobody while a window is dragged, so the windows are read with every sample.
         executor.spawn(vitals::follow(|vitals| {
             send(readings, Reading::Vitals(vitals));
+            report_bar_reach(monitor, readings);
         })),
         executor.spawn(clock::follow(|now| send(readings, Reading::Clock(now)))),
     ];
@@ -159,6 +164,16 @@ pub fn follow_all(
         match never {}
     }
     drop(tasks);
+}
+
+fn report_bar_reach(monitor: MainMonitor<'_>, readings: &MessageSender<Reading>) {
+    match monitor.windows() {
+        Ok(windows) => send(readings, Reading::BarReach(windows.bar_reach())),
+        Err(failure) => log::warn!(
+            "the windows below the bar cannot be read: {}",
+            message_chain(failure)
+        ),
+    }
 }
 
 pub fn serve_notifications(

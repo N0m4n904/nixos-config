@@ -25,6 +25,7 @@ use hyprland_wallpaper::WallpaperFiles;
 use hyprland_watch::{FocusMoved, HyprlandLost, WatchReports};
 use lavashell::errors::message_chain;
 use lavashell::prelude::*;
+use main_monitor::MainMonitor;
 use overview::shown::OverviewSources;
 use overview::{Overview, OverviewToggled};
 use panels::{OpenPanels, Panel};
@@ -84,8 +85,9 @@ fn run_shell() -> Result<(), ShellError> {
             reported.clone(),
         );
         let stopped = &stopped;
+        let main_monitor = MainMonitor::new(&instance, &settings.bar_monitor);
         spawn(scope, "shell-sources", move || {
-            sources::follow_all(&on_bus, bus_commands, stopped);
+            sources::follow_all(main_monitor, &on_bus, bus_commands, stopped);
         })?;
         spawn(scope, "notifications", move || {
             sources::serve_notifications(&on_notifications, notification_requests, stopped);
@@ -106,10 +108,9 @@ fn run_shell() -> Result<(), ShellError> {
         let overview_requests = spawn_overview(scope, &instance, &settings.wallpaper, reported)?;
         let watched_changes = overview_requests.clone();
         let dock_sources = DockSources {
-            instance: &instance,
             catalog: &catalog,
             pinned: &pinned,
-            monitor: &settings.bar_monitor,
+            monitor: main_monitor,
         };
         spawn(scope, "hyprland-watch", move || {
             let reports = WatchReports {

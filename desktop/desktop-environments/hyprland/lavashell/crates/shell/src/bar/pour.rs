@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! The glass of the bar: it runs out of the right part to the left as a thin stream behind a round
-//! head, then fills up.
+//! head, up to the clock or to the left end, then fills up.
 mod stream;
 
-use super::BAR_HEIGHT;
+use super::{BAR_HEIGHT, BarReach};
 use hyprland_glass as glass;
 use lavashell::prelude::*;
 use std::time::Duration;
-use stream::Stream;
+use stream::{Banks, Stream};
 
 const MELTING_DISTANCE: Dp = Dp::new(13.0);
 const CONTENTS_SHIFT: Dp = Dp::new(26.0);
@@ -17,46 +17,70 @@ struct Motion {
     closing: Tween,
 }
 
+/// The last change of how far the bar reaches.
+#[derive(Clone, Copy)]
+struct Turn {
+    reach: BarReach,
+    outwards: bool,
+}
+
 pub struct Pour {
     travel: Deferred<f64>,
     fill: Deferred<f64>,
-    contents: Option<Animation<f64>>,
+    clock: Option<Animation<f64>>,
+    vitals: Option<Animation<f64>>,
 }
 
 impl Pour {
-    pub fn animate(ui: &mut Ui, open: bool) -> Self {
-        let target = if open { 1.0 } else { 0.0 };
-        let mut follow = |key: &'static str, motion: Motion| {
-            let tween = if open { motion.opening } else { motion.closing };
+    pub fn animate(ui: &mut Ui, reach: BarReach) -> Self {
+        let outwards = runs_outwards(ui, reach);
+        let mut follow = |key: &'static str, target: f64, motion: Motion| {
+            let tween = if outwards {
+                motion.opening
+            } else {
+                motion.closing
+            };
             ui.animate(key, target, tween)
                 .inspect_err(|failure| log::warn!("the {key} of the bar cannot move: {failure}"))
                 .ok()
         };
-        let still = || Deferred::from(target);
+        let end = match reach {
+            BarReach::RightPart => 0.0,
+            BarReach::Clock => stream::AT_CLOCK,
+            BarReach::Whole => 1.0,
+        };
+        let shown_from = |least: BarReach| if reach >= least { 1.0 } else { 0.0 };
+        let (clock, vitals) = (shown_from(BarReach::Clock), shown_from(BarReach::Whole));
+        let or_still = |animation: Option<Animation<f64>>, target: f64| {
+            (animation.as_ref()).map_or_else(|| Deferred::from(target), Deferred::from)
+        };
         Self {
-            travel: (follow("travel", travel()).as_ref()).map_or_else(still, Deferred::from),
-            fill: (follow("fill", fill()).as_ref()).map_or_else(still, Deferred::from),
-            contents: follow("contents", contents()),
+            travel: or_still(follow("travel", end, travel()), end),
+            fill: or_still(follow("fill", clock, fill()), clock),
+            clock: follow("clock", clock, contents()),
+            vitals: follow("vitals", vitals, contents()),
         }
     }
 
-    /// How the parts of the bar look that only an open bar shows.
-    pub fn contents_look(&self) -> Modifier {
-        let Some(shown) = &self.contents else {
-            return Modifier::new();
-        };
-        let progress = Deferred::<f64>::from(shown);
-        let shift = Deferred::<f64>::from(shown).map(|shown| CONTENTS_SHIFT * (1.0 - shown));
-        Modifier::new()
-            .shown_when(progress.map(|shown| shown > 0.0))
-            .offset(shift, Dp::ZERO)
-            .animated_opacity(shown.clone())
+    pub fn clock_look(&self) -> Modifier {
+        fading_in(self.clock.as_ref())
+    }
+
+    pub fn vitals_look(&self) -> Modifier {
+        fading_in(self.vitals.as_ref())
     }
 
     /// Draws the glass across the bar, always beneath its right part.
-    pub fn compose_glass(&self, ui: &mut Ui, bar_width: Dp, right_part: &NodeRef) {
+    pub fn compose_glass(&self, ui: &mut Ui, bar_width: Dp, right_part: &NodeRef, clock_end: Dp) {
         let stream = (self.travel.zip(&self.fill)).zip(&right_part.width()).map(
-            move |((travel, fill), right_part)| Stream::at(travel, fill, bar_width, right_part),
+            move |((travel, fill), source_width)| {
+                let banks = Banks {
+                    bar_width,
+                    source_width,
+                    clock_end,
+                };
+                Stream::at(travel, fill, banks)
+            },
         );
         let group = Modifier::new()
             .fill_max_width()
@@ -77,6 +101,33 @@ impl Pour {
             }
         });
     }
+}
+
+fn runs_outwards(ui: &mut Ui, reach: BarReach) -> bool {
+    let turn = ui.state("turn", || Turn {
+        reach,
+        outwards: true,
+    });
+    let earlier = turn.peek();
+    if earlier.reach == reach {
+        return earlier.outwards;
+    }
+    let outwards = reach > earlier.reach;
+    turn.set(Turn { reach, outwards });
+    outwards
+}
+
+/// How a part of the bar looks that only shows once the glass has reached it.
+fn fading_in(shown: Option<&Animation<f64>>) -> Modifier {
+    let Some(shown) = shown else {
+        return Modifier::new();
+    };
+    let progress = Deferred::<f64>::from(shown);
+    let shift = Deferred::<f64>::from(shown).map(|shown| CONTENTS_SHIFT * (1.0 - shown));
+    Modifier::new()
+        .shown_when(progress.map(|shown| shown > 0.0))
+        .offset(shift, Dp::ZERO)
+        .animated_opacity(shown.clone())
 }
 
 fn travel() -> Motion {

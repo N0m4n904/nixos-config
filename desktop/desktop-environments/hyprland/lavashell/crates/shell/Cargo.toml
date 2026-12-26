@@ -22,6 +22,7 @@ hyprland-menu.workspace = true
 hyprland-pictures.workspace = true
 hyprland-shell-data.workspace = true
 hyprland-wallpaper.workspace = true
+hyprland-widget-cover.workspace = true
 image.workspace = true
 jiff.workspace = true
 lavashell.workspace = true

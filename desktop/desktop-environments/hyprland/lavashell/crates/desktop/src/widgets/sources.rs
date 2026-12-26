@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use super::{WindowAreas, WindowReporter};
+use super::WindowReporter;
 use futures_lite::future;
 use hyprland_shell_data::clock;
 use hyprland_shell_data::disks::{self, Disk};
 use hyprland_shell_data::vitals::{self, Vitals};
+use hyprland_widget_cover::WindowAreas;
 use jiff::ZonedDateTime;
 use lavashell::prelude::MessageSender;
 

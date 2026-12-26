@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::arrangement::{Arrangement, DockTile};
-use crate::main_monitor::MainMonitorWindows;
+use crate::main_monitor::{MainMonitor, MainMonitorWindows};
 use crate::sources::pictures;
-use hyprland_ipc::{Instance, MonitorDescription};
 use hyprland_shell_data::apps::{App, AppCatalog, DesktopId};
 use lavashell::prelude::Image;
 use std::collections::HashMap;
@@ -20,10 +19,9 @@ pub struct ShownTile {
 }
 
 pub struct DockSources<'a> {
-    pub instance: &'a Instance,
     pub catalog: &'a AppCatalog,
     pub pinned: &'a [App],
-    pub monitor: &'a MonitorDescription,
+    pub monitor: MainMonitor<'a>,
 }
 
 impl DockSources<'_> {

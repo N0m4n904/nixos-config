@@ -12,14 +12,14 @@ use column::ColumnContent;
 use hyprland_glass_text::{GlassLines, GlassOrder, WrittenGlass};
 use hyprland_shell_data::disks::Disk;
 use hyprland_shell_data::vitals::Vitals;
+use hyprland_widget_cover::{LEFT, WindowAreas, clock_area};
 use lavashell::prelude::*;
 pub use sources::{WidgetReading, follow};
 use std::hash::Hash;
 use std::sync::mpsc::Sender;
 use std::time::Duration;
-pub use windows::{WindowAreas, WindowReporter};
+pub use windows::WindowReporter;
 
-const LEFT: Dp = Dp::new(64.0);
 const COLUMN_WIDTH: Dp = Dp::new(156.0);
 const COLUMN_DISTANCE: Dp = Dp::new(196.0);
 // Product choice: a widget that waits under a window is this bright, and dims this fast.
@@ -73,7 +73,7 @@ impl Widgets {
 
     /// Where the widgets begin on a monitor of this height.
     pub fn top(bottom: Dp) -> Dp {
-        clock::area(bottom).y
+        clock_area(bottom).y
     }
 
     pub fn compose(&self, ui: &mut Ui, output: &str, wallpaper: &Image) {
@@ -87,7 +87,7 @@ impl Widgets {
             ui,
             output,
             "clock",
-            clock::area(canvas.bottom),
+            clock_area(canvas.bottom),
             clock,
             |ui, face| {
                 clock::compose(ui, &canvas, face);
