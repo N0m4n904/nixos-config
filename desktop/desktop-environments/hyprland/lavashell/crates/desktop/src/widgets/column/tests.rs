@@ -53,6 +53,20 @@ fn every_column_shows_its_number_and_its_details() {
 }
 
 #[test]
+fn a_quiet_network_reads_in_kilobytes() {
+    let rate = |bytes| BytesPerSecond::over(bytes, Duration::from_secs(1));
+    let quiet = Vitals {
+        downstream: rate(12_300),
+        upstream: rate(900),
+        ..Vitals::default()
+    };
+    let columns = contents(Some(&quiet), None);
+    let network = columns.iter().find(|column| column.label == "Network");
+    assert_eq!(network.map(texts), Some((Some("12.3"), vec!["↑ 0.9 KB/s"])));
+    assert_eq!(network.and_then(|column| column.unit), Some("KB/s"));
+}
+
+#[test]
 fn only_a_hot_part_is_colored() {
     let columns = contents(Some(&busy_computer()), None);
     let colored: Vec<_> = (columns.iter())

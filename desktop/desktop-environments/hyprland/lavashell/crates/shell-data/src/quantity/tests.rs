@@ -1,5 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use super::{Fraction, Gigahertz, Usage};
+use super::{BytesPerSecond, Fraction, Gigahertz, Usage};
+use std::time::Duration;
+
+fn readable(bytes: u64) -> Option<String> {
+    let rate = BytesPerSecond::over(bytes, Duration::from_secs(1))?;
+    Some(rate.readable().to_string())
+}
+
+#[test]
+fn rates_below_a_megabyte_read_in_kilobytes() {
+    assert_eq!(readable(180_049).as_deref(), Some("180.0 KB/s"));
+    assert_eq!(readable(999_960).as_deref(), Some("1000.0 KB/s"));
+}
+
+#[test]
+fn rates_from_a_megabyte_on_read_in_megabytes() {
+    assert_eq!(readable(2_449_999).as_deref(), Some("2.4 MB/s"));
+    assert_eq!(readable(2_450_000).as_deref(), Some("2.5 MB/s"));
+}
 
 #[test]
 fn a_unit_value_inside_zero_to_one_becomes_a_fraction() {

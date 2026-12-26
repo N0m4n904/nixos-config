@@ -1,29 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use super::{binary_size, celsius, clock, date, link_speed, now_playing, rate};
+use super::{binary_size, celsius, clock, date, link_speed, now_playing};
 use hyprland_shell_data::media::{NowPlaying, Playback};
-use hyprland_shell_data::quantity::{BitsPerSecond, BytesPerSecond, Celsius};
+use hyprland_shell_data::quantity::{BitsPerSecond, Celsius};
 use jiff::ZonedDateTime;
-use std::time::Duration;
 use zbus::names::{BusName, OwnedBusName, WellKnownName};
-
-fn per_second(bytes: u64) -> Option<BytesPerSecond> {
-    BytesPerSecond::over(bytes, Duration::from_secs(1))
-}
-
-#[test]
-fn rates_below_a_megabyte_read_in_kilobytes() {
-    assert_eq!(per_second(180_049).map(rate), Some("180.0 KB/s".to_owned()));
-    assert_eq!(
-        per_second(999_960).map(rate),
-        Some("1000.0 KB/s".to_owned())
-    );
-}
-
-#[test]
-fn rates_from_a_megabyte_on_read_in_megabytes() {
-    assert_eq!(per_second(2_449_999).map(rate), Some("2.4 MB/s".to_owned()));
-    assert_eq!(per_second(2_450_000).map(rate), Some("2.5 MB/s".to_owned()));
-}
 
 #[test]
 fn sensors_keep_the_decimals_of_the_vitals_extension() {

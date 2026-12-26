@@ -35,12 +35,17 @@ pub fn compose(ui: &mut Ui, vitals: &State<Option<Vitals>>) {
             metric::compose(
                 ui,
                 icons::downstream(),
-                format::rate(downstream),
+                downstream.readable().to_string(),
                 tint::TEXT,
             );
         }
         if let Some(upstream) = vitals.upstream {
-            metric::compose(ui, icons::upstream(), format::rate(upstream), tint::TEXT);
+            metric::compose(
+                ui,
+                icons::upstream(),
+                upstream.readable().to_string(),
+                tint::TEXT,
+            );
         }
     });
 }

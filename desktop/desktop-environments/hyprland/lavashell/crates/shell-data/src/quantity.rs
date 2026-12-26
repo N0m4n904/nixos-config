@@ -11,6 +11,9 @@ const PARTS_PER_MILLION: u32 = 1_000_000;
 const MEGAHERTZ_PER_GIGAHERTZ: f64 = 1000.0;
 const BITS_PER_KILOBIT: u64 = 1000;
 const BITS_PER_MEGABIT: u64 = 1_000_000;
+const BYTES_PER_KILOBYTE: u64 = 1_000;
+const BYTES_PER_MEGABYTE: u64 = 1_000_000;
+const TENTHS: u64 = 10;
 pub const BYTES_PER_KIBIBYTE: u64 = 1024;
 pub const BYTES_PER_MEBIBYTE: u64 = BYTES_PER_KIBIBYTE * BYTES_PER_KIBIBYTE;
 const BYTES_PER_GIBIBYTE: u64 = BYTES_PER_MEBIBYTE * BYTES_PER_KIBIBYTE;
@@ -149,6 +152,45 @@ impl BytesPerSecond {
     #[must_use]
     pub const fn bytes(self) -> u64 {
         self.0
+    }
+
+    #[must_use]
+    pub fn readable(self) -> ReadableRate {
+        let (unit_bytes, unit) = if self.0 >= BYTES_PER_MEGABYTE {
+            (BYTES_PER_MEGABYTE, "MB/s")
+        } else {
+            (BYTES_PER_KILOBYTE, "KB/s")
+        };
+        let tenth = unit_bytes / TENTHS;
+        ReadableRate {
+            tenths: self.0.saturating_add(tenth / 2) / tenth,
+            unit,
+        }
+    }
+}
+
+/// A rate in the unit that suits its size, to a tenth.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ReadableRate {
+    tenths: u64,
+    unit: &'static str,
+}
+
+impl ReadableRate {
+    #[must_use]
+    pub fn number(self) -> String {
+        format!("{}.{}", self.tenths / TENTHS, self.tenths % TENTHS)
+    }
+
+    #[must_use]
+    pub const fn unit(self) -> &'static str {
+        self.unit
+    }
+}
+
+impl fmt::Display for ReadableRate {
+    fn fmt(&self, text: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(text, "{} {}", self.number(), self.unit)
     }
 }
 

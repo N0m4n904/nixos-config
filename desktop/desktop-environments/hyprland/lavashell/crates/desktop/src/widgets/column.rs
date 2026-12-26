@@ -8,10 +8,9 @@ use super::{COLUMN_WIDTH, Canvas, text};
 use hyprland_glass::tint;
 use hyprland_glass_text::GlassStyle;
 use hyprland_shell_data::disks::Disk;
-use hyprland_shell_data::quantity::{BytesPerSecond, Celsius, Fraction, Usage};
+use hyprland_shell_data::quantity::{BytesPerSecond, Celsius, Fraction, ReadableRate, Usage};
 use hyprland_shell_data::vitals::{Heat, Vitals};
 use lavashell::prelude::*;
-use num_traits::ToPrimitive;
 
 pub const COUNT: u8 = 5;
 const TOP: Dp = Dp::new(164.0);
@@ -22,7 +21,6 @@ const METER_TOP: Dp = Dp::new(88.0);
 const DETAIL_BASELINE: Dp = Dp::new(61.0);
 const UNIT_GAP: Dp = Dp::new(8.0);
 const DETAIL_GAP: Dp = Dp::new(10.0);
-const BYTES_PER_MEGABYTE: f64 = 1_000_000.0;
 // Product choice: from here on the meter of the fullest disk warns.
 const NEARLY_FULL_PERCENT: f64 = 90.0;
 
@@ -138,14 +136,15 @@ fn memory(memory: Usage) -> ColumnContent {
 }
 
 fn network(vitals: &Vitals) -> ColumnContent {
-    let upstream = vitals.upstream.and_then(megabytes);
+    let downstream = vitals.downstream.map(BytesPerSecond::readable);
+    let upstream = vitals.upstream.map(BytesPerSecond::readable);
     ColumnContent {
         label: "Network",
-        number: vitals.downstream.and_then(megabytes),
-        unit: Some("MB/s"),
+        number: downstream.map(ReadableRate::number),
+        unit: downstream.map(ReadableRate::unit),
         meter: None,
         details: (upstream.into_iter())
-            .map(|upstream| Detail::plain(format!("↑ {upstream} MB/s")))
+            .map(|upstream| Detail::plain(format!("↑ {upstream}")))
             .collect(),
     }
 }
@@ -192,9 +191,4 @@ fn percent(share: Fraction) -> String {
 
 fn plain_meter(share: Fraction) -> (Fraction, MeterTone) {
     (share, MeterTone::Plain)
-}
-
-fn megabytes(rate: BytesPerSecond) -> Option<String> {
-    let megabytes = rate.bytes().to_f64()? / BYTES_PER_MEGABYTE;
-    Some(format!("{megabytes:.1}"))
 }

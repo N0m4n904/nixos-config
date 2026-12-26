@@ -4,13 +4,10 @@ mod tests;
 
 use hyprland_shell_data::media::NowPlaying;
 use hyprland_shell_data::quantity::{
-    BYTES_PER_KIBIBYTE, BYTES_PER_MEBIBYTE, BitsPerSecond, BytesPerSecond, Celsius, Fraction,
-    Percent,
+    BYTES_PER_KIBIBYTE, BYTES_PER_MEBIBYTE, BitsPerSecond, Celsius, Fraction, Percent,
 };
 use jiff::ZonedDateTime;
 
-const BYTES_PER_KILOBYTE: u64 = 1_000;
-const BYTES_PER_MEGABYTE: u64 = 1_000_000;
 const TENTHS: u64 = 10;
 const BITS_PER_MEGABIT: u64 = 1_000_000;
 const BITS_PER_GIGABIT: u64 = 1_000_000_000;
@@ -29,17 +26,6 @@ pub fn fraction(share: Fraction) -> String {
 
 pub fn percent(level: Percent) -> String {
     format!("{:.1}%", level.value())
-}
-
-pub fn rate(throughput: BytesPerSecond) -> String {
-    let bytes = throughput.bytes();
-    let (tenth, unit) = if bytes >= BYTES_PER_MEGABYTE {
-        (BYTES_PER_MEGABYTE / TENTHS, "MB/s")
-    } else {
-        (BYTES_PER_KILOBYTE / TENTHS, "KB/s")
-    };
-    let tenths = bytes.saturating_add(tenth / 2) / tenth;
-    format!("{}.{} {unit}", tenths / TENTHS, tenths % TENTHS)
 }
 
 pub fn binary_size(bytes: u64) -> String {
