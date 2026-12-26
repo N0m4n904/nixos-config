@@ -7,34 +7,34 @@ use hyprland_glass::{self as glass, tint};
 use lavashell::prelude::*;
 use std::time::Duration;
 
-const HEIGHT: Dp = Dp::new(68.0);
-const LEADING: Dp = Dp::new(28.0);
-const TRAILING: Dp = Dp::new(8.0);
-const TEXT_SIZE: Sp = Sp::new(24.0);
-const DOT: Dp = Dp::new(14.0);
-const DOT_GAP: Dp = Dp::new(12.0);
+const HEIGHT: Dp = Dp::new(44.0);
+const LEADING: Dp = Dp::new(18.0);
+const TRAILING: Dp = Dp::new(6.0);
+const TEXT_SIZE: Sp = Sp::new(15.0);
+const DOT: Dp = Dp::new(9.0);
+const DOT_GAP: Dp = Dp::new(8.0);
 // As many dots as fit beside the button; a longer password keeps showing this many.
 const MOST_DOTS: usize = 14;
-const CARET: Size = Size::new(Dp::new(3.0), Dp::new(30.0));
-const GO: Dp = Dp::new(52.0);
-const GO_ICON: Dp = Dp::new(26.0);
+const CARET: Size = Size::new(Dp::new(2.0), Dp::new(18.0));
+const GO: Dp = Dp::new(32.0);
+const GO_ICON: Dp = Dp::new(16.0);
 const RIM: Dp = Dp::new(1.5);
-const GLOW: Dp = Dp::new(4.0);
+const GLOW: Dp = Dp::new(3.0);
 const READY_GLOW_TINT: Color = Color::rgba(0x5e_b6_f7, 0x59);
 const WRONG_GLOW_TINT: Color = Color::rgba(0xff_8a_80, 0x59);
 const CARET_BLINK: Duration = Duration::from_millis(530);
-const FIELD_TO_MESSAGE: Dp = Dp::new(16.0);
-const MESSAGE_HEIGHT: Dp = Dp::new(34.0);
-const MESSAGE_SIZE: Sp = Sp::new(23.0);
-const MESSAGE_ICON: Dp = Dp::new(24.0);
-const MESSAGE_GAP: Dp = Dp::new(10.0);
+const FIELD_TO_MESSAGE: Dp = Dp::new(10.0);
+const MESSAGE_HEIGHT: Dp = Dp::new(22.0);
+const MESSAGE_SIZE: Sp = Sp::new(14.0);
+const MESSAGE_ICON: Dp = Dp::new(16.0);
+const MESSAGE_GAP: Dp = Dp::new(6.0);
 const SPIN_TURN: Duration = Duration::from_millis(900);
 const SHAKE: [(u64, f64); 6] = [
     (0, 0.0),
-    (72, -18.0),
-    (144, 14.0),
-    (216, -9.0),
-    (288, 5.0),
+    (72, -11.0),
+    (144, 8.0),
+    (216, -5.0),
+    (288, 3.0),
     (360, 0.0),
 ];
 

@@ -4,21 +4,21 @@ use hyprland_glass::{self as glass, tint};
 use hyprland_shell_data::media::MediaCommand;
 use lavashell::prelude::*;
 
-const ROUNDING: Dp = Dp::new(22.0);
+const ROUNDING: Dp = Dp::new(18.0);
 const PADDING: Insets = Insets {
-    left: Dp::new(12.0),
-    right: Dp::new(16.0),
-    top: Dp::new(12.0),
-    bottom: Dp::new(12.0),
+    left: Dp::new(10.0),
+    right: Dp::new(14.0),
+    top: Dp::new(10.0),
+    bottom: Dp::new(10.0),
 };
-const GAP: Dp = Dp::new(14.0);
-const ART: Dp = Dp::new(52.0);
-const ART_ROUNDING: Dp = Dp::new(12.0);
-const TITLE_SIZE: Sp = Sp::new(18.0);
-const ARTIST_SIZE: Sp = Sp::new(15.0);
-const CONTROL_GAP: Dp = Dp::new(8.0);
-const CONTROL: Dp = Dp::new(38.0);
-const CONTROL_ICON: Dp = Dp::new(18.0);
+const GAP: Dp = Dp::new(12.0);
+const ART: Dp = Dp::new(40.0);
+const ART_ROUNDING: Dp = Dp::new(10.0);
+const TITLE_SIZE: Sp = Sp::new(15.0);
+const ARTIST_SIZE: Sp = Sp::new(13.0);
+const CONTROL_GAP: Dp = Dp::new(6.0);
+const CONTROL: Dp = Dp::new(30.0);
+const CONTROL_ICON: Dp = Dp::new(15.0);
 const ARTIST_SEPARATOR: &str = ", ";
 
 #[derive(Clone, Copy)]

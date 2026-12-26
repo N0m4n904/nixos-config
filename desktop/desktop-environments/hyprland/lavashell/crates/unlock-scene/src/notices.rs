@@ -3,15 +3,15 @@ use crate::{NotifyingApp, copy, icons};
 use hyprland_glass::{self as glass, tint};
 use lavashell::prelude::*;
 
-const HEIGHT: Dp = Dp::new(92.0);
-const PADDING: Dp = Dp::new(34.0);
-const BELL: Dp = Dp::new(30.0);
-const ICON: Dp = Dp::new(46.0);
-const ICON_TO_NAME: Dp = Dp::new(14.0);
-const NAME_SIZE: Sp = Sp::new(25.0);
-const COUNT_HEIGHT: Dp = Dp::new(38.0);
-const COUNT_PADDING: Dp = Dp::new(10.0);
-const COUNT_SIZE: Sp = Sp::new(21.0);
+const HEIGHT: Dp = Dp::new(56.0);
+const PADDING: Dp = Dp::new(20.0);
+const BELL: Dp = Dp::new(18.0);
+const ICON: Dp = Dp::new(28.0);
+const ICON_TO_NAME: Dp = Dp::new(8.0);
+const NAME_SIZE: Sp = Sp::new(15.0);
+const COUNT_HEIGHT: Dp = Dp::new(24.0);
+const COUNT_PADDING: Dp = Dp::new(6.0);
+const COUNT_SIZE: Sp = Sp::new(13.0);
 const COUNT_FILL: Color = Color::rgba(0xff_ff_ff, 0x29);
 
 pub fn compose(ui: &mut Ui, apps: &State<Vec<NotifyingApp>>, gap_above: Dp) -> bool {

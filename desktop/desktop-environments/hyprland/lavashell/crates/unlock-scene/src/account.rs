@@ -5,10 +5,10 @@ mod tests;
 use hyprland_glass::{self as glass, tint};
 use lavashell::prelude::*;
 
-const AVATAR: Dp = Dp::new(96.0);
-const INITIAL_SIZE: Sp = Sp::new(44.0);
-const NAME_SIZE: Sp = Sp::new(32.0);
-const AVATAR_TO_NAME: Dp = Dp::new(16.0);
+const AVATAR: Dp = Dp::new(64.0);
+const INITIAL_SIZE: Sp = Sp::new(28.0);
+const NAME_SIZE: Sp = Sp::new(20.0);
+const AVATAR_TO_NAME: Dp = Dp::new(10.0);
 
 pub fn compose(ui: &mut Ui, display_name: &str) {
     let block = Modifier::new()

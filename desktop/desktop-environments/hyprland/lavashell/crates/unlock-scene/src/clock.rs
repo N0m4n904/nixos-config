@@ -5,10 +5,10 @@ use lavashell::prelude::*;
 
 const DATE: &str = "%A, %-d %B";
 const TIME: &str = "%H:%M";
-const DATE_SIZE: Sp = Sp::new(38.0);
-const TIME_SIZE: Sp = Sp::new(240.0);
+const DATE_SIZE: Sp = Sp::new(22.0);
+const TIME_SIZE: Sp = Sp::new(140.0);
 const TIME_TRACKING: Em = Em::new(-0.025);
-const DATE_TO_TIME: Dp = Dp::new(4.0);
+const DATE_TO_TIME: Dp = Dp::new(2.0);
 
 pub fn compose(ui: &mut Ui, clock: &State<Option<ZonedDateTime>>) {
     let Some(now) = clock.get() else {

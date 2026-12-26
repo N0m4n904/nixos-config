@@ -19,11 +19,11 @@ use lavashell::prelude::*;
 use std::rc::Rc;
 use zeroize::Zeroizing;
 
-const CLOCK_TO_NOTICES: Dp = Dp::new(80.0);
-const NOTICES_TO_FIELD: Dp = Dp::new(58.0);
-const ACCOUNT_TO_FIELD: Dp = Dp::new(28.0);
-const FIELD_TO_MEDIA: Dp = Dp::new(22.0);
-const COLUMN_WIDTH: Dp = Dp::new(500.0);
+const CLOCK_TO_NOTICES: Dp = Dp::new(48.0);
+const NOTICES_TO_FIELD: Dp = Dp::new(36.0);
+const ACCOUNT_TO_FIELD: Dp = Dp::new(18.0);
+const FIELD_TO_MEDIA: Dp = Dp::new(14.0);
+const COLUMN_WIDTH: Dp = Dp::new(340.0);
 
 #[derive(Clone, PartialEq)]
 pub struct NotifyingApp {

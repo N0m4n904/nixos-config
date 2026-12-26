@@ -4,17 +4,17 @@ use hyprland_glass::{self as glass, tint};
 use hyprland_shell_data::power::PowerCommand;
 use lavashell::prelude::*;
 
-const HEIGHT: Dp = Dp::new(60.0);
-const PADDING: Dp = Dp::new(24.0);
-const ICON: Dp = Dp::new(26.0);
-const ICON_TO_LABEL: Dp = Dp::new(12.0);
-const LABEL_SIZE: Sp = Sp::new(22.0);
-const BUTTON_GAP: Dp = Dp::new(14.0);
+const HEIGHT: Dp = Dp::new(40.0);
+const PADDING: Dp = Dp::new(16.0);
+const ICON: Dp = Dp::new(18.0);
+const ICON_TO_LABEL: Dp = Dp::new(8.0);
+const LABEL_SIZE: Sp = Sp::new(14.0);
+const BUTTON_GAP: Dp = Dp::new(10.0);
 const FROM_EDGE: Insets = Insets {
     left: Dp::ZERO,
     top: Dp::ZERO,
-    right: Dp::new(52.0),
-    bottom: Dp::new(48.0),
+    right: Dp::new(32.0),
+    bottom: Dp::new(30.0),
 };
 
 #[derive(Clone, Copy)]
