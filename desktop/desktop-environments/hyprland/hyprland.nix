@@ -122,6 +122,8 @@ in
           # G-Sync Dell flickering if the per-monitor value lost the merge.
           misc.vrr = lib.mkForce 0;
 
+          input.numlock_by_default = true;
+
           # Left on deliberately, which is also the default. Compositing the cursor
           # instead was tried to chase pointer lag on the ultrawide, and it cost a
           # permanent second cursor: with the plane unclaimed, whatever image the
