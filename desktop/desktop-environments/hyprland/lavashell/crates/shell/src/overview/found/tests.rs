@@ -168,7 +168,7 @@ fn a_selected_app_launches_and_a_selected_window_gets_focus() -> TestResult {
     );
     assert_eq!(
         command(Section::Windows, 1),
-        Some(WindowCommand::Focus("0x5d9cc9e04a80".parse()?))
+        Some(WindowCommand::BringToFront("0x5d9cc9e04a80".parse()?))
     );
     assert_eq!(command(Section::Windows, 2), None);
     Ok(())

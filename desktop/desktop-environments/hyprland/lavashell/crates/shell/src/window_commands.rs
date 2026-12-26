@@ -7,7 +7,7 @@ use std::sync::mpsc::Receiver;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum WindowCommand {
     Launch(DesktopId),
-    Focus(WindowAddress),
+    BringToFront(WindowAddress),
     LogOut,
 }
 
@@ -39,7 +39,7 @@ impl WindowCommands<'_> {
                 let line = format!("{} {}", self.command_lines.app_launch, app.file_name());
                 instance.run_command(&line)?;
             }
-            WindowCommand::Focus(window) => instance.focus_window(*window)?,
+            WindowCommand::BringToFront(window) => instance.bring_window_to_front(*window)?,
             WindowCommand::LogOut => instance.exit()?,
         }
         Ok(())

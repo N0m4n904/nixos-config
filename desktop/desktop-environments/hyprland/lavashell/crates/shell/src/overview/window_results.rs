@@ -60,7 +60,7 @@ fn source_of(window: &ShownWindow) -> String {
 }
 
 fn compose_card(ui: &mut Ui, window: &ShownWindow, selected: bool, opener: &Opener) {
-    let (opening, command) = (opener.clone(), WindowCommand::Focus(window.address));
+    let (opening, command) = (opener.clone(), WindowCommand::BringToFront(window.address));
     let card = item_look(CARD.height, ROUNDING, selected)
         .size(CARD.width, CARD.height)
         .padding(PADDING)

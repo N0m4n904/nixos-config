@@ -48,7 +48,7 @@ impl<'a> Found<'a> {
     pub fn command(&self, selection: Selection) -> Option<WindowCommand> {
         match selection.section {
             Section::Windows => (self.windows.get(selection.index))
-                .map(|window| WindowCommand::Focus(window.address)),
+                .map(|window| WindowCommand::BringToFront(window.address)),
             Section::Apps => (self.apps.get(selection.index))
                 .map(|shown| WindowCommand::Launch(shown.app.id.clone())),
         }

@@ -49,7 +49,7 @@ pub fn compose(ui: &mut Ui, preview: &WorkspacePreview<'_>, opener: &Opener) {
 }
 
 fn compose_window(ui: &mut Ui, window: &ShownWindow, area: Rect, selected: bool, opener: &Opener) {
-    let (opening, command) = (opener.clone(), WindowCommand::Focus(window.address));
+    let (opening, command) = (opener.clone(), WindowCommand::BringToFront(window.address));
     let corners = Corners::all(window_picture::ROUNDING);
     let placed = Modifier::new()
         .offset(shrunk(area.x), shrunk(area.y))

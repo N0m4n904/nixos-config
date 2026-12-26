@@ -69,10 +69,12 @@ impl Instance {
         ))
     }
 
-    pub fn focus_window(&self, address: WindowAddress) -> Result<(), RequestError> {
+    // Hyprland leaves a window where it is in the stack when it focuses it.
+    pub fn bring_window_to_front(&self, address: WindowAddress) -> Result<(), RequestError> {
+        let window = address.selector();
+        self.dispatch(&format!("hl.dsp.focus({{ window = \"{window}\" }})"))?;
         self.dispatch(&format!(
-            "hl.dsp.focus({{ window = \"{}\" }})",
-            address.selector()
+            "hl.dsp.window.alter_zorder({{ mode = \"top\", window = \"{window}\" }})"
         ))
     }
 

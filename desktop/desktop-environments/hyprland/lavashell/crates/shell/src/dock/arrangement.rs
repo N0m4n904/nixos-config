@@ -104,7 +104,7 @@ impl DockTile {
         let next = self.windows.iter().cycle().nth(after_focused);
         match next {
             None => WindowCommand::Launch(self.app.id.clone()),
-            Some(window) => WindowCommand::Focus(window.address),
+            Some(window) => WindowCommand::BringToFront(window.address),
         }
     }
 }

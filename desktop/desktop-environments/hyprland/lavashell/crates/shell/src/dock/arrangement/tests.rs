@@ -161,9 +161,9 @@ fn a_press_starts_focuses_or_cycles() -> TestResult {
             Some(WindowCommand::Launch(DesktopId::from_file_name(
                 "signal.desktop"
             )?)),
-            Some(WindowCommand::Focus("0x5d9cc9cf1200".parse()?)),
-            Some(WindowCommand::Focus("0x5d9cc9e1b3c0".parse()?)),
-            Some(WindowCommand::Focus("0x5d9cc9f0e300".parse()?)),
+            Some(WindowCommand::BringToFront("0x5d9cc9cf1200".parse()?)),
+            Some(WindowCommand::BringToFront("0x5d9cc9e1b3c0".parse()?)),
+            Some(WindowCommand::BringToFront("0x5d9cc9f0e300".parse()?)),
         ]
     );
     Ok(())
