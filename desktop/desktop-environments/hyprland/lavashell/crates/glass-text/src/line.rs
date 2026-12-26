@@ -10,6 +10,8 @@ pub struct GlassStyle {
     /// How much ink the glass carries: 0 is clear glass, 1 is solid ink. Small letters need more
     /// of it to stay readable.
     pub ink_share: f32,
+    /// How far rough glass blurs what lies behind it: 0 is polished glass.
+    pub frost: Dp,
 }
 
 /// Where a line stands from left to right on its surface.

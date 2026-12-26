@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::relief::{Facet, Relief};
+use crate::sampling::{between_pixels, mix};
 use lavashell::prelude::{
     Color, Gamut, Image, ImageContent, PixelFormat, PixelImageError, PixelSize,
 };
@@ -13,6 +14,12 @@ const BEND_BY_CHANNEL: [f32; 3] = [0.9, 1.0, 1.1];
 const SATURATION: f32 = 1.35;
 const BRIGHTNESS: f32 = 1.16;
 const LIFT: f32 = 8.0 / 255.0;
+
+/// What the letters show of the picture behind them.
+pub trait Seen {
+    /// One color channel at a place on the surface.
+    fn channel(&self, at: [f32; 2], channel: usize) -> f32;
+}
 
 /// The picture behind the letters, stretched over the whole surface.
 pub struct Behind<'image> {
@@ -59,37 +66,35 @@ impl<'image> Behind<'image> {
             per_surface_pixel: [stretch(width, surface[0]), stretch(height, surface[1])],
         })
     }
+}
 
+impl Seen for Behind<'_> {
     fn channel(&self, at: [f32; 2], channel: usize) -> f32 {
-        let (left, right, across) = neighbours(at[0] * self.per_surface_pixel[0], self.size.width);
-        let (up, down, along) = neighbours(at[1] * self.per_surface_pixel[1], self.size.height);
-        let row = self.size.width.to_usize().unwrap_or(0);
-        let cell = |x: usize, y: usize| f32::from(self.pixels[y * row + x][channel]);
-        let upper = mix(cell(left, up), cell(right, up), across);
-        let lower = mix(cell(left, down), cell(right, down), across);
-        mix(upper, lower, along) / f32::from(u8::MAX)
+        let at = [
+            at[0] * self.per_surface_pixel[0],
+            at[1] * self.per_surface_pixel[1],
+        ];
+        let shade = between_pixels(at, self.size, |x, y| {
+            let place = (y * self.size.width + x).to_usize().unwrap_or(0);
+            f32::from(self.pixels[place][channel])
+        });
+        shade / f32::from(u8::MAX)
     }
 }
 
-fn neighbours(at: f32, length: u32) -> (usize, usize, f32) {
-    let last = length.saturating_sub(1);
-    let at = at.clamp(0.0, last.to_f32().unwrap_or(0.0));
-    let (first, last) = (at.to_usize().unwrap_or(0), last.to_usize().unwrap_or(0));
-    (first.min(last), (first + 1).min(last), at.fract())
-}
-
-fn mix(from: f32, to: f32, share: f32) -> f32 {
-    from + (to - from) * share
+/// How far from a letter of this size its glass shows what lies behind.
+pub fn reach(size: f32) -> f32 {
+    size * REACH + SMALLEST_REACH
 }
 
 pub fn light(
     relief: &Relief,
-    behind: &Behind<'_>,
+    behind: &impl Seen,
     corner: [f32; 2],
     size: f32,
 ) -> Result<Image, LettersUnlit> {
     let ink = ink_channels(relief.subject.style.ink);
-    let reach = size * REACH + SMALLEST_REACH;
+    let reach = reach(size);
     let places = (0..relief.height).flat_map(|y| (0..relief.width).map(move |x| (x, y)));
     let bytes: Vec<u8> = (places.zip(&relief.facets))
         .flat_map(|((x, y), facet)| {
@@ -110,7 +115,7 @@ pub fn light(
 
 fn seen_through(
     facet: &Facet,
-    behind: &Behind<'_>,
+    behind: &impl Seen,
     at: [f32; 2],
     reach: f32,
     ink: [f32; 3],

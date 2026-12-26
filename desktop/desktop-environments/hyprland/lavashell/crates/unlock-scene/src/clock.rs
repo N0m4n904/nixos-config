@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use crate::writing::Writing;
+use crate::writing::{FROST, Writing};
 use hyprland_glass::tint;
 use hyprland_glass_text::GlassStyle;
 use jiff::ZonedDateTime;
@@ -15,14 +15,16 @@ const DATE: GlassStyle = GlassStyle {
     weight: FontWeight::SEMI_BOLD,
     tracking: Em::ZERO,
     ink: tint::TEXT,
-    ink_share: 0.6,
+    ink_share: 0.75,
+    frost: FROST,
 };
 const TIME: GlassStyle = GlassStyle {
     size: Dp::new(200.0),
     weight: FontWeight::BOLD,
     tracking: Em::new(-0.03),
     ink: tint::TEXT,
-    ink_share: 0.24,
+    ink_share: 0.5,
+    frost: FROST,
 };
 
 pub fn write(ui: &mut Ui, clock: &State<Option<ZonedDateTime>>, writing: &Writing<'_>) {

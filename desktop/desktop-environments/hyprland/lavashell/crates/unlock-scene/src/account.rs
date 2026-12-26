@@ -2,7 +2,7 @@
 #[cfg(test)]
 mod tests;
 
-use crate::writing::Writing;
+use crate::writing::{FROST, Writing};
 use hyprland_glass::{self as glass, tint};
 use hyprland_glass_text::GlassStyle;
 use lavashell::prelude::*;
@@ -16,7 +16,8 @@ const NAME: GlassStyle = GlassStyle {
     weight: FontWeight::BOLD,
     tracking: Em::ZERO,
     ink: tint::TEXT,
-    ink_share: 0.7,
+    ink_share: 0.75,
+    frost: FROST,
 };
 
 pub fn compose(ui: &mut Ui, display_name: &str) {

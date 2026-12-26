@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
+use crate::frost::Frosted;
 use crate::letters::{Letters, LettersUndrawn};
-use crate::lighting::{Behind, LettersUnlit, light};
+use crate::lighting::{Behind, LettersUnlit, light, reach};
 use crate::relief::{Relief, ReliefSubject};
 use crate::{Across, GlassLine};
 use lavashell::errors::message_chain;
@@ -101,7 +102,14 @@ impl GlassWriter {
             Some(wallpaper) => Behind::new(wallpaper, surface)?,
             None => Behind::BLACK,
         };
-        let image = light(&relief, &behind, corner, size)?;
+        let frost = pixels(order.line.style.frost, density);
+        let image = if frost > 0.0 {
+            let cutout = [relief.width, relief.height];
+            let frosted = Frosted::over(&behind, corner, cutout, reach(size), frost);
+            light(&relief, &frosted, corner, size)?
+        } else {
+            light(&relief, &behind, corner, size)?
+        };
         Ok(GlassPicture {
             image,
             corner: Point::new(length(corner[0], density), length(corner[1], density)),

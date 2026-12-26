@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
+use crate::sampling::between_pixels;
 use image::{ImageBuffer, Luma};
+use lavashell::prelude::PixelSize;
 
 /// One number for each pixel of a picture.
 #[derive(Clone)]
@@ -27,6 +29,13 @@ impl Plane {
     /// The number at a place, or 0 outside the plane.
     pub fn at(&self, x: u16, y: u16) -> f32 {
         (self.cells.get_pixel_checked(x.into(), y.into())).map_or(0.0, |Luma([cell])| *cell)
+    }
+
+    pub fn between(&self, at: [f32; 2]) -> f32 {
+        let (width, height) = self.cells.dimensions();
+        between_pixels(at, PixelSize { width, height }, |x, y| {
+            self.cells.get_pixel(x, y).0[0]
+        })
     }
 
     pub fn row(&self, y: u16) -> Vec<f32> {

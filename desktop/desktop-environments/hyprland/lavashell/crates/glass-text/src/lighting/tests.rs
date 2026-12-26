@@ -36,6 +36,7 @@ fn lit_pixel(facet: Facet) -> Result<Option<[u8; 4]>, LettersUnlit> {
                 tracking: Em::ZERO,
                 ink: Color::WHITE,
                 ink_share: 0.2,
+                frost: Dp::ZERO,
             },
             density: Density::ONE,
         },

@@ -2,6 +2,9 @@
 use hyprland_glass_text::{Across, GlassLine, GlassLines, GlassStyle};
 use lavashell::prelude::*;
 
+/// The wallpaper behind this text can be busy, so its glass is rough.
+pub const FROST: Dp = Dp::new(16.0);
+
 /// Glass text centred in the column, over the wallpaper it bends.
 pub struct Writing<'a> {
     pub lines: &'a GlassLines,

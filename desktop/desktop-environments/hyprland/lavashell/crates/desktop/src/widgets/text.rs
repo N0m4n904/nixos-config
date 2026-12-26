@@ -16,6 +16,7 @@ pub const TIME: GlassStyle = GlassStyle {
     tracking: Em::new(-9.0 / 232.0),
     ink: PLAIN,
     ink_share: CLEAR,
+    frost: Dp::ZERO,
 };
 pub const DATE: GlassStyle = GlassStyle {
     size: Dp::new(30.0),
@@ -23,6 +24,7 @@ pub const DATE: GlassStyle = GlassStyle {
     tracking: Em::ZERO,
     ink: PLAIN,
     ink_share: MILKY,
+    frost: Dp::ZERO,
 };
 pub const NUMBER: GlassStyle = GlassStyle {
     size: Dp::new(46.0),
@@ -30,6 +32,7 @@ pub const NUMBER: GlassStyle = GlassStyle {
     tracking: Em::new(-1.0 / 46.0),
     ink: PLAIN,
     ink_share: CLOUDED,
+    frost: Dp::ZERO,
 };
 pub const UNIT: GlassStyle = GlassStyle {
     size: Dp::new(16.0),
@@ -37,6 +40,7 @@ pub const UNIT: GlassStyle = GlassStyle {
     tracking: Em::ZERO,
     ink: PLAIN,
     ink_share: FROSTED,
+    frost: Dp::ZERO,
 };
 pub const LABEL: GlassStyle = GlassStyle {
     size: Dp::new(13.0),
@@ -44,6 +48,7 @@ pub const LABEL: GlassStyle = GlassStyle {
     tracking: Em::ZERO,
     ink: PLAIN,
     ink_share: FROSTED,
+    frost: Dp::ZERO,
 };
 
 /// Text of one style, some way behind the ink of the text before it on its line.
