@@ -34,6 +34,11 @@ pub const NUMBER: GlassStyle = GlassStyle {
     ink_share: CLOUDED,
     frost: Dp::ZERO,
 };
+/// Leaves the arrow its room in the column.
+pub const NUMBER_BESIDE_ARROW: GlassStyle = GlassStyle {
+    size: Dp::new(42.0),
+    ..NUMBER
+};
 pub const UNIT: GlassStyle = GlassStyle {
     size: Dp::new(16.0),
     weight: FontWeight::MEDIUM,

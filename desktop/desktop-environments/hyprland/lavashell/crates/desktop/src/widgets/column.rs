@@ -20,6 +20,7 @@ const NUMBER_BASELINE: Dp = Dp::new(103.0);
 const METER_TOP: Dp = Dp::new(88.0);
 const DETAIL_BASELINE: Dp = Dp::new(61.0);
 const UNIT_GAP: Dp = Dp::new(8.0);
+const ARROW_GAP: Dp = Dp::new(6.0);
 const DETAIL_GAP: Dp = Dp::new(10.0);
 // Product choice: from here on the meter of the fullest disk warns.
 const NEARLY_FULL_PERCENT: f64 = 90.0;
@@ -27,6 +28,7 @@ const NEARLY_FULL_PERCENT: f64 = 90.0;
 #[derive(Clone, Debug, PartialEq)]
 pub struct ColumnContent {
     label: &'static str,
+    arrow: Option<&'static str>,
     number: Option<String>,
     unit: Option<&'static str>,
     meter: Option<(Fraction, MeterTone)>,
@@ -66,12 +68,20 @@ pub fn compose(ui: &mut Ui, canvas: &Canvas<'_>, left: Dp, content: &ColumnConte
     let label = Piece::new(content.label, text::LABEL);
     canvas.write(ui, "label", left, LABEL_BASELINE, [label]);
     if let Some(number) = &content.number {
-        let number = Piece::new(number, text::NUMBER);
+        let arrow = content.arrow.map(|arrow| Piece::new(arrow, text::UNIT));
+        let number = if arrow.is_some() {
+            Piece {
+                gap: ARROW_GAP,
+                ..Piece::new(number, text::NUMBER_BESIDE_ARROW)
+            }
+        } else {
+            Piece::new(number, text::NUMBER)
+        };
         let unit = content.unit.map(|unit| Piece {
             gap: UNIT_GAP,
             ..Piece::new(unit, text::UNIT)
         });
-        let pieces = std::iter::once(number).chain(unit);
+        let pieces = arrow.into_iter().chain([number]).chain(unit);
         canvas.write(ui, "number", left, NUMBER_BASELINE, pieces);
     }
     let corner = Point::new(left, canvas.bottom - METER_TOP);
@@ -96,6 +106,7 @@ fn processor(vitals: &Vitals) -> ColumnContent {
     let frequency = (vitals.frequency).map(|frequency| Detail::plain(frequency.to_string()));
     ColumnContent {
         label: "CPU",
+        arrow: None,
         number: vitals.cpu_load.map(percent),
         unit: None,
         meter: vitals.cpu_load.map(plain_meter),
@@ -109,12 +120,10 @@ fn graphics(vitals: &Vitals) -> Option<ColumnContent> {
     }
     let temperature =
         (vitals.gpu_temperature).map(|temperature| degrees(temperature, Heat::of_gpu(temperature)));
-    let memory = (vitals.gpu_memory).and_then(|memory| {
-        let (used, total) = (memory.used_gibibytes()?, memory.total_gibibytes()?);
-        Some(Detail::plain(format!("{used:.1} / {total:.0} GiB")))
-    });
+    let memory = vitals.gpu_memory.and_then(amounts);
     Some(ColumnContent {
         label: "GPU",
+        arrow: None,
         number: vitals.gpu_load.map(percent),
         unit: None,
         meter: vitals.gpu_load.map(plain_meter),
@@ -123,15 +132,13 @@ fn graphics(vitals: &Vitals) -> Option<ColumnContent> {
 }
 
 fn memory(memory: Usage) -> ColumnContent {
-    let amounts = memory.used_gibibytes().zip(memory.total_gibibytes());
     ColumnContent {
         label: "Memory",
+        arrow: None,
         number: Some(percent(memory.share())),
         unit: None,
         meter: Some(plain_meter(memory.share())),
-        details: (amounts.into_iter())
-            .map(|(used, total)| Detail::plain(format!("{used:.1} GiB of {total:.0}")))
-            .collect(),
+        details: amounts(memory).into_iter().collect(),
     }
 }
 
@@ -140,6 +147,7 @@ fn network(vitals: &Vitals) -> ColumnContent {
     let upstream = vitals.upstream.map(BytesPerSecond::readable);
     ColumnContent {
         label: "Network",
+        arrow: Some("↓"),
         number: downstream.map(ReadableRate::number),
         unit: downstream.map(ReadableRate::unit),
         meter: None,
@@ -158,6 +166,7 @@ fn disk(disk: &Disk) -> ColumnContent {
     };
     ColumnContent {
         label: "Fullest disk",
+        arrow: None,
         number: Some(percent(share)),
         unit: None,
         meter: Some((share, tone)),
@@ -172,6 +181,11 @@ impl Detail {
             ink: text::PLAIN,
         }
     }
+}
+
+fn amounts(memory: Usage) -> Option<Detail> {
+    let (used, total) = (memory.used_gibibytes()?, memory.total_gibibytes()?);
+    Some(Detail::plain(format!("{used:.1} / {total:.0} GiB")))
 }
 
 fn degrees(temperature: Celsius, heat: Heat) -> Detail {

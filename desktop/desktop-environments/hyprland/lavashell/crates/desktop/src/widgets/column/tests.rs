@@ -40,7 +40,7 @@ fn every_column_shows_its_number_and_its_details() {
         [
             (Some("53%"), vec!["91 °C", "4.90 GHz"]),
             (Some("30%"), vec!["46 °C", "3.0 / 24 GiB"]),
-            (Some("34%"), vec!["21.0 GiB of 62"]),
+            (Some("34%"), vec!["21.0 / 62 GiB"]),
             (Some("11.8"), vec!["↑ 1.3 MB/s"]),
             (Some("94%"), vec!["SteamLibrary"]),
         ]
@@ -64,6 +64,7 @@ fn a_quiet_network_reads_in_kilobytes() {
     let network = columns.iter().find(|column| column.label == "Network");
     assert_eq!(network.map(texts), Some((Some("12.3"), vec!["↑ 0.9 KB/s"])));
     assert_eq!(network.and_then(|column| column.unit), Some("KB/s"));
+    assert_eq!(network.and_then(|column| column.arrow), Some("↓"));
 }
 
 #[test]
