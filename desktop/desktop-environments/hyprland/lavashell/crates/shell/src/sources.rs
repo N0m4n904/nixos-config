@@ -48,6 +48,7 @@ pub enum Reading {
     Tray(Vec<ShownTrayItem>),
     TrayMenu(TrayMenu),
     Dock(ShownDock),
+    WindowMaximized(bool),
     OverviewApps(Vec<ShownApp>),
     OverviewWindows(Vec<ShownWindow>),
     OverviewBackdrops(HashMap<String, Image>),

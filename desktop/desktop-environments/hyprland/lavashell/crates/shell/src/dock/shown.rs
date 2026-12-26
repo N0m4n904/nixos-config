@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use super::arrangement::{Arrangement, Desktop, DockTile};
+use super::arrangement::{Arrangement, DockTile};
+use crate::main_monitor::MainMonitorWindows;
 use crate::sources::pictures;
-use hyprland_ipc::{Instance, MonitorDescription, RequestError};
+use hyprland_ipc::{Instance, MonitorDescription};
 use hyprland_shell_data::apps::{App, AppCatalog, DesktopId};
 use lavashell::prelude::Image;
 use std::collections::HashMap;
@@ -26,19 +27,8 @@ pub struct DockSources<'a> {
 }
 
 impl DockSources<'_> {
-    pub fn shown_dock(&self, icons: &mut IconCache) -> Result<ShownDock, RequestError> {
-        let clients = self.instance.clients()?;
-        let placements = self.instance.placements()?;
-        let monitors = self.instance.monitors()?;
-        let shown_workspace = (monitors.iter())
-            .find(|monitor| self.monitor.matches(&monitor.description))
-            .map(|monitor| &monitor.active_workspace);
-        let desktop = Desktop {
-            clients: &clients,
-            placements: &placements,
-            shown_workspace,
-        };
-        let arrangement = Arrangement::of(self.pinned, &desktop, |class| {
+    pub fn shown_dock(&self, windows: &MainMonitorWindows, icons: &mut IconCache) -> ShownDock {
+        let arrangement = Arrangement::of(self.pinned, windows, |class| {
             self.catalog.app_of_window(class)
         });
         let tiles = (arrangement.tiles.into_iter())
@@ -47,10 +37,10 @@ impl DockSources<'_> {
                 tile,
             })
             .collect();
-        Ok(ShownDock {
+        ShownDock {
             tiles,
             window_beneath_shown: arrangement.window_beneath_shown,
-        })
+        }
     }
 }
 

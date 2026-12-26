@@ -6,6 +6,7 @@ mod dock;
 mod format;
 mod hyprland_watch;
 mod icons;
+mod main_monitor;
 mod notifications;
 mod overview;
 mod panels;

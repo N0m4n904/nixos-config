@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::dock::shown::{DockSources, IconCache};
+use crate::main_monitor::MainMonitorWindows;
 use crate::overview::OverviewToggled;
 use crate::sources::Reading;
 use crate::sources::overview::OverviewRequest;
@@ -51,11 +52,14 @@ fn report_changes(
     reports: &WatchReports<'_>,
 ) -> Result<Infallible, WatchStop> {
     let mut icons = IconCache::default();
-    let mut report_dock = || -> Result<(), WatchStop> {
-        let shown = dock.shown_dock(&mut icons)?;
+    let mut report_windows = || -> Result<(), WatchStop> {
+        let windows = MainMonitorWindows::read(dock.instance, dock.monitor)?;
+        let maximized = windows.has_maximized_window();
+        (reports.readings).send(Reading::WindowMaximized(maximized))?;
+        let shown = dock.shown_dock(&windows, &mut icons);
         Ok(reports.readings.send(Reading::Dock(shown))?)
     };
-    report_dock()?;
+    report_windows()?;
     let focused = dock
         .instance
         .monitors()?
@@ -69,7 +73,7 @@ fn report_changes(
     for event in events {
         match event? {
             Ok(WindowEvent::Focused) => {
-                report_dock()?;
+                report_windows()?;
                 reports.focus_moved.send(FocusMoved)?;
             }
             Ok(WindowEvent::OverviewToggled) => reports.overview_toggled.send(OverviewToggled)?,
@@ -83,7 +87,7 @@ fn report_changes(
                 (reports.overview_requests).send(OverviewRequest::WallpaperChanged)?;
             }
             Ok(WindowEvent::Opened(_) | WindowEvent::Closed(_)) => {
-                report_dock()?;
+                report_windows()?;
                 (reports.overview_requests).send(OverviewRequest::WindowsChanged)?;
             }
             Ok(
@@ -91,7 +95,7 @@ fn report_changes(
                 | WindowEvent::FullscreenChanged
                 | WindowEvent::Placed { .. }
                 | WindowEvent::WorkspaceShown,
-            ) => report_dock()?,
+            ) => report_windows()?,
             Ok(
                 WindowEvent::Retitled { .. }
                 | WindowEvent::Reframed { .. }

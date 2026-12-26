@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
+use crate::main_monitor::MainMonitorWindows;
 use crate::window_commands::WindowCommand;
-use hyprland_ipc::{
-    Client, Fullscreen, NormalWorkspace, Placement, WindowAddress, WindowPlacement, Workspace,
-};
+use hyprland_ipc::WindowAddress;
 use hyprland_shell_data::apps::App;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -30,16 +29,10 @@ pub struct Arrangement {
     pub window_beneath_shown: bool,
 }
 
-pub struct Desktop<'a> {
-    pub clients: &'a [Client],
-    pub placements: &'a [WindowPlacement],
-    pub shown_workspace: Option<&'a NormalWorkspace>,
-}
-
 impl Arrangement {
     pub fn of(
         pinned: &[App],
-        desktop: &Desktop<'_>,
+        windows: &MainMonitorWindows,
         app_of_window: impl Fn(&str) -> Option<App>,
     ) -> Self {
         let mut tiles: Vec<DockTile> = (pinned.iter())
@@ -48,7 +41,7 @@ impl Arrangement {
                 windows: Vec::new(),
             })
             .collect();
-        for client in desktop.clients {
+        for client in &windows.clients {
             let Some(app) = app_of_window(&client.class) else {
                 continue;
             };
@@ -66,24 +59,8 @@ impl Arrangement {
         }
         Self {
             tiles,
-            window_beneath_shown: desktop.shows_window_beneath_dock(),
+            window_beneath_shown: windows.has_window_beneath_dock(),
         }
-    }
-}
-
-impl Desktop<'_> {
-    fn shows_window_beneath_dock(&self) -> bool {
-        self.shown_workspace.is_some_and(|shown| {
-            (self.clients.iter()).any(|client| {
-                (client.fullscreen == Fullscreen::On || self.is_placed(client))
-                    && matches!(&client.workspace, Workspace::Normal(workspace) if workspace.id == shown.id)
-            })
-        })
-    }
-
-    fn is_placed(&self, client: &Client) -> bool {
-        (self.placements.iter())
-            .any(|window| window.address == client.address && window.placement != Placement::Free)
     }
 }
 
