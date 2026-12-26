@@ -52,6 +52,18 @@ fn wallpapers_are_prepared_again_only_when_the_monitors_change() -> ImageResult<
 }
 
 #[test]
+fn a_monitor_that_gets_its_size_later_gets_its_wallpaper_then() -> ImageResult<()> {
+    let file = wallpaper_file("late-size")?;
+    let mut prepared = PreparedWallpapers::new(only_default(file.clone()), Wallpaper::filling);
+    let without_size = prepared.changed(&[monitor("HDMI-A-1", 0, 0)]);
+    assert_eq!(without_size.map(|by_output| by_output.len()), Some(0));
+    let sized = prepared.changed(&[monitor("HDMI-A-1", 64, 36)]);
+    assert_eq!(sized.map(|by_output| by_output.len()), Some(1));
+    std::fs::remove_file(file)?;
+    Ok(())
+}
+
+#[test]
 fn a_missing_wallpaper_prepares_nothing() {
     let mut prepared = PreparedWallpapers::new(
         only_default(PathBuf::from("/nonexistent/wallpaper.png")),

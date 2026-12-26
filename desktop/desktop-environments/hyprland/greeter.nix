@@ -17,6 +17,7 @@ let
   inherit (currentFlake.packages.x86_64-linux) hyprland-lavashell;
   hyprland = config.programs.hyprland.package;
   monitors = import ./monitors.nix;
+  monitorLayoutEvent = import ./monitor-layout-event.nix;
   toLua = lib.generators.toLua { };
   account = config.users.users.${cfg.user};
   normalUsers = lib.attrNames (lib.filterAttrs (_: user: user.isNormalUser) config.users.users);
@@ -58,6 +59,7 @@ let
 
   hyprlandConfig = pkgs.writeText "hyprland-greeter.lua" (
     lib.concatMapStrings (rule: "hl.monitor(${toLua rule})\n") monitors.rules
+    + monitorLayoutEvent.announcement
     + ''
       hl.config(${
         toLua {

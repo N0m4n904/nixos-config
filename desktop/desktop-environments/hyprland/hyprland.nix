@@ -21,6 +21,7 @@ let
   toLua = lib.generators.toLua { };
 
   monitors = import ./monitors.nix;
+  monitorLayoutEvent = import ./monitor-layout-event.nix;
   mainMonitor = monitors.main;
 
   wallpaperEnvironment = config.hyprlandWallpaper.environment;
@@ -99,7 +100,7 @@ in
         hl.on("hyprland.start", function()
           hl.exec_cmd(${toLua "${systemctl} --user start ${sessionTarget}"})
         end)
-
+        ${monitorLayoutEvent.announcement}
         -- Windows are moved by dragging their title bar, so the modifier drag is
         -- redundant. Resize stays: window edges are draggable too, but the shortcut
         -- is far easier to hit on a floating layout.

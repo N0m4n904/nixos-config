@@ -46,6 +46,7 @@ const FULLSCREEN_CHANGED: &str = "fullscreen";
 const WORKSPACE_SHOWN: &str = "workspacev2";
 const CUSTOM: &str = "custom";
 const OVERVIEW_TOGGLED: &str = env!("HYPRLAND_OVERVIEW_EVENT");
+const MONITOR_LAYOUT_CHANGED: &str = env!("HYPRLAND_MONITOR_LAYOUT_EVENT");
 pub(crate) const WALLPAPER_CHANGED: &str = "wallpaper-changed";
 
 impl WindowEvent {
@@ -106,6 +107,7 @@ impl WindowEvent {
             FULLSCREEN_CHANGED => Self::FullscreenChanged,
             WORKSPACE_SHOWN => Self::WorkspaceShown,
             CUSTOM if data == OVERVIEW_TOGGLED => Self::OverviewToggled,
+            CUSTOM if data == MONITOR_LAYOUT_CHANGED => Self::MonitorsChanged,
             CUSTOM if data == WALLPAPER_CHANGED => Self::WallpaperChanged,
             _ => return Ok(None),
         };

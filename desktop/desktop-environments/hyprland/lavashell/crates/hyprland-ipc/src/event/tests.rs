@@ -196,6 +196,15 @@ fn an_added_or_removed_monitor_changes_the_monitors() -> Result<(), EventRefusal
 }
 
 #[test]
+fn a_changed_monitor_layout_changes_the_monitors() -> Result<(), EventRefusal> {
+    assert_eq!(
+        WindowEvent::parse(&format!("custom>>{MONITOR_LAYOUT_CHANGED}"))?,
+        Some(WindowEvent::MonitorsChanged)
+    );
+    Ok(())
+}
+
+#[test]
 fn only_the_overview_custom_event_is_read() -> Result<(), EventRefusal> {
     assert_eq!(
         WindowEvent::parse(&format!("custom>>{OVERVIEW_TOGGLED}"))?,
