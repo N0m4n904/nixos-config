@@ -7,11 +7,12 @@ mod monitors;
 mod settings;
 
 use hyprland_glass_text::{GlassLines, GlassOrder, WrittenGlass};
+use hyprland_ipc::MonitorDescription;
 use hyprland_unlock_scene::{UnlockScene, compose_column};
 use hyprland_wallpaper::draw_wallpaper;
 use lavashell::prelude::*;
 pub use monitors::{MonitorReading, follow};
-pub use settings::{MonitorDescription, ScreenSettings};
+pub use settings::ScreenSettings;
 use std::collections::HashMap;
 use std::sync::mpsc::Sender;
 

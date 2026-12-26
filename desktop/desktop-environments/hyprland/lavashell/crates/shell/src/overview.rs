@@ -2,7 +2,6 @@
 mod app_grid;
 mod close_button;
 mod found;
-mod item_look;
 mod keys;
 mod layout;
 mod screen;

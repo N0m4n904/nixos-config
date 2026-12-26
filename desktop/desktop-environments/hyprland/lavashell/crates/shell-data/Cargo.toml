@@ -16,6 +16,7 @@ async-io.workspace = true
 futures-lite.workspace = true
 jiff.workspace = true
 lavashell-error-chain.workspace = true
+dirs.workspace = true
 freedesktop-desktop-entry.workspace = true
 freedesktop-icons.workspace = true
 hyprland-ipc.workspace = true

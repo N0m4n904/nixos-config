@@ -2,6 +2,9 @@
 use crate::icon_theme::themed_icon;
 use std::path::{Path, PathBuf};
 
+// https://specifications.freedesktop.org/icon-naming-spec/latest/ (checked 2026-12-26)
+const ANY_PROGRAM: &str = "application-x-executable";
+
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct AppIcon(String);
 
@@ -14,6 +17,12 @@ pub enum IconFile {
 impl AppIcon {
     pub(crate) fn new(value: &str) -> Self {
         Self(value.to_owned())
+    }
+
+    /// The picture for a program that has none of its own.
+    #[must_use]
+    pub fn of_any_program() -> Self {
+        Self::new(ANY_PROGRAM)
     }
 
     pub(crate) fn as_str(&self) -> &str {

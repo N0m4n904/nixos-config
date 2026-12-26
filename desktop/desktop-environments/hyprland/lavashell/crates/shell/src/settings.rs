@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::window_commands::CommandLines;
+use hyprland_ipc::MonitorDescription;
 use hyprland_shell_data::apps::{DesktopId, DesktopIdRefusal};
 use hyprland_shell_data::clipboard::ClipboardPrograms;
 use hyprland_wallpaper::{WallpaperFiles, WallpaperUnset};
-use lavashell::prelude::{MonitorInfo, State};
 use std::env::{self, VarError};
 
 const BAR_MONITOR: &str = "HYPRLAND_SHELL_BAR_MONITOR";
@@ -19,21 +19,6 @@ pub struct Settings {
     pub dock_apps: Vec<DesktopId>,
     pub command_lines: CommandLines,
     pub wallpaper: WallpaperFiles,
-}
-
-#[derive(Clone, Debug)]
-pub struct MonitorDescription(String);
-
-impl MonitorDescription {
-    pub fn matches(&self, description: &str) -> bool {
-        description.starts_with(&self.0)
-    }
-
-    pub fn shows(&self, output: &State<MonitorInfo>) -> bool {
-        output.peek_with(|output| {
-            (output.description.as_deref()).is_some_and(|description| self.matches(description))
-        })
-    }
 }
 
 impl Settings {

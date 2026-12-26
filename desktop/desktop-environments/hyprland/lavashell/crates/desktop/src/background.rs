@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+use crate::icons::DesktopIcons;
 use crate::menu::DesktopMenu;
 use crate::widgets::Widgets;
 use hyprland_wallpaper::BASE;
@@ -32,6 +33,7 @@ impl Pictures {
 pub fn layer(
     pictures: &Pictures,
     widgets: &Widgets,
+    icons: &DesktopIcons,
     output: State<MonitorInfo>,
     menu: &DesktopMenu,
 ) -> Layer {
@@ -40,14 +42,23 @@ pub fn layer(
         .placement(AxisPlacement::Fill, AxisPlacement::Fill)
         .exclusive_zone(ExclusiveZone::IgnoreOthers)
         .admitted_to_focus_grab(menu.focus_grab());
-    let (pictures, widgets, menu) = (pictures.clone(), widgets.clone(), menu.clone());
+    let (pictures, widgets) = (pictures.clone(), widgets.clone());
+    let (icons, menu) = (icons.clone(), menu.clone());
     Layer::new(surface, move |ui| {
-        let output = output.with(|output| output.name.clone());
-        let picture = output.as_ref().and_then(|output| pictures.on(output));
-        compose(ui, picture.clone(), &menu, |ui| {
-            if let (Some(output), Some(picture)) = (&output, &picture) {
-                widgets.compose(ui, output, picture);
+        let output = output.get();
+        let picture = output.name.as_ref().and_then(|name| pictures.on(name));
+        let (leaving, unselecting) = (menu.clone(), icons.clone());
+        let on_press = move || {
+            leaving.close();
+            unselecting.unselect();
+        };
+        compose(ui, picture.clone(), &menu, on_press, |ui| {
+            if let (Some(name), Some(picture)) = (&output.name, &picture) {
+                widgets.compose(ui, name, picture);
             }
+            let closing = menu.clone();
+            let bottom = Widgets::top(ui.viewport().size.height);
+            icons.compose(ui, &output, bottom, &move || closing.close());
         });
     })
 }
@@ -56,7 +67,8 @@ fn compose(
     ui: &mut Ui,
     picture: Option<Image>,
     menu: &DesktopMenu,
-    compose_widgets: impl FnOnce(&mut Ui),
+    on_press: impl Fn() + 'static,
+    compose_contents: impl FnOnce(&mut Ui),
 ) {
     let stacked = ui.state("stacked", Vec::new);
     if let Some(picture) = picture
@@ -64,13 +76,13 @@ fn compose(
     {
         stacked.update(|stacked| stacked.push(picture));
     }
-    let (opening, closing) = (menu.clone(), menu.clone());
+    let opening = menu.clone();
     let desktop = Modifier::new()
         .fill_max_width()
         .fill_max_height()
         .background(BASE)
         .on_context(move |request| opening.open_at(request.position))
-        .on_activate(move |_| closing.close());
+        .on_activate(move |_| on_press());
     let mut top_covers = false;
     ui.stack(desktop, |ui| {
         for picture in stacked.get() {
@@ -78,7 +90,7 @@ fn compose(
                 top_covers = compose_picture(ui, picture);
             });
         }
-        compose_widgets(ui);
+        compose_contents(ui);
     });
     if top_covers && stacked.with(|stacked| stacked.len() > 1) {
         stacked.update(|stacked| drop(stacked.drain(..stacked.len() - 1)));

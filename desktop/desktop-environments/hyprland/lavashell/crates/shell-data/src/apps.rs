@@ -2,6 +2,7 @@
 mod desktop_id;
 mod icon;
 pub mod search;
+pub mod shortcuts;
 
 pub use desktop_id::{DesktopId, DesktopIdRefusal};
 use freedesktop_desktop_entry::unicase::Ascii;

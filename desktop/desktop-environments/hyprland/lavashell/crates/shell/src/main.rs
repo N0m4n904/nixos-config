@@ -18,7 +18,7 @@ mod window_commands;
 
 use actions::{Actions, Senders};
 use dock::shown::DockSources;
-use hyprland_ipc::{Instance, InstanceError, RequestError};
+use hyprland_ipc::{Instance, InstanceError, MonitorDescription, RequestError};
 use hyprland_shell_data::apps::{self, AppCatalog, DesktopId};
 use hyprland_wallpaper::WallpaperFiles;
 use hyprland_watch::{FocusMoved, HyprlandLost, WatchReports};
@@ -28,7 +28,7 @@ use overview::shown::OverviewSources;
 use overview::{Overview, OverviewToggled};
 use panels::{OpenPanels, Panel};
 use readings::Readings;
-use settings::{MonitorDescription, Settings, SettingsError};
+use settings::{Settings, SettingsError};
 use sources::overview::OverviewRequest;
 use sources::window_pictures::{self, WantedPicture};
 use sources::{ClipboardCopied, Reading};
@@ -173,7 +173,10 @@ fn add_layers(
     } = shown;
     app.layers_per_output(move |output| {
         let mut layers = vec![notifications::layer(&readings, &actions, &output)];
-        if monitor.shows(&output) {
+        let is_main = output.peek_with(|output| {
+            (output.description.as_deref()).is_some_and(|shown| monitor.matches(shown))
+        });
+        if is_main {
             let panel_grab = panels::focus_grab(&open_panels);
             layers.extend(bar::layers(
                 &readings,

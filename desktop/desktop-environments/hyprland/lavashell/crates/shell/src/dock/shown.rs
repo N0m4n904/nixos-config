@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::arrangement::{Arrangement, Desktop, DockTile};
-use crate::settings::MonitorDescription;
 use crate::sources::pictures;
-use hyprland_ipc::{Instance, RequestError};
+use hyprland_ipc::{Instance, MonitorDescription, RequestError};
 use hyprland_shell_data::apps::{App, AppCatalog, DesktopId};
 use lavashell::prelude::Image;
 use std::collections::HashMap;

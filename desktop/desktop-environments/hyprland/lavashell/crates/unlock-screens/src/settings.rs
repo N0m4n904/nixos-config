@@ -1,19 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
+use hyprland_ipc::MonitorDescription;
 use hyprland_wallpaper::WallpaperFiles;
 use lavashell::errors::message_chain;
 use std::env;
 
 const MAIN_MONITOR: &str = "HYPRLAND_UNLOCK_MONITOR";
-
-#[derive(Clone, Debug)]
-pub struct MonitorDescription(pub String);
-
-impl MonitorDescription {
-    #[must_use]
-    pub fn matches(&self, description: &str) -> bool {
-        description.starts_with(&self.0)
-    }
-}
 
 pub struct ScreenSettings {
     pub wallpaper: Option<WallpaperFiles>,

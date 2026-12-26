@@ -14,6 +14,7 @@ let
   cliphist = lib.getExe pkgs.cliphist;
   wlCopy = lib.getExe' pkgs.wl-clipboard "wl-copy";
   uwsm = lib.getExe pkgs.uwsm;
+  gio = lib.getExe' pkgs.glib "gio";
   inherit (currentFlake.packages.x86_64-linux) hyprland-frame-plugin hyprland-lavashell;
 
   hyprlandCfg = config.foundrix.components.desktop-environments.hyprland;
@@ -293,13 +294,20 @@ in
 
         hyprland-desktop = boundToSession // {
           Unit = {
-            Description = "Wallpaper and desktop menu of the Hyprland session";
+            Description = "Wallpaper, icons and desktop menu of the Hyprland session";
             PartOf = [ sessionTarget ];
             After = [ sessionTarget ];
           };
           Service = {
             ExecStart = lib.getExe' hyprland-lavashell "hyprland-desktop";
-            Environment = quotedAssignments wallpaperAssignments;
+            Environment = quotedAssignments (
+              [
+                "HYPRLAND_DESKTOP_ICON_MONITOR=${mainMonitor}"
+                # Handed to uwsm itself, a file name with a space shows a warning on every start.
+                "HYPRLAND_DESKTOP_SHORTCUT_LAUNCH=${uwsm} app -- ${gio} launch"
+              ]
+              ++ wallpaperAssignments
+            );
             Restart = "on-failure";
           };
         };

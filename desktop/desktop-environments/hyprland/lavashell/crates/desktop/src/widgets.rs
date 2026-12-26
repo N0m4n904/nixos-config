@@ -71,6 +71,11 @@ impl Widgets {
         }
     }
 
+    /// Where the widgets begin on a monitor of this height.
+    pub fn top(bottom: Dp) -> Dp {
+        clock::area(bottom).y
+    }
+
     pub fn compose(&self, ui: &mut Ui, output: &str, wallpaper: &Image) {
         let canvas = Canvas {
             lines: &self.lines,

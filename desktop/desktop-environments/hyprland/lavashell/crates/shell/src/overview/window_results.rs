@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::Opener;
-use super::item_look::item_look;
 use super::shown::ShownWindow;
 use super::{close_button, window_picture};
 use crate::window_commands::WindowCommand;
+use hyprland_app_tile::{Ground, item_look};
 use hyprland_glass::{tint, type_size};
 use lavashell::prelude::*;
 use std::iter;
@@ -63,7 +63,7 @@ fn compose_card(ui: &mut Ui, window: &ShownWindow, selected: bool, opener: &Open
     let (opening, command) = (opener.clone(), WindowCommand::BringToFront(window.address));
     let pointer = ui.state("pointer", InteractionState::default);
     let hovered = pointer.with(|interaction| interaction.pointer.is_hovered_within());
-    let card = item_look(CARD.height, ROUNDING, selected)
+    let card = item_look(CARD.height, ROUNDING, selected, Ground::Dark)
         .size(CARD.width, CARD.height)
         .padding(PADDING)
         .gap(CONTENT_GAP)

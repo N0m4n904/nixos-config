@@ -15,6 +15,7 @@ async-executor.workspace = true
 async-io.workspace = true
 env_logger.workspace = true
 futures-lite.workspace = true
+hyprland-app-tile.workspace = true
 hyprland-glass.workspace = true
 hyprland-ipc.workspace = true
 hyprland-menu.workspace = true

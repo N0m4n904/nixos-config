@@ -2,6 +2,7 @@
 #[cfg(test)]
 mod tests;
 
+use hyprland_app_tile::ICON_PIXELS;
 use hyprland_pictures::encoded_file;
 use hyprland_shell_data::apps::AppIcon;
 use hyprland_shell_data::tray::{IconImage, Pixmap, TrayIcon};
@@ -13,9 +14,6 @@ use std::path::Path;
 const TRAY_ICON_PIXELS: u16 = 32;
 // Dock icons are drawn 48 logical pixels wide; this many pixels stay sharp up to scale 2.
 const APP_ICON_PIXELS: u16 = 96;
-// Overview app grid icons are drawn 64 logical pixels wide; this many pixels stay sharp up to
-// scale 2.
-const GRID_ICON_PIXELS: u16 = 128;
 // Clipboard thumbnails are drawn at most 40 logical pixels high and 120 wide; these stay sharp
 // up to scale 2.
 const THUMBNAIL_HEIGHT_PIXELS: u16 = 80;
@@ -37,7 +35,7 @@ pub fn app_icon(icon: &AppIcon) -> Option<Image> {
 }
 
 pub fn grid_app_icon(icon: &AppIcon) -> Option<Image> {
-    hyprland_pictures::app_icon(icon, GRID_ICON_PIXELS)
+    hyprland_pictures::app_icon(icon, ICON_PIXELS)
 }
 
 pub fn window_picture(picture: WindowPicture) -> Option<Image> {

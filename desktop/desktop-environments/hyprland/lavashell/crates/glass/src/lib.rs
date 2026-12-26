@@ -5,7 +5,7 @@ pub mod tint;
 pub mod type_size;
 
 use lavashell::prelude::*;
-pub use pane::{PaneTint, button_on_pane, pane};
+pub use pane::{PaneTint, button_on_pane, mark_on_wallpaper, pane};
 use std::time::Duration;
 
 const HAIRLINE: NonNegativeDp = constant!(NonNegativeDp::try_new(Dp::new(1.0)));

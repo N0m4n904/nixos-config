@@ -72,6 +72,22 @@ pub fn button_on_pane(diameter: Dp) -> Material {
         .shadow(BUTTON_SHADOW)
 }
 
+/// Marks something that lies on the wallpaper without a pane of its own.
+#[must_use]
+pub fn mark_on_wallpaper(height: Dp) -> Material {
+    Material::new(Color::WHITE.with_alpha(0.008))
+        .shading(vertical_shading(
+            height,
+            &[
+                ColorStop::new(0.0, Color::WHITE.with_alpha(0.035)),
+                ColorStop::new(1.0, Color::WHITE.with_alpha(0.006)),
+            ],
+        ))
+        .border(Stroke::solid(Color::WHITE.with_alpha(0.03), HAIRLINE))
+        .shadow(TOP_EDGE)
+        .shadow(BUTTON_SHADOW)
+}
+
 // Light falling in from the top left, at 45 degrees across the whole pane.
 fn sheen(size: Size) -> Gradient {
     let reach = (size.width + size.height) / 4.0;

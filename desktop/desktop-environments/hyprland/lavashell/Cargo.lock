@@ -945,6 +945,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dfa686283ad6dd069f105e5ab091b04c62850d3e4cf5d67debad1933f55023df"
 
 [[package]]
+name = "hyprland-app-tile"
+version = "0.1.0"
+dependencies = [
+ "hyprland-glass",
+ "lavashell",
+]
+
+[[package]]
 name = "hyprland-desktop"
 version = "0.1.0"
 dependencies = [
@@ -952,18 +960,22 @@ dependencies = [
  "async-io",
  "env_logger",
  "futures-lite",
+ "hyprland-app-tile",
  "hyprland-glass",
  "hyprland-glass-text",
  "hyprland-ipc",
  "hyprland-menu",
+ "hyprland-pictures",
  "hyprland-shell-data",
  "hyprland-wallpaper",
  "jiff",
  "lavashell",
+ "lavashell-core",
  "log",
  "num-traits",
  "serde",
  "serde_json",
+ "shlex",
  "thiserror 2.0.21",
  "url",
  "zbus",
@@ -1084,6 +1096,7 @@ dependencies = [
  "async-io",
  "env_logger",
  "futures-lite",
+ "hyprland-app-tile",
  "hyprland-glass",
  "hyprland-ipc",
  "hyprland-menu",
@@ -1118,6 +1131,7 @@ dependencies = [
  "async-channel",
  "async-executor",
  "async-io",
+ "dirs",
  "freedesktop-desktop-entry",
  "freedesktop-icons",
  "futures-lite",

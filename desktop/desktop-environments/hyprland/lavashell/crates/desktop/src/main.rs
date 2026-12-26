@@ -2,18 +2,21 @@
 #![forbid(unsafe_code)]
 mod background;
 mod hyprland_watch;
+mod icons;
 mod menu;
 mod portal;
 mod session_bus;
+mod settings;
 mod wallpaper_keeper;
 mod widgets;
 
 use background::Pictures;
 use hyprland_ipc::{Instance, InstanceError};
-use hyprland_wallpaper::{WallpaperFiles, WallpaperUnset};
+use icons::{DesktopIcons, ShortcutLauncher};
 use lavashell::errors::message_chain;
 use lavashell::prelude::*;
 use menu::{FileDialog, FileDialogClosed};
+use settings::{DesktopSettings, SettingsError};
 use std::io;
 use std::process::ExitCode;
 use std::sync::mpsc;
@@ -33,7 +36,7 @@ fn main() -> ExitCode {
 }
 
 fn run_desktop() -> Result<(), DesktopError> {
-    let files = WallpaperFiles::from_environment()?;
+    let settings = DesktopSettings::from_environment()?;
     let instance = Instance::from_environment()?;
     let mut app = App::new();
     let pictures = Pictures::new();
@@ -44,6 +47,10 @@ fn run_desktop() -> Result<(), DesktopError> {
     let (written, reading) = (widgets.clone(), widgets.clone());
     let glass = app.on_message(move |line| written.show(line));
     let readings = app.on_message(move |arrived| reading.take(arrived));
+    let (launches, requested_launches) = mpsc::channel();
+    let icons = DesktopIcons::new(settings.icon_monitor, launches);
+    let showing = icons.clone();
+    let shortcuts = app.on_message(move |found| showing.show(found));
     let (dialog_requests, requested_dialogs) = async_channel::unbounded();
     let dialog = FileDialog::new(dialog_requests);
     let closing = dialog.clone();
@@ -51,17 +58,21 @@ fn run_desktop() -> Result<(), DesktopError> {
     app.layers_per_output(move |output| {
         let menu = menu::DesktopMenu::new(&output);
         vec![
-            background::layer(&pictures, &widgets, output, &menu),
+            background::layer(&pictures, &widgets, &icons, output, &menu),
             menu::layer(&menu, &dialog),
         ]
     })?;
     let (keeper_requests, requested) = mpsc::channel();
     let watched = keeper_requests.clone();
     let watching = instance.clone();
+    let shortcut_launcher = ShortcutLauncher {
+        instance: instance.clone(),
+        command_line: settings.shortcut_launch,
+    };
     let windows = WindowReporter::new(instance.clone(), readings.clone());
     let sampled_windows = windows.clone();
     spawn("desktop-wallpaper", move || {
-        WallpaperKeeper::new(files, instance, prepared).carry_out(requested);
+        WallpaperKeeper::new(settings.wallpaper, instance, prepared).carry_out(requested);
     })?;
     spawn("desktop-hyprland", move || {
         hyprland_watch::follow(&watching, &watched, &windows);
@@ -75,6 +86,10 @@ fn run_desktop() -> Result<(), DesktopError> {
                 log::debug!("the desktop ended before its text was written: {refusal}");
             }
         });
+    })?;
+    spawn("desktop-shortcuts", move || icons::follow(&shortcuts))?;
+    spawn("desktop-launcher", move || {
+        shortcut_launcher.carry_out(requested_launches);
     })?;
     spawn("desktop-bus", move || {
         session_bus::serve(&keeper_requests, &requested_dialogs, &dialog_closed);
@@ -92,7 +107,7 @@ fn spawn(name: &'static str, work: impl FnOnce() + Send + 'static) -> Result<(),
 #[derive(Debug, thiserror::Error)]
 enum DesktopError {
     #[error(transparent)]
-    Wallpaper(#[from] WallpaperUnset),
+    Settings(#[from] SettingsError),
     #[error(transparent)]
     Hyprland(#[from] InstanceError),
     #[error("the {name} thread cannot start")]
