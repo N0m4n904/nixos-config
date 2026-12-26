@@ -10,7 +10,7 @@ use std::collections::HashMap;
 #[derive(Clone)]
 pub struct ShownDock {
     pub tiles: Vec<ShownTile>,
-    pub filling_window_shown: bool,
+    pub window_beneath_shown: bool,
 }
 
 #[derive(Clone)]
@@ -50,7 +50,7 @@ impl DockSources<'_> {
             .collect();
         Ok(ShownDock {
             tiles,
-            filling_window_shown: arrangement.filling_window_shown,
+            window_beneath_shown: arrangement.window_beneath_shown,
         })
     }
 }

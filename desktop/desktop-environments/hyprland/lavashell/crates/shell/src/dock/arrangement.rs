@@ -27,7 +27,7 @@ pub enum RunningMark {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Arrangement {
     pub tiles: Vec<DockTile>,
-    pub filling_window_shown: bool,
+    pub window_beneath_shown: bool,
 }
 
 pub struct Desktop<'a> {
@@ -66,25 +66,24 @@ impl Arrangement {
         }
         Self {
             tiles,
-            filling_window_shown: desktop.shows_filling_window(),
+            window_beneath_shown: desktop.shows_window_beneath_dock(),
         }
     }
 }
 
 impl Desktop<'_> {
-    fn shows_filling_window(&self) -> bool {
+    fn shows_window_beneath_dock(&self) -> bool {
         self.shown_workspace.is_some_and(|shown| {
             (self.clients.iter()).any(|client| {
-                (client.fullscreen == Fullscreen::On || self.is_maximized(client))
+                (client.fullscreen == Fullscreen::On || self.is_placed(client))
                     && matches!(&client.workspace, Workspace::Normal(workspace) if workspace.id == shown.id)
             })
         })
     }
 
-    fn is_maximized(&self, client: &Client) -> bool {
-        (self.placements.iter()).any(|window| {
-            window.address == client.address && window.placement == Placement::Maximized
-        })
+    fn is_placed(&self, client: &Client) -> bool {
+        (self.placements.iter())
+            .any(|window| window.address == client.address && window.placement != Placement::Free)
     }
 }
 

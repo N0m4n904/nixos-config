@@ -19,6 +19,8 @@ const SIDE_PADDING: Dp = Dp::new(14.0);
 const HEIGHT: Dp = Dp::new(tile::SIDE.get() + 2.0 * PADDING.get());
 const EDGE_GAP: Dp = Dp::new(2.0 * BAR_MARGIN.get());
 pub const ROOM: Dp = Dp::new(HEIGHT.get() + EDGE_GAP.get());
+// Hidden, the dock leaves everything above this strip to the window behind it.
+const REVEALING_EDGE: Dp = Dp::new(2.0);
 const SEPARATOR_WIDTH: Dp = Dp::new(1.0);
 const SEPARATOR_HEIGHT: Dp = Dp::new(0.6 * tile::ICON.get());
 const LAUNCHER: ButtonSize = ButtonSize {
@@ -27,6 +29,7 @@ const LAUNCHER: ButtonSize = ButtonSize {
 };
 
 pub fn layer(readings: &Readings, actions: &Actions, overview: &Overview) -> Layer {
+    let pointer = State::new(InteractionState::default());
     let surface = LayerSurface::new(NAMESPACE)
         .level(LayerLevel::Overlay)
         .placement(
@@ -35,14 +38,35 @@ pub fn layer(readings: &Readings, actions: &Actions, overview: &Overview) -> Lay
         )
         .exclusive_zone(ExclusiveZone::IgnoreOthers)
         .background_blur(BackgroundBlur::Backdrops)
+        .shape(reach(&readings.dock, &pointer))
         .admitted_to_focus_grab(overview.focus_grab());
     let (dock, actions, overview) = (readings.dock.clone(), actions.clone(), overview.clone());
-    let pointer = State::new(InteractionState::default());
     Layer::new(surface, move |ui| {
         if let Some(shown) = dock.get() {
             compose(ui, &shown, &pointer, &actions, &overview);
         }
     })
+}
+
+fn reach(dock: &State<Option<ShownDock>>, pointer: &State<InteractionState>) -> WindowShape {
+    let (dock, pointer) = (dock.clone(), pointer.clone());
+    let shape = WindowShape::rounded_rect(move |size| {
+        let revealed =
+            dock.with(|dock| (dock.as_ref()).is_none_or(|dock| is_revealed(dock, &pointer)));
+        let height = if revealed {
+            size.height
+        } else {
+            REVEALING_EDGE
+        };
+        let top = size.height - height;
+        Some((Rect::new(Dp::ZERO, top, size.width, height), Dp::ZERO))
+    });
+    shape.input_only()
+}
+
+fn is_revealed(dock: &ShownDock, pointer: &State<InteractionState>) -> bool {
+    !dock.window_beneath_shown
+        || pointer.with(|interaction| interaction.pointer.is_hovered_within())
 }
 
 fn compose(
@@ -52,9 +76,7 @@ fn compose(
     actions: &Actions,
     overview: &Overview,
 ) {
-    let revealed = !dock.filling_window_shown
-        || pointer.with(|interaction| interaction.pointer.is_hovered_within());
-    let hidden_by = if revealed {
+    let hidden_by = if is_revealed(dock, pointer) {
         Dp::ZERO
     } else {
         HEIGHT + EDGE_GAP
