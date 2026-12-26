@@ -3,6 +3,7 @@
 mod tests;
 
 use num_traits::ToPrimitive;
+use std::fmt;
 use std::time::Duration;
 
 const MILLIDEGREES_PER_DEGREE: f64 = 1000.0;
@@ -12,6 +13,7 @@ const BITS_PER_KILOBIT: u64 = 1000;
 const BITS_PER_MEGABIT: u64 = 1_000_000;
 pub const BYTES_PER_KIBIBYTE: u64 = 1024;
 pub const BYTES_PER_MEBIBYTE: u64 = BYTES_PER_KIBIBYTE * BYTES_PER_KIBIBYTE;
+const BYTES_PER_GIBIBYTE: u64 = BYTES_PER_MEBIBYTE * BYTES_PER_KIBIBYTE;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Celsius {
@@ -76,18 +78,57 @@ impl Fraction {
     }
 }
 
+/// How many of the bytes of a memory or a disk are in use.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Usage {
+    used: u64,
+    total: u64,
+    share: Fraction,
+}
+
+impl Usage {
+    #[must_use]
+    pub fn of_bytes(used: u64, total: u64) -> Option<Self> {
+        Some(Self {
+            used,
+            total,
+            share: Fraction::of(used, total)?,
+        })
+    }
+
+    #[must_use]
+    pub const fn share(self) -> Fraction {
+        self.share
+    }
+
+    #[must_use]
+    pub fn used_gibibytes(self) -> Option<f64> {
+        gibibytes(self.used)
+    }
+
+    #[must_use]
+    pub fn total_gibibytes(self) -> Option<f64> {
+        gibibytes(self.total)
+    }
+}
+
+fn gibibytes(bytes: u64) -> Option<f64> {
+    Some(bytes.to_f64()? / BYTES_PER_GIBIBYTE.to_f64()?)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 pub struct Gigahertz(f64);
+
+impl fmt::Display for Gigahertz {
+    fn fmt(&self, text: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(text, "{:.2} GHz", self.0)
+    }
+}
 
 impl Gigahertz {
     #[must_use]
     pub fn from_megahertz(megahertz: f64) -> Self {
         Self(megahertz / MEGAHERTZ_PER_GIGAHERTZ)
-    }
-
-    #[must_use]
-    pub const fn value(self) -> f64 {
-        self.0
     }
 }
 

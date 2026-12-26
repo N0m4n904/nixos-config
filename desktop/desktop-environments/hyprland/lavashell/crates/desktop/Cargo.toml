@@ -15,12 +15,19 @@ async-io.workspace = true
 env_logger.workspace = true
 futures-lite.workspace = true
 hyprland-glass.workspace = true
+hyprland-glass-text.workspace = true
 hyprland-ipc.workspace = true
 hyprland-menu.workspace = true
+hyprland-shell-data.workspace = true
 hyprland-wallpaper.workspace = true
+jiff.workspace = true
 lavashell.workspace = true
 log.workspace = true
+num-traits.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 url.workspace = true
 zbus.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

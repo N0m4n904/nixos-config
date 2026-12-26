@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use super::Fraction;
+use super::{Fraction, Gigahertz, Usage};
 
 #[test]
 fn a_unit_value_inside_zero_to_one_becomes_a_fraction() {
@@ -22,4 +22,17 @@ fn a_fraction_takes_its_part_of_a_whole() {
         quarter.and_then(|quarter| quarter.part_of(65_536)),
         Some(16_384)
     );
+}
+
+#[test]
+fn a_frequency_reads_in_hundredths_of_a_gigahertz() {
+    assert_eq!(Gigahertz::from_megahertz(3_412.5).to_string(), "3.41 GHz");
+}
+
+#[test]
+fn more_bytes_used_than_there_are_is_no_usage() {
+    assert_eq!(Usage::of_bytes(3, 2), None);
+    let half = Usage::of_bytes(1 << 30, 1 << 31);
+    assert_eq!(half.map(Usage::share), Fraction::of(1, 2));
+    assert_eq!(half.and_then(Usage::used_gibibytes), Some(1.0));
 }

@@ -2,7 +2,7 @@
 use super::{SECTION_GAP, metric};
 use crate::{format, icons, tints};
 use hyprland_glass::tint;
-use hyprland_shell_data::vitals::Vitals;
+use hyprland_shell_data::vitals::{Heat, Vitals};
 use lavashell::prelude::{Align, Modifier, State, Ui, UiExt};
 
 pub fn compose(ui: &mut Ui, vitals: &State<Option<Vitals>>) {
@@ -12,18 +12,23 @@ pub fn compose(ui: &mut Ui, vitals: &State<Option<Vitals>>) {
     let row = Modifier::new().gap(SECTION_GAP).align_items(Align::Center);
     ui.row(row, |ui| {
         if let Some(cpu) = vitals.cpu_temperature {
-            let tint = tints::cpu_temperature(cpu);
+            let tint = tints::heat(Heat::of_cpu(cpu));
             metric::compose(ui, icons::cpu_temperature(), format::celsius(cpu), tint);
         }
         if let Some(gpu) = vitals.gpu_temperature {
-            let tint = tints::gpu_temperature(gpu);
+            let tint = tints::heat(Heat::of_gpu(gpu));
             metric::compose(ui, icons::gpu_temperature(), format::celsius(gpu), tint);
         }
-        if let Some(memory) = vitals.memory_used {
-            metric::compose(ui, icons::memory(), format::fraction(memory), tint::TEXT);
+        if let Some(memory) = vitals.memory {
+            metric::compose(
+                ui,
+                icons::memory(),
+                format::fraction(memory.share()),
+                tint::TEXT,
+            );
         }
         if let Some(frequency) = vitals.frequency {
-            let text = format::gigahertz(frequency);
+            let text = frequency.to_string();
             metric::compose(ui, icons::frequency(), text, tint::TEXT);
         }
         if let Some(downstream) = vitals.downstream {

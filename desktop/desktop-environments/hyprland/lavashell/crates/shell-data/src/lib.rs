@@ -7,6 +7,7 @@ pub mod bluetooth;
 mod bus;
 pub mod clipboard;
 pub mod clock;
+pub mod disks;
 mod icon_theme;
 pub mod media;
 pub mod network;

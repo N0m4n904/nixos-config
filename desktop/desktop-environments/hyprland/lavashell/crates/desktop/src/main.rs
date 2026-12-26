@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #![forbid(unsafe_code)]
 mod background;
+mod hyprland_watch;
 mod menu;
-mod monitor_watch;
 mod portal;
 mod session_bus;
 mod wallpaper_keeper;
+mod widgets;
 
 use background::Pictures;
 use hyprland_ipc::{Instance, InstanceError};
@@ -18,6 +19,7 @@ use std::process::ExitCode;
 use std::sync::mpsc;
 use std::thread;
 use wallpaper_keeper::WallpaperKeeper;
+use widgets::{Widgets, WindowReporter};
 
 fn main() -> ExitCode {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).init();
@@ -37,6 +39,11 @@ fn run_desktop() -> Result<(), DesktopError> {
     let pictures = Pictures::new();
     let shown = pictures.clone();
     let prepared = app.on_message(move |pictures| shown.show(pictures));
+    let (glass_orders, ordered) = mpsc::channel();
+    let widgets = Widgets::new(glass_orders);
+    let (written, reading) = (widgets.clone(), widgets.clone());
+    let glass = app.on_message(move |line| written.show(line));
+    let readings = app.on_message(move |arrived| reading.take(arrived));
     let (dialog_requests, requested_dialogs) = async_channel::unbounded();
     let dialog = FileDialog::new(dialog_requests);
     let closing = dialog.clone();
@@ -44,18 +51,30 @@ fn run_desktop() -> Result<(), DesktopError> {
     app.layers_per_output(move |output| {
         let menu = menu::DesktopMenu::new(&output);
         vec![
-            background::layer(&pictures, output, &menu),
+            background::layer(&pictures, &widgets, output, &menu),
             menu::layer(&menu, &dialog),
         ]
     })?;
     let (keeper_requests, requested) = mpsc::channel();
     let watched = keeper_requests.clone();
     let watching = instance.clone();
+    let windows = WindowReporter::new(instance.clone(), readings.clone());
+    let sampled_windows = windows.clone();
     spawn("desktop-wallpaper", move || {
         WallpaperKeeper::new(files, instance, prepared).carry_out(requested);
     })?;
-    spawn("desktop-monitors", move || {
-        monitor_watch::follow(&watching, &watched);
+    spawn("desktop-hyprland", move || {
+        hyprland_watch::follow(&watching, &watched, &windows);
+    })?;
+    spawn("desktop-readings", move || {
+        widgets::follow(&readings, &sampled_windows);
+    })?;
+    spawn("desktop-glass", move || {
+        hyprland_glass_text::write_orders(ordered, |line| {
+            if let Err(refusal) = glass.send(line) {
+                log::debug!("the desktop ended before its text was written: {refusal}");
+            }
+        });
     })?;
     spawn("desktop-bus", move || {
         session_bus::serve(&keeper_requests, &requested_dialogs, &dialog_closed);

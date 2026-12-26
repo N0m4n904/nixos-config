@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
+use super::graphics_card::GraphicsCard;
+use super::processor_time::ProcessorTime;
 use super::sensors::{self, Sensor};
 use super::throughput::{self, Counters};
-use crate::quantity::BytesPerSecond;
+use crate::quantity::{BytesPerSecond, Fraction, Usage};
 use std::path::PathBuf;
 use std::time::Duration;
+use std::{fs, io};
 
 fn sensor(chip: &str, label: Option<&str>, input: &str) -> Sensor {
     Sensor {
@@ -84,4 +87,37 @@ fn a_counter_that_restarted_reports_no_traffic() {
         Duration::from_secs(1),
     );
     assert_eq!(down.map(BytesPerSecond::bytes), Some(0));
+}
+
+#[test]
+fn the_load_is_the_busy_part_of_the_time_since_the_last_sample() {
+    let earlier = ProcessorTime {
+        busy: 1_000,
+        idle: 9_000,
+    };
+    let later = ProcessorTime {
+        busy: 1_030,
+        idle: 9_070,
+    };
+    assert_eq!(later.busy_share_since(earlier), Fraction::of(30, 100));
+    assert_eq!(earlier.busy_share_since(earlier), None);
+}
+
+#[test]
+fn the_graphics_card_with_the_most_memory_is_measured() -> io::Result<()> {
+    let cards = std::env::temp_dir().join(format!("graphics-cards-{}", std::process::id()));
+    for (card, memory, load) in [("card0", "536870912", "3"), ("card1", "25753026560", "40")] {
+        let device = cards.join(card).join("device");
+        fs::create_dir_all(&device)?;
+        fs::write(device.join("mem_info_vram_total"), format!("{memory}\n"))?;
+        fs::write(device.join("mem_info_vram_used"), "268435456\n")?;
+        fs::write(device.join("gpu_busy_percent"), format!("{load}\n"))?;
+    }
+    fs::create_dir(cards.join("card1-DP-1"))?;
+    let card = GraphicsCard::with_most_memory_in(&cards);
+    let load = card.as_ref().and_then(GraphicsCard::load);
+    assert_eq!(load, Fraction::of(40, 100));
+    let memory = card.as_ref().and_then(GraphicsCard::memory);
+    assert_eq!(memory, Usage::of_bytes(268_435_456, 25_753_026_560));
+    fs::remove_dir_all(cards)
 }

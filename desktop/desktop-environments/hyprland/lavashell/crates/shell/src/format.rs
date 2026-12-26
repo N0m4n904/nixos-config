@@ -5,7 +5,7 @@ mod tests;
 use hyprland_shell_data::media::NowPlaying;
 use hyprland_shell_data::quantity::{
     BYTES_PER_KIBIBYTE, BYTES_PER_MEBIBYTE, BitsPerSecond, BytesPerSecond, Celsius, Fraction,
-    Gigahertz, Percent,
+    Percent,
 };
 use jiff::ZonedDateTime;
 
@@ -29,10 +29,6 @@ pub fn fraction(share: Fraction) -> String {
 
 pub fn percent(level: Percent) -> String {
     format!("{:.1}%", level.value())
-}
-
-pub fn gigahertz(frequency: Gigahertz) -> String {
-    format!("{:.2} GHz", frequency.value())
 }
 
 pub fn rate(throughput: BytesPerSecond) -> String {

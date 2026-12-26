@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use super::{binary_size, celsius, clock, date, gigahertz, link_speed, now_playing, rate};
+use super::{binary_size, celsius, clock, date, link_speed, now_playing, rate};
 use hyprland_shell_data::media::{NowPlaying, Playback};
-use hyprland_shell_data::quantity::{BitsPerSecond, BytesPerSecond, Celsius, Gigahertz};
+use hyprland_shell_data::quantity::{BitsPerSecond, BytesPerSecond, Celsius};
 use jiff::ZonedDateTime;
 use std::time::Duration;
 use zbus::names::{BusName, OwnedBusName, WellKnownName};
@@ -28,7 +28,6 @@ fn rates_from_a_megabyte_on_read_in_megabytes() {
 #[test]
 fn sensors_keep_the_decimals_of_the_vitals_extension() {
     assert_eq!(celsius(Celsius::from_millidegrees(52_125)), "52.1°C");
-    assert_eq!(gigahertz(Gigahertz::from_megahertz(3_412.5)), "3.41 GHz");
 }
 
 #[test]

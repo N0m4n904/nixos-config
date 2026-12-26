@@ -953,12 +953,17 @@ dependencies = [
  "env_logger",
  "futures-lite",
  "hyprland-glass",
+ "hyprland-glass-text",
  "hyprland-ipc",
  "hyprland-menu",
+ "hyprland-shell-data",
  "hyprland-wallpaper",
+ "jiff",
  "lavashell",
  "log",
+ "num-traits",
  "serde",
+ "serde_json",
  "thiserror 2.0.21",
  "url",
  "zbus",
@@ -982,6 +987,21 @@ name = "hyprland-glass"
 version = "0.1.0"
 dependencies = [
  "lavashell",
+]
+
+[[package]]
+name = "hyprland-glass-text"
+version = "0.1.0"
+dependencies = [
+ "harfrust",
+ "image",
+ "lavashell",
+ "lavashell-draw-fonts",
+ "log",
+ "num-traits",
+ "skrifa",
+ "thiserror 2.0.21",
+ "tiny-skia",
 ]
 
 [[package]]

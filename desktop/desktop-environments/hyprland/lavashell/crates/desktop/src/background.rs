@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::menu::DesktopMenu;
+use crate::widgets::Widgets;
 use hyprland_wallpaper::BASE;
 use lavashell::prelude::*;
 use std::collections::HashMap;
@@ -28,22 +29,35 @@ impl Pictures {
     }
 }
 
-pub fn layer(pictures: &Pictures, output: State<MonitorInfo>, menu: &DesktopMenu) -> Layer {
+pub fn layer(
+    pictures: &Pictures,
+    widgets: &Widgets,
+    output: State<MonitorInfo>,
+    menu: &DesktopMenu,
+) -> Layer {
     let surface = LayerSurface::new(NAMESPACE)
         .level(LayerLevel::Background)
         .placement(AxisPlacement::Fill, AxisPlacement::Fill)
         .exclusive_zone(ExclusiveZone::IgnoreOthers)
         .admitted_to_focus_grab(menu.focus_grab());
-    let (pictures, menu) = (pictures.clone(), menu.clone());
+    let (pictures, widgets, menu) = (pictures.clone(), widgets.clone(), menu.clone());
     Layer::new(surface, move |ui| {
-        let picture = output
-            .with(|output| output.name.clone())
-            .and_then(|output| pictures.on(&output));
-        compose(ui, picture, &menu);
+        let output = output.with(|output| output.name.clone());
+        let picture = output.as_ref().and_then(|output| pictures.on(output));
+        compose(ui, picture.clone(), &menu, |ui| {
+            if let (Some(output), Some(picture)) = (&output, &picture) {
+                widgets.compose(ui, output, picture);
+            }
+        });
     })
 }
 
-fn compose(ui: &mut Ui, picture: Option<Image>, menu: &DesktopMenu) {
+fn compose(
+    ui: &mut Ui,
+    picture: Option<Image>,
+    menu: &DesktopMenu,
+    compose_widgets: impl FnOnce(&mut Ui),
+) {
     let stacked = ui.state("stacked", Vec::new);
     if let Some(picture) = picture
         && stacked.with(|stacked| stacked.last() != Some(&picture))
@@ -64,6 +78,7 @@ fn compose(ui: &mut Ui, picture: Option<Image>, menu: &DesktopMenu) {
                 top_covers = compose_picture(ui, picture);
             });
         }
+        compose_widgets(ui);
     });
     if top_covers && stacked.with(|stacked| stacked.len() > 1) {
         stacked.update(|stacked| drop(stacked.drain(..stacked.len() - 1)));
