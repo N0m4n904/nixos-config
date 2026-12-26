@@ -204,3 +204,12 @@ fn only_the_overview_custom_event_is_read() -> Result<(), EventRefusal> {
     assert_eq!(WindowEvent::parse("custom>>screenshot")?, None);
     Ok(())
 }
+
+#[test]
+fn an_announced_wallpaper_change_is_read() -> Result<(), EventRefusal> {
+    assert_eq!(
+        WindowEvent::parse("custom>>wallpaper-changed")?,
+        Some(WindowEvent::WallpaperChanged)
+    );
+    Ok(())
+}

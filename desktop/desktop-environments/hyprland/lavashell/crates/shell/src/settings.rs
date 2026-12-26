@@ -2,16 +2,15 @@
 use crate::window_commands::CommandLines;
 use hyprland_shell_data::apps::{DesktopId, DesktopIdRefusal};
 use hyprland_shell_data::clipboard::ClipboardPrograms;
+use hyprland_wallpaper::{WallpaperFiles, WallpaperUnset};
 use lavashell::prelude::{MonitorInfo, State};
 use std::env::{self, VarError};
-use std::path::PathBuf;
 
 const BAR_MONITOR: &str = "HYPRLAND_SHELL_BAR_MONITOR";
 const CLIPHIST: &str = "HYPRLAND_SHELL_CLIPHIST";
 const WL_COPY: &str = "HYPRLAND_SHELL_WL_COPY";
 const DOCK_APPS: &str = "HYPRLAND_SHELL_DOCK_APPS";
 const APP_LAUNCH: &str = "HYPRLAND_SHELL_APP_LAUNCH";
-const WALLPAPER: &str = "HYPRLAND_SHELL_WALLPAPER";
 const DOCK_APPS_SEPARATOR: char = ':';
 
 pub struct Settings {
@@ -19,7 +18,7 @@ pub struct Settings {
     pub clipboard_programs: ClipboardPrograms,
     pub dock_apps: Vec<DesktopId>,
     pub command_lines: CommandLines,
-    pub wallpaper: PathBuf,
+    pub wallpaper: WallpaperFiles,
 }
 
 #[derive(Clone, Debug)]
@@ -49,7 +48,7 @@ impl Settings {
             command_lines: CommandLines {
                 app_launch: read(APP_LAUNCH)?,
             },
-            wallpaper: read(WALLPAPER)?.into(),
+            wallpaper: WallpaperFiles::from_environment()?,
         })
     }
 }
@@ -74,6 +73,8 @@ pub enum SettingsError {
         #[source]
         source: VarError,
     },
+    #[error(transparent)]
+    Wallpaper(#[from] WallpaperUnset),
     #[error("{DOCK_APPS} lists an app that is no desktop file name")]
     DockApp(#[source] DesktopIdRefusal),
 }

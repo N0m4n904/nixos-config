@@ -20,6 +20,7 @@ use actions::{Actions, Senders};
 use dock::shown::DockSources;
 use hyprland_ipc::{Instance, InstanceError, RequestError};
 use hyprland_shell_data::apps::{self, AppCatalog, DesktopId};
+use hyprland_wallpaper::WallpaperFiles;
 use hyprland_watch::{FocusMoved, HyprlandLost, WatchReports};
 use lavashell::errors::message_chain;
 use lavashell::prelude::*;
@@ -33,7 +34,6 @@ use sources::window_pictures::{self, WantedPicture};
 use sources::{ClipboardCopied, Reading};
 use std::convert::Infallible;
 use std::io;
-use std::path::Path;
 use std::process::ExitCode;
 use std::sync::mpsc::{self, SyncSender};
 use std::thread::{self, Scope};
@@ -210,7 +210,7 @@ fn pinned_apps(catalog: &AppCatalog, dock_apps: &[DesktopId]) -> Vec<apps::App> 
 fn spawn_overview<'scope>(
     scope: &'scope Scope<'scope, '_>,
     instance: &'scope Instance,
-    wallpaper: &'scope Path,
+    wallpaper: &'scope WallpaperFiles,
     readings: MessageSender<Reading>,
 ) -> Result<mpsc::Sender<OverviewRequest>, ShellError> {
     let (overview_requests, requests) = mpsc::channel();

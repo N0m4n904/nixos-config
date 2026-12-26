@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
+use hyprland_wallpaper::WallpaperFiles;
+use lavashell::errors::message_chain;
 use std::env;
-use std::path::PathBuf;
 
-const WALLPAPER: &str = "HYPRLAND_UNLOCK_WALLPAPER";
 const MAIN_MONITOR: &str = "HYPRLAND_UNLOCK_MONITOR";
 
 #[derive(Clone, Debug)]
@@ -16,17 +16,16 @@ impl MonitorDescription {
 }
 
 pub struct ScreenSettings {
-    pub wallpaper: Option<PathBuf>,
+    pub wallpaper: Option<WallpaperFiles>,
     pub main_monitor: Option<MonitorDescription>,
 }
 
 impl ScreenSettings {
     #[must_use]
     pub fn from_environment() -> Self {
-        let wallpaper = env::var_os(WALLPAPER).map(PathBuf::from);
-        if wallpaper.is_none() {
-            log::warn!("{WALLPAPER} is not set, so no wallpaper is shown");
-        }
+        let wallpaper = WallpaperFiles::from_environment()
+            .inspect_err(|unset| log::warn!("no wallpaper is shown: {}", message_chain(unset)))
+            .ok();
         let main_monitor = env::var(MAIN_MONITOR).ok().map(MonitorDescription);
         if main_monitor.is_none() {
             log::warn!("{MAIN_MONITOR} is not set, so every monitor shows the password field");

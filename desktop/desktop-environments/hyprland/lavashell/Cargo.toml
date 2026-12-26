@@ -2,11 +2,13 @@
 [workspace]
 resolver = "3"
 members = [
+    "crates/desktop",
     "crates/frame",
     "crates/glass",
     "crates/greeter",
     "crates/hyprland-ipc",
     "crates/lockscreen",
+    "crates/menu",
     "crates/pictures",
     "crates/shell",
     "crates/shell-auth",
@@ -27,6 +29,7 @@ lavashell = { git = "https://github.com/N0m4n904/lavashell", rev = "ee2d521d7591
 thiserror = "=2.0.21"
 hyprland-glass = { path = "crates/glass" }
 hyprland-ipc = { path = "crates/hyprland-ipc" }
+hyprland-menu = { path = "crates/menu" }
 hyprland-pictures = { path = "crates/pictures" }
 lavashell-draw-image = { git = "https://github.com/N0m4n904/lavashell", rev = "ee2d521d75919e03f8902ee7f069f96122590efe" }
 lavashell-error-chain = { git = "https://github.com/N0m4n904/lavashell", rev = "ee2d521d75919e03f8902ee7f069f96122590efe" }
@@ -66,7 +69,7 @@ wayland-protocols-wlr = { version = "=0.3.12", features = ["client"] }
 wayland-scanner = "=0.31.11"
 rustix = { version = "=1.1.6", features = ["fs"] }
 png = "=0.18.1"
-image = { version = "=0.25.10", default-features = false, features = ["png", "jpeg", "gif", "bmp", "tiff"] }
+image = { version = "=0.25.10", default-features = false, features = ["png", "jpeg", "gif", "bmp", "tiff", "webp"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

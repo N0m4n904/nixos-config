@@ -38,8 +38,8 @@ let
       HYPRLAND_GREETER_DISPLAY_NAME = if account.description != "" then account.description else cfg.user;
       HYPRLAND_GREETER_SESSION = sessionCommand;
       HYPRLAND_UNLOCK_MONITOR = monitors.main;
-      HYPRLAND_UNLOCK_WALLPAPER = cfg.wallpaper;
-    };
+    }
+    // config.hyprlandWallpaper.environment;
     text = ''exec ${lib.getExe' hyprland-lavashell "hyprland-greeter"} "$@"'';
   };
 
@@ -121,11 +121,6 @@ in
         Account the greeter logs in. Its description, or else its name, is
         shown above the password field.
       '';
-    };
-
-    wallpaper = lib.mkOption {
-      type = lib.types.path;
-      description = "Picture the greeter shows, blurred, behind its column.";
     };
   };
 

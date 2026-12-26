@@ -35,7 +35,7 @@ pub fn compose(ui: &mut Ui, button: BarButton, extra: Modifier, press: impl FnMu
     } = button;
     let control = Modifier::new()
         .padding((size.diameter - size.icon) / 2.0)
-        .state_styles(hover_glass(size.diameter))
+        .state_styles(glass::hover_button(size.diameter))
         .accessible_name(name)
         .color(tint)
         .then(extra);
@@ -44,17 +44,4 @@ pub fn compose(ui: &mut Ui, button: BarButton, extra: Modifier, press: impl FnMu
         ..IconOptions::default()
     };
     ui.icon_button(icon, options, control, press);
-}
-
-pub fn hover_glass(diameter: Dp) -> StateStyles {
-    let round = Corners::all(diameter / 2.0);
-    StateStyles::new(move |state| {
-        let appearance = InteractionAppearance::default();
-        if state.pointer.is_hovered() {
-            appearance.material(glass::button(diameter), round)
-        } else {
-            appearance
-        }
-    })
-    .motion(glass::opening_motion())
 }

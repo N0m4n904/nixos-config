@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #![forbid(unsafe_code)]
 mod backdrop;
+mod files;
 mod prepared;
 
-pub use backdrop::draw_backdrop;
-use image::{DynamicImage, ImageError, RgbaImage};
+pub use backdrop::{BASE, draw_backdrop};
+pub use files::{ChoiceRefused, WallpaperFiles, WallpaperUnset};
+use image::imageops::FilterType;
+use image::{DynamicImage, ImageDecoder, ImageError, ImageReader, RgbaImage};
 use lavashell::prelude::{Image, PixelFormat, PixelSize};
 pub use prepared::{MonitorPixels, PreparedWallpapers};
+use std::io;
 use std::path::{Path, PathBuf};
 
 // The backdrop is the wallpaper blurred by 40 pixels of the monitor and dimmed to 55 % of its
@@ -26,14 +30,26 @@ pub struct WallpaperUnreadable {
     source: ImageError,
 }
 
+impl WallpaperUnreadable {
+    fn is_missing_file(&self) -> bool {
+        matches!(&self.source, ImageError::IoError(failure) if failure.kind() == io::ErrorKind::NotFound)
+    }
+}
+
 impl Wallpaper {
     pub fn read(file: &Path) -> Result<Self, WallpaperUnreadable> {
-        image::open(file)
+        decode(file)
             .map(Self)
             .map_err(|source| WallpaperUnreadable {
                 file: file.to_owned(),
                 source,
             })
+    }
+
+    #[must_use]
+    pub fn filling(&self, monitor: PixelSize) -> Option<Image> {
+        let filling = (self.0).resize_to_fill(monitor.width, monitor.height, FilterType::Lanczos3);
+        rgba_image(filling.into_rgba8())
     }
 
     #[must_use]
@@ -59,6 +75,16 @@ impl Wallpaper {
         };
         image::imageops::thumbnail(&self.0, covering_width.max(1), covering_height.max(1))
     }
+}
+
+fn decode(file: &Path) -> Result<DynamicImage, ImageError> {
+    let mut decoder = ImageReader::open(file)?
+        .with_guessed_format()?
+        .into_decoder()?;
+    let orientation = decoder.orientation()?;
+    let mut picture = DynamicImage::from_decoder(decoder)?;
+    picture.apply_orientation(orientation);
+    Ok(picture)
 }
 
 fn share_of(size: PixelSize, percent: u32) -> PixelSize {

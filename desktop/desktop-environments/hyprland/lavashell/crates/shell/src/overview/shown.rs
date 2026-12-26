@@ -5,9 +5,9 @@ use hyprland_ipc::{
     Client, Instance, Monitor, MonitorLayout, RequestError, WindowAddress, WindowSize, Workspace,
 };
 use hyprland_shell_data::apps::{App, AppCatalog, AppIcon};
+use hyprland_wallpaper::WallpaperFiles;
 use lavashell::prelude::{Dp, Image, Size};
 use std::collections::HashMap;
-use std::path::Path;
 
 #[derive(Clone)]
 pub struct ShownApp {
@@ -52,7 +52,7 @@ impl AsRef<App> for ShownApp {
 
 pub struct OverviewSources<'a> {
     pub instance: &'a Instance,
-    pub wallpaper: &'a Path,
+    pub wallpaper: &'a WallpaperFiles,
 }
 
 #[derive(Default)]

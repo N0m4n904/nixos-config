@@ -14,6 +14,7 @@ pub enum OverviewRequest {
     Opened,
     MonitorsChanged,
     WindowsChanged,
+    WallpaperChanged,
 }
 
 pub fn follow_overview(
@@ -26,7 +27,7 @@ pub fn follow_overview(
         readings,
         apps: ListedApps::default(),
         icons: IconCache::default(),
-        backdrops: PreparedWallpapers::new(sources.wallpaper.to_owned(), Wallpaper::backdrop),
+        backdrops: PreparedWallpapers::new(sources.wallpaper.clone(), Wallpaper::backdrop),
     };
     let mut catalog = lists.report_apps();
     drop(lists.report_backdrops());
@@ -38,6 +39,10 @@ pub fn follow_overview(
                 lists.report_windows(&catalog, &monitors);
             }
             OverviewRequest::MonitorsChanged => drop(lists.report_backdrops()),
+            OverviewRequest::WallpaperChanged => {
+                lists.backdrops.forget();
+                drop(lists.report_backdrops());
+            }
             OverviewRequest::WindowsChanged => {
                 let monitors = lists.monitors();
                 lists.report_windows(&catalog, &monitors);

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+use crate::event::WALLPAPER_CHANGED;
 use crate::integer_option::IntegerOption;
 use crate::lua_string;
 use crate::{
@@ -80,6 +81,13 @@ impl Instance {
 
     pub fn run_command(&self, command: &str) -> Result<(), RequestError> {
         self.dispatch(&format!("hl.dsp.exec_cmd({})", lua_string::quoted(command)))
+    }
+
+    pub fn announce_wallpaper_change(&self) -> Result<(), RequestError> {
+        self.dispatch(&format!(
+            "hl.dsp.event({})",
+            lua_string::quoted(WALLPAPER_CHANGED)
+        ))
     }
 
     pub fn exit(&self) -> Result<(), RequestError> {

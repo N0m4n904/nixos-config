@@ -79,6 +79,9 @@ fn report_changes(
             Ok(WindowEvent::MonitorsChanged) => {
                 (reports.overview_requests).send(OverviewRequest::MonitorsChanged)?;
             }
+            Ok(WindowEvent::WallpaperChanged) => {
+                (reports.overview_requests).send(OverviewRequest::WallpaperChanged)?;
+            }
             Ok(WindowEvent::Opened(_) | WindowEvent::Closed(_)) => {
                 report_dock()?;
                 (reports.overview_requests).send(OverviewRequest::WindowsChanged)?;

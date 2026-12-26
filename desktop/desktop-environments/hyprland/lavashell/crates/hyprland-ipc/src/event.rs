@@ -28,6 +28,7 @@ pub enum WindowEvent {
     FullscreenChanged,
     WorkspaceShown,
     OverviewToggled,
+    WallpaperChanged,
 }
 
 const OPENED: &str = "openwindow";
@@ -45,6 +46,7 @@ const FULLSCREEN_CHANGED: &str = "fullscreen";
 const WORKSPACE_SHOWN: &str = "workspacev2";
 const CUSTOM: &str = "custom";
 const OVERVIEW_TOGGLED: &str = env!("HYPRLAND_OVERVIEW_EVENT");
+pub(crate) const WALLPAPER_CHANGED: &str = "wallpaper-changed";
 
 impl WindowEvent {
     pub(crate) fn parse(line: &str) -> Result<Option<Self>, EventRefusal> {
@@ -104,6 +106,7 @@ impl WindowEvent {
             FULLSCREEN_CHANGED => Self::FullscreenChanged,
             WORKSPACE_SHOWN => Self::WorkspaceShown,
             CUSTOM if data == OVERVIEW_TOGGLED => Self::OverviewToggled,
+            CUSTOM if data == WALLPAPER_CHANGED => Self::WallpaperChanged,
             _ => return Ok(None),
         };
         Ok(Some(event))

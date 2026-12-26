@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use super::button::{self, STATUS};
+use super::button::STATUS;
 use crate::actions::Actions;
 use crate::sources::ShownTrayItem;
 use crate::tray_menu::MenuPlacement;
+use hyprland_glass as glass;
 use hyprland_shell_data::tray::{TrayCommand, TrayItemId};
 use lavashell::prelude::*;
 
@@ -39,7 +40,7 @@ fn compose_item(
     let slot = Modifier::new()
         .size(STATUS.diameter, STATUS.diameter)
         .padding((STATUS.diameter - ICON_SIZE) / 2.0)
-        .state_styles(button::hover_glass(STATUS.diameter))
+        .state_styles(glass::hover_button(STATUS.diameter))
         .accessible_name(title)
         .on_context(move |request| {
             opened_at.place_under(request.position.x);

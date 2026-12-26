@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::{MonitorPixels, PreparedWallpapers};
-use crate::Wallpaper;
+use crate::{Wallpaper, WallpaperFiles};
 use image::{ImageResult, RgbImage};
 use lavashell::prelude::PixelSize;
 use std::path::PathBuf;
@@ -9,6 +9,13 @@ fn wallpaper_file(name: &str) -> ImageResult<PathBuf> {
     let file = std::env::temp_dir().join(format!("{name}-{}.png", std::process::id()));
     RgbImage::from_pixel(64, 36, image::Rgb([40, 90, 160])).save(&file)?;
     Ok(file)
+}
+
+fn only_default(default: PathBuf) -> WallpaperFiles {
+    WallpaperFiles {
+        default,
+        chosen: PathBuf::from("/nonexistent/chosen"),
+    }
 }
 
 fn monitor(output: &str, width: u32, height: u32) -> MonitorPixels {
@@ -25,7 +32,7 @@ fn prepared_size(wallpaper: &Wallpaper, pixels: PixelSize) -> Option<PixelSize> 
 #[test]
 fn wallpapers_are_prepared_again_only_when_the_monitors_change() -> ImageResult<()> {
     let file = wallpaper_file("prepared-wallpapers")?;
-    let mut prepared = PreparedWallpapers::new(file.clone(), prepared_size);
+    let mut prepared = PreparedWallpapers::new(only_default(file.clone()), prepared_size);
     let main = monitor("DP-2", 3440, 1440);
     let first = prepared.changed(std::slice::from_ref(&main));
     assert_eq!(
@@ -38,13 +45,17 @@ fn wallpapers_are_prepared_again_only_when_the_monitors_change() -> ImageResult<
         .changed(&[main, side])
         .map(|by_output| by_output.len());
     assert_eq!(both, Some(2));
+    prepared.forget();
+    assert!(prepared.changed(&[monitor("DP-2", 3440, 1440)]).is_some());
     std::fs::remove_file(file)?;
     Ok(())
 }
 
 #[test]
 fn a_missing_wallpaper_prepares_nothing() {
-    let mut prepared =
-        PreparedWallpapers::new(PathBuf::from("/nonexistent/wallpaper.png"), prepared_size);
+    let mut prepared = PreparedWallpapers::new(
+        only_default(PathBuf::from("/nonexistent/wallpaper.png")),
+        prepared_size,
+    );
     assert!(prepared.changed(&[monitor("DP-2", 3440, 1440)]).is_none());
 }

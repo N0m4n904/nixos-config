@@ -17,6 +17,7 @@ env_logger.workspace = true
 futures-lite.workspace = true
 hyprland-glass.workspace = true
 hyprland-ipc.workspace = true
+hyprland-menu.workspace = true
 hyprland-pictures.workspace = true
 hyprland-shell-data.workspace = true
 hyprland-wallpaper.workspace = true

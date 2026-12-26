@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use crate::Wallpaper;
+use crate::{Wallpaper, WallpaperFiles};
 use hyprland_ipc::Monitor;
 use lavashell::errors::message_chain;
 use lavashell::prelude::PixelSize;
 use std::collections::HashMap;
-use std::path::PathBuf;
 
 pub struct MonitorPixels {
     pub output: String,
@@ -27,7 +26,7 @@ impl From<&Monitor> for MonitorPixels {
 type Prepare<T> = fn(&Wallpaper, PixelSize) -> Option<T>;
 
 pub struct PreparedWallpapers<T> {
-    file: PathBuf,
+    files: WallpaperFiles,
     prepare: Prepare<T>,
     by_output: HashMap<String, SizedPicture<T>>,
 }
@@ -39,12 +38,16 @@ struct SizedPicture<T> {
 
 impl<T: Clone> PreparedWallpapers<T> {
     #[must_use]
-    pub fn new(file: PathBuf, prepare: Prepare<T>) -> Self {
+    pub fn new(files: WallpaperFiles, prepare: Prepare<T>) -> Self {
         Self {
-            file,
+            files,
             prepare,
             by_output: HashMap::new(),
         }
+    }
+
+    pub fn forget(&mut self) {
+        self.by_output.clear();
     }
 
     pub fn changed(&mut self, monitors: &[MonitorPixels]) -> Option<HashMap<String, T>> {
@@ -59,7 +62,7 @@ impl<T: Clone> PreparedWallpapers<T> {
         {
             return None;
         }
-        let wallpaper = Wallpaper::read(&self.file)
+        let wallpaper = (self.files.read())
             .inspect_err(|failure| log::warn!("{}", message_chain(failure)))
             .ok()?;
         let by_output = (monitors.iter())

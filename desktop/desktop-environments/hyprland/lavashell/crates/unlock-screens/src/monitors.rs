@@ -19,8 +19,8 @@ pub fn follow<R: From<MonitorReading>>(settings: &ScreenSettings, readings: &Mes
             return;
         }
     };
-    let mut wallpapers =
-        (settings.wallpaper.clone()).map(|file| PreparedWallpapers::new(file, Wallpaper::backdrop));
+    let mut wallpapers = (settings.wallpaper.clone())
+        .map(|files| PreparedWallpapers::new(files, Wallpaper::backdrop));
     let mut report = |monitors: &[Monitor]| {
         let present = settings.main_monitor.as_ref().is_some_and(|main| {
             monitors

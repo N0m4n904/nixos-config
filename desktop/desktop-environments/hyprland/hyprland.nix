@@ -22,20 +22,16 @@ let
   monitors = import ./monitors.nix;
   mainMonitor = monitors.main;
 
-  # Which of the wallpapers Hyprland ships it draws behind the windows. The shell
-  # draws the same picture, blurred, behind its overview, and the lock screen and
-  # the greeter behind their password field.
-  defaultWallpaper = 0;
-  wallpaper = "${config.programs.hyprland.package}/share/hypr/wall${toString defaultWallpaper}.png";
+  wallpaperEnvironment = config.hyprlandWallpaper.environment;
 
   lockscreenPamService = "hyprland-lockscreen";
   lockscreen = pkgs.writeShellApplication {
     name = "hyprland-lockscreen";
     runtimeEnv = {
       HYPRLAND_UNLOCK_MONITOR = mainMonitor;
-      HYPRLAND_UNLOCK_WALLPAPER = wallpaper;
       HYPRLAND_LOCKSCREEN_PAM_SERVICE = lockscreenPamService;
-    };
+    }
+    // wallpaperEnvironment;
     text = ''exec ${lib.getExe' hyprland-lavashell "hyprland-lockscreen"} "$@"'';
   };
 
@@ -48,6 +44,10 @@ let
   sessionTarget = "hyprland-session.target";
   boundToSession.Install.WantedBy = lib.mkForce [ sessionTarget ];
 
+  # Quoted, because systemd splits unquoted assignments at spaces.
+  quotedAssignments = map (assignment: ''"${assignment}"'');
+  wallpaperAssignments = lib.mapAttrsToList (name: value: "${name}=${value}") wallpaperEnvironment;
+
 in
 {
   imports = [
@@ -56,13 +56,11 @@ in
     # to undo an assumption this session breaks.
     ../../../modules/overlays/signal-password-store.nix
     ./greeter.nix
+    ./wallpaper.nix
     ../gnome-apps.nix
   ];
 
-  hyprlandGreeter = {
-    enable = true;
-    inherit wallpaper;
-  };
+  hyprlandGreeter.enable = true;
 
   # NetworkState reads the network through "jc nmcli device status" and
   # "jc ip route get", so without jc on PATH the network panel and its tiles have
@@ -149,16 +147,18 @@ in
             color_inactive = "rgba(00000050)";
           };
 
-          misc.force_default_wallpaper = lib.mkForce defaultWallpaper;
+          # hyprland-desktop draws the wallpaper. Hyprland's own would show for a
+          # moment at every login before the chosen one covers it.
+          misc.disable_hyprland_logo = true;
+          misc.background_color = "rgb(03060d)";
         };
 
         # Restated for two reasons. xray off, because with it on the blur samples only
-        # the wallpaper and ignores windows - and with no wallpaper engine running the
-        # surfaces would frost over plain black, so their transparency would buy
-        # nothing. And ignore_alpha above zero, because these surfaces are wider than
-        # what they draw: the dock is a centred pill on a full-width layer, so blurring
-        # every pixel frosts the empty space beside it into a band across the screen.
-        # The threshold sits below the surfaces' own alpha and above nothing at all.
+        # the wallpaper and ignores the windows in between. And ignore_alpha above
+        # zero, because these surfaces are wider than what they draw: the dock is a
+        # centred pill on a full-width layer, so blurring every pixel frosts the empty
+        # space beside it into a band across the screen. The threshold sits below the
+        # surfaces' own alpha and above nothing at all.
         layer_rule = lib.mkForce (
           map
             (namespace: {
@@ -170,8 +170,14 @@ in
             [
               "hyprland-shell-bar"
               "hyprland-shell-menu"
+              "hyprland-desktop-menu"
             ]
           ++ [
+            # The wallpaper fades in by itself.
+            {
+              match.namespace = "hyprland-desktop";
+              no_anim = true;
+            }
             # The overview covers the whole monitor with its own blurred wallpaper, the
             # bar's strip included. Layers of a higher order sit closer to the monitor,
             # so this one stays below the bar. It fades and grows into place by itself,
@@ -268,18 +274,32 @@ in
           };
           Service = {
             ExecStart = lib.getExe' hyprland-lavashell "hyprland-shell";
-            # Quoted, because systemd splits unquoted assignments at spaces.
-            Environment = map (assignment: ''"${assignment}"'') [
-              "HYPRLAND_SHELL_BAR_MONITOR=${mainMonitor}"
-              # The clipboard panel reads the history foundrix stores with cliphist.
-              "HYPRLAND_SHELL_CLIPHIST=${cliphist}"
-              "HYPRLAND_SHELL_WL_COPY=${wlCopy}"
-              # The same pinned applications GNOME's dash shows, from one shared list.
-              "HYPRLAND_SHELL_DOCK_APPS=${lib.concatStringsSep ":" (import ../../favourite-apps.nix)}"
-              # Started as systemd units, like everything else in the session.
-              "HYPRLAND_SHELL_APP_LAUNCH=${uwsm} app --"
-              "HYPRLAND_SHELL_WALLPAPER=${wallpaper}"
-            ];
+            Environment = quotedAssignments (
+              [
+                "HYPRLAND_SHELL_BAR_MONITOR=${mainMonitor}"
+                # The clipboard panel reads the history foundrix stores with cliphist.
+                "HYPRLAND_SHELL_CLIPHIST=${cliphist}"
+                "HYPRLAND_SHELL_WL_COPY=${wlCopy}"
+                # The same pinned applications GNOME's dash shows, from one shared list.
+                "HYPRLAND_SHELL_DOCK_APPS=${lib.concatStringsSep ":" (import ../../favourite-apps.nix)}"
+                # Started as systemd units, like everything else in the session.
+                "HYPRLAND_SHELL_APP_LAUNCH=${uwsm} app --"
+              ]
+              ++ wallpaperAssignments
+            );
+            Restart = "on-failure";
+          };
+        };
+
+        hyprland-desktop = boundToSession // {
+          Unit = {
+            Description = "Wallpaper and desktop menu of the Hyprland session";
+            PartOf = [ sessionTarget ];
+            After = [ sessionTarget ];
+          };
+          Service = {
+            ExecStart = lib.getExe' hyprland-lavashell "hyprland-desktop";
+            Environment = quotedAssignments wallpaperAssignments;
             Restart = "on-failure";
           };
         };

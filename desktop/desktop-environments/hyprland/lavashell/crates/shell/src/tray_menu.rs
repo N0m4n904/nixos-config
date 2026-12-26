@@ -3,7 +3,8 @@ use crate::actions::Actions;
 use crate::bar::button;
 use crate::icons;
 use crate::readings::Readings;
-use hyprland_glass::{self as glass, tint, type_size};
+use hyprland_glass::tint;
+use hyprland_menu as menu_look;
 use hyprland_shell_data::tray::{MenuAction, MenuEntry, Toggle, TrayCommand, TrayItemId, TrayMenu};
 use lavashell::prelude::*;
 use std::collections::BTreeSet;
@@ -13,11 +14,6 @@ mod placement;
 pub use placement::MenuPlacement;
 
 const NAMESPACE: &str = "hyprland-shell-menu";
-const ROUNDING: Dp = Dp::new(12.0);
-const INSET: Dp = Dp::new(6.0);
-const MIN_WIDTH: Dp = Dp::new(180.0);
-const ROW_HEIGHT: Dp = Dp::new(28.0);
-const ROW_PADDING: Dp = Dp::new(10.0);
 const NESTING: Dp = Dp::new(14.0);
 const MARK_SIZE: Dp = Dp::new(14.0);
 const SEPARATOR: Dp = Dp::new(1.0);
@@ -51,20 +47,13 @@ fn compose(
     expanded: &State<BTreeSet<i32>>,
     actions: &Actions,
 ) {
-    let panel = Modifier::new()
-        .min_size(MIN_WIDTH, Dp::ZERO)
-        .material(
-            glass::bar(WindowActivation::Active, ROW_HEIGHT),
-            Corners::all(ROUNDING),
-        )
-        .padding(INSET);
     let chosen = Chosen {
         item: &open.item,
         menu,
         expanded,
         actions,
     };
-    ui.column(panel, |ui| {
+    ui.column(menu_look::panel(), |ui| {
         compose_entries(ui, &open.entries, Dp::ZERO, &chosen);
     });
 }
@@ -99,29 +88,12 @@ fn compose_action(ui: &mut Ui, action: &MenuAction, nesting: Dp, chosen: &Chosen
     };
     let opens_submenu = !action.children.is_empty();
     let press = press_action(action, chosen);
-    let pressable = Modifier::new()
-        .fill_max_width()
-        .state_styles(button::hover_glass(ROW_HEIGHT))
-        .enabled(action.enabled);
-    let row = Modifier::new()
-        .fill_max_width()
-        .height(ROW_HEIGHT)
-        .align_items(Align::Center)
-        .gap(button::STATUS.icon / 2.0)
-        .insets(Insets {
-            left: ROW_PADDING + nesting,
-            right: ROW_PADDING,
-            ..Insets::default()
-        });
+    let pressable = menu_look::pressable_row().enabled(action.enabled);
+    let row = menu_look::row_content(nesting).gap(button::STATUS.icon / 2.0);
     ui.button(pressable, press, |ui| {
         ui.row(row, |ui| {
             compose_toggle(ui, action.toggle, ink);
-            let label = Modifier::new()
-                .weight(1.0)
-                .max_lines(1)
-                .font_size(type_size::BODY)
-                .color(ink);
-            ui.text(action.label.clone(), label);
+            ui.text(action.label.clone(), menu_look::label(ink));
             if opens_submenu {
                 compose_mark(ui, icons::submenu(), ink);
             }

@@ -128,6 +128,20 @@ pub fn button(diameter: Dp) -> Material {
 }
 
 #[must_use]
+pub fn hover_button(diameter: Dp) -> StateStyles {
+    let round = Corners::all(diameter / 2.0);
+    StateStyles::new(move |state| {
+        let appearance = InteractionAppearance::default();
+        if state.pointer.is_hovered() {
+            appearance.material(button(diameter), round)
+        } else {
+            appearance
+        }
+    })
+    .motion(opening_motion())
+}
+
+#[must_use]
 pub fn hovered_close_button(diameter: Dp) -> Material {
     Material::new(Color::rgb(0xe0_44_3e))
         .shading(vertical_shading(

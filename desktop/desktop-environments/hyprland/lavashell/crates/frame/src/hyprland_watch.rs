@@ -78,7 +78,8 @@ fn report_changes(
                 | WindowEvent::MonitorsChanged
                 | WindowEvent::FullscreenChanged
                 | WindowEvent::WorkspaceShown
-                | WindowEvent::OverviewToggled,
+                | WindowEvent::OverviewToggled
+                | WindowEvent::WallpaperChanged,
             ) => {}
             Err(refusal) => log::warn!("{}", message_chain(refusal)),
         }

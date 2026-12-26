@@ -2,8 +2,7 @@
 use super::arrangement::RunningMark;
 use super::shown::ShownTile;
 use crate::actions::Actions;
-use crate::bar::button;
-use hyprland_glass::tint;
+use hyprland_glass::{self as glass, tint};
 use lavashell::prelude::*;
 
 pub const ICON: Dp = Dp::new(48.0);
@@ -19,7 +18,7 @@ pub fn compose(ui: &mut Ui, shown: &ShownTile, actions: &Actions) {
     let slot = Modifier::new()
         .size(SIDE, SIDE)
         .align_items(Align::Center)
-        .state_styles(button::hover_glass(SIDE))
+        .state_styles(glass::hover_button(SIDE))
         .accessible_name(tile.app.name.clone())
         .on_activate(move |_| actions.window(command.clone()));
     ui.column(slot, |ui| {
