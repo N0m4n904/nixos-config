@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::icons::DesktopIcons;
 use crate::menu::DesktopMenu;
+use crate::visibility::{Visibility, compose_fading};
 use crate::widgets::Widgets;
 use hyprland_wallpaper::BASE;
 use lavashell::prelude::*;
@@ -34,6 +35,7 @@ pub fn layer(
     pictures: &Pictures,
     widgets: &Widgets,
     icons: &DesktopIcons,
+    visibility: &Visibility,
     output: State<MonitorInfo>,
     menu: &DesktopMenu,
 ) -> Layer {
@@ -43,7 +45,7 @@ pub fn layer(
         .exclusive_zone(ExclusiveZone::IgnoreOthers)
         .admitted_to_focus_grab(menu.focus_grab());
     let (pictures, widgets) = (pictures.clone(), widgets.clone());
-    let (icons, menu) = (icons.clone(), menu.clone());
+    let (icons, menu, visibility) = (icons.clone(), menu.clone(), visibility.clone());
     Layer::new(surface, move |ui| {
         let output = output.get();
         let picture = output.name.as_ref().and_then(|name| pictures.on(name));
@@ -53,12 +55,17 @@ pub fn layer(
             unselecting.unselect();
         };
         compose(ui, picture.clone(), &menu, on_press, |ui| {
+            let visible = visibility.get();
             if let (Some(name), Some(picture)) = (&output.name, &picture) {
-                widgets.compose(ui, name, picture);
+                compose_fading(ui, "widgets", visible.widgets, |ui| {
+                    widgets.compose(ui, name, picture);
+                });
             }
             let closing = menu.clone();
             let bottom = Widgets::top(ui.viewport().size.height);
-            icons.compose(ui, &output, bottom, &move || closing.close());
+            compose_fading(ui, "icons", visible.icons, |ui| {
+                icons.compose(ui, &output, bottom, &move || closing.close());
+            });
         });
     })
 }

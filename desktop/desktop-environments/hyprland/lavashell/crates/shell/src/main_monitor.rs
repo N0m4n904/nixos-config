@@ -4,6 +4,7 @@
 mod tests;
 
 use crate::bar::BarReach;
+use hyprland_desktop_visibility::VisibilityFile;
 use hyprland_ipc::{
     Client, Fullscreen, Instance, MonitorDescription, NormalWorkspace, Placement, RequestError,
     WindowPlacement, Workspace,
@@ -15,6 +16,7 @@ use lavashell::prelude::Dp;
 pub struct MainMonitor<'a> {
     pub instance: &'a Instance,
     description: &'a MonitorDescription,
+    visibility: &'a VisibilityFile,
 }
 
 pub struct MainMonitorWindows {
@@ -23,13 +25,20 @@ pub struct MainMonitorWindows {
     pub shown_workspace: Option<NormalWorkspace>,
     /// Whether a window lies over the clock on the wallpaper.
     pub clock_covered: bool,
+    /// Whether the user hid the widgets on the wallpaper.
+    pub widgets_hidden: bool,
 }
 
 impl<'a> MainMonitor<'a> {
-    pub fn new(instance: &'a Instance, description: &'a MonitorDescription) -> Self {
+    pub fn new(
+        instance: &'a Instance,
+        description: &'a MonitorDescription,
+        visibility: &'a VisibilityFile,
+    ) -> Self {
         Self {
             instance,
             description,
+            visibility,
         }
     }
 
@@ -46,6 +55,7 @@ impl<'a> MainMonitor<'a> {
             placements: self.instance.placements()?,
             clients,
             clock_covered,
+            widgets_hidden: !self.visibility.read().widgets,
         })
     }
 }
@@ -56,7 +66,7 @@ impl MainMonitorWindows {
     }
 
     pub fn bar_reach(&self) -> BarReach {
-        if self.shows_window(|placement| placement == Placement::Maximized) {
+        if self.widgets_hidden || self.shows_window(|placement| placement == Placement::Maximized) {
             BarReach::Whole
         } else if self.clock_covered {
             BarReach::Clock

@@ -7,6 +7,7 @@ mod menu;
 mod portal;
 mod session_bus;
 mod settings;
+mod visibility;
 mod wallpaper_keeper;
 mod widgets;
 
@@ -21,6 +22,7 @@ use std::io;
 use std::process::ExitCode;
 use std::sync::mpsc;
 use std::thread;
+use visibility::Visibility;
 use wallpaper_keeper::WallpaperKeeper;
 use widgets::{Widgets, WindowReporter};
 
@@ -55,16 +57,19 @@ fn run_desktop() -> Result<(), DesktopError> {
     let dialog = FileDialog::new(dialog_requests);
     let closing = dialog.clone();
     let dialog_closed = app.on_message(move |FileDialogClosed| closing.closed());
+    let (visibility_changes, changed_visibility) = mpsc::channel();
+    let visibility = Visibility::new(settings.desktop_visibility.read(), visibility_changes);
     app.layers_per_output(move |output| {
         let menu = menu::DesktopMenu::new(&output);
         vec![
-            background::layer(&pictures, &widgets, &icons, output, &menu),
-            menu::layer(&menu, &dialog),
+            background::layer(&pictures, &widgets, &icons, &visibility, output, &menu),
+            menu::layer(&menu, &dialog, &visibility),
         ]
     })?;
     let (keeper_requests, requested) = mpsc::channel();
     let watched = keeper_requests.clone();
     let watching = instance.clone();
+    let announcing = instance.clone();
     let shortcut_launcher = ShortcutLauncher {
         instance: instance.clone(),
         command_line: settings.shortcut_launch,
@@ -73,6 +78,13 @@ fn run_desktop() -> Result<(), DesktopError> {
     let sampled_windows = windows.clone();
     spawn("desktop-wallpaper", move || {
         WallpaperKeeper::new(settings.wallpaper, instance, prepared).carry_out(requested);
+    })?;
+    spawn("desktop-visibility", move || {
+        visibility::save_changes(
+            &settings.desktop_visibility,
+            &announcing,
+            changed_visibility,
+        );
     })?;
     spawn("desktop-hyprland", move || {
         hyprland_watch::follow(&watching, &watched, &windows);

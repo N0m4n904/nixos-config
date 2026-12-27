@@ -222,3 +222,12 @@ fn an_announced_wallpaper_change_is_read() -> Result<(), EventRefusal> {
     );
     Ok(())
 }
+
+#[test]
+fn an_announced_desktop_visibility_change_is_read() -> Result<(), EventRefusal> {
+    assert_eq!(
+        WindowEvent::parse("custom>>desktop-visibility-changed")?,
+        Some(WindowEvent::DesktopVisibilityChanged)
+    );
+    Ok(())
+}

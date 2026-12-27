@@ -79,7 +79,8 @@ fn report_changes(
                 | WindowEvent::FullscreenChanged
                 | WindowEvent::WorkspaceShown
                 | WindowEvent::OverviewToggled
-                | WindowEvent::WallpaperChanged,
+                | WindowEvent::WallpaperChanged
+                | WindowEvent::DesktopVisibilityChanged,
             ) => {}
             Err(refusal) => log::warn!("{}", message_chain(refusal)),
         }

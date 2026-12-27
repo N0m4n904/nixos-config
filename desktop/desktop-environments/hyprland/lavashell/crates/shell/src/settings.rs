@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::window_commands::CommandLines;
+use hyprland_desktop_visibility::{VisibilityFile, VisibilityFileUnset};
 use hyprland_ipc::MonitorDescription;
 use hyprland_shell_data::apps::{DesktopId, DesktopIdRefusal};
 use hyprland_shell_data::clipboard::ClipboardPrograms;
@@ -19,6 +20,7 @@ pub struct Settings {
     pub dock_apps: Vec<DesktopId>,
     pub command_lines: CommandLines,
     pub wallpaper: WallpaperFiles,
+    pub desktop_visibility: VisibilityFile,
 }
 
 impl Settings {
@@ -34,6 +36,7 @@ impl Settings {
                 app_launch: read(APP_LAUNCH)?,
             },
             wallpaper: WallpaperFiles::from_environment()?,
+            desktop_visibility: VisibilityFile::from_environment()?,
         })
     }
 }
@@ -60,6 +63,8 @@ pub enum SettingsError {
     },
     #[error(transparent)]
     Wallpaper(#[from] WallpaperUnset),
+    #[error(transparent)]
+    DesktopVisibility(#[from] VisibilityFileUnset),
     #[error("{DOCK_APPS} lists an app that is no desktop file name")]
     DockApp(#[source] DesktopIdRefusal),
 }

@@ -21,6 +21,7 @@ use actions::{Actions, Senders};
 use dock::shown::DockSources;
 use hyprland_ipc::{Instance, InstanceError, MonitorDescription, RequestError};
 use hyprland_shell_data::apps::{self, AppCatalog, DesktopId};
+use hyprland_shell_data::clipboard::{ClipboardCommand, ClipboardPrograms};
 use hyprland_wallpaper::WallpaperFiles;
 use hyprland_watch::{FocusMoved, HyprlandLost, WatchReports};
 use lavashell::errors::message_chain;
@@ -75,7 +76,6 @@ fn run_shell() -> Result<(), ShellError> {
             app.on_message(move |ClipboardCopied| closing.close(Panel::Clipboard));
         let (bus, bus_commands) = sources::bus_channels();
         let (audio, audio_commands) = mpsc::channel();
-        let (clipboard, clipboard_commands) = mpsc::channel();
         let (notification_commands, notification_requests) = async_channel::unbounded();
         let (on_bus, on_audio, on_clipboard, on_notifications, on_hyprland) = (
             reported.clone(),
@@ -85,7 +85,11 @@ fn run_shell() -> Result<(), ShellError> {
             reported.clone(),
         );
         let stopped = &stopped;
-        let main_monitor = MainMonitor::new(&instance, &settings.bar_monitor);
+        let main_monitor = MainMonitor::new(
+            &instance,
+            &settings.bar_monitor,
+            &settings.desktop_visibility,
+        );
         spawn(scope, "shell-sources", move || {
             sources::follow_all(main_monitor, &on_bus, bus_commands, stopped);
         })?;
@@ -96,14 +100,7 @@ fn run_shell() -> Result<(), ShellError> {
             sources::follow_audio(&on_audio, &audio_commands);
         })?;
         let programs = &settings.clipboard_programs;
-        spawn(scope, "shell-clipboard", move || {
-            sources::follow_clipboard(
-                programs,
-                &clipboard_commands,
-                &on_clipboard,
-                &clipboard_copied,
-            );
-        })?;
+        let clipboard = spawn_clipboard(scope, programs, on_clipboard, clipboard_copied)?;
         let wanted_pictures = spawn_window_pictures(scope, reported.clone())?;
         let overview_requests = spawn_overview(scope, &instance, &settings.wallpaper, reported)?;
         let watched_changes = overview_requests.clone();
@@ -227,6 +224,19 @@ fn spawn_overview<'scope>(
         sources::overview::follow_overview(&overview_sources, &requests, &readings);
     })?;
     Ok(overview_requests)
+}
+
+fn spawn_clipboard<'scope>(
+    scope: &'scope Scope<'scope, '_>,
+    programs: &'scope ClipboardPrograms,
+    readings: MessageSender<Reading>,
+    copied: MessageSender<ClipboardCopied>,
+) -> Result<mpsc::Sender<ClipboardCommand>, ShellError> {
+    let (clipboard, commands) = mpsc::channel();
+    spawn(scope, "shell-clipboard", move || {
+        sources::follow_clipboard(programs, &commands, &readings, &copied);
+    })?;
+    Ok(clipboard)
 }
 
 fn spawn_window_pictures<'scope>(

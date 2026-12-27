@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use crate::event::WALLPAPER_CHANGED;
+use crate::event::{DESKTOP_VISIBILITY_CHANGED, WALLPAPER_CHANGED};
 use crate::integer_option::IntegerOption;
 use crate::lua_string;
 use crate::{
@@ -84,10 +84,11 @@ impl Instance {
     }
 
     pub fn announce_wallpaper_change(&self) -> Result<(), RequestError> {
-        self.dispatch(&format!(
-            "hl.dsp.event({})",
-            lua_string::quoted(WALLPAPER_CHANGED)
-        ))
+        self.announce(WALLPAPER_CHANGED)
+    }
+
+    pub fn announce_desktop_visibility_change(&self) -> Result<(), RequestError> {
+        self.announce(DESKTOP_VISIBILITY_CHANGED)
     }
 
     pub fn exit(&self) -> Result<(), RequestError> {
@@ -96,6 +97,10 @@ impl Instance {
 
     fn integer_option(&self, option: IntegerOption) -> Result<i64, RequestError> {
         option.value_from_json(&self.request(&format!("j/getoption {}", option.name()))?)
+    }
+
+    fn announce(&self, event: &str) -> Result<(), RequestError> {
+        self.dispatch(&format!("hl.dsp.event({})", lua_string::quoted(event)))
     }
 
     fn dispatch(&self, expression: &str) -> Result<(), RequestError> {

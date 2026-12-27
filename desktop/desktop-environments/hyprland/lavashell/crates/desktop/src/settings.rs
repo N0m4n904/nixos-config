@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+use hyprland_desktop_visibility::{VisibilityFile, VisibilityFileUnset};
 use hyprland_ipc::MonitorDescription;
 use hyprland_wallpaper::{WallpaperFiles, WallpaperUnset};
 use std::env::{self, VarError};
@@ -8,6 +9,7 @@ const SHORTCUT_LAUNCH: &str = "HYPRLAND_DESKTOP_SHORTCUT_LAUNCH";
 
 pub struct DesktopSettings {
     pub wallpaper: WallpaperFiles,
+    pub desktop_visibility: VisibilityFile,
     pub icon_monitor: MonitorDescription,
     /// The command line that starts a .desktop file once the file is appended to it.
     pub shortcut_launch: String,
@@ -17,6 +19,7 @@ impl DesktopSettings {
     pub fn from_environment() -> Result<Self, SettingsError> {
         Ok(Self {
             wallpaper: WallpaperFiles::from_environment()?,
+            desktop_visibility: VisibilityFile::from_environment()?,
             icon_monitor: MonitorDescription(read(ICON_MONITOR)?),
             shortcut_launch: read(SHORTCUT_LAUNCH)?,
         })
@@ -37,4 +40,6 @@ pub enum SettingsError {
     },
     #[error(transparent)]
     Wallpaper(#[from] WallpaperUnset),
+    #[error(transparent)]
+    DesktopVisibility(#[from] VisibilityFileUnset),
 }

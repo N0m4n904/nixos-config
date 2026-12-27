@@ -93,7 +93,8 @@ fn report_changes(
                 WindowEvent::Moved(_)
                 | WindowEvent::FullscreenChanged
                 | WindowEvent::Placed { .. }
-                | WindowEvent::WorkspaceShown,
+                | WindowEvent::WorkspaceShown
+                | WindowEvent::DesktopVisibilityChanged,
             ) => report_windows()?,
             Ok(
                 WindowEvent::Retitled { .. }

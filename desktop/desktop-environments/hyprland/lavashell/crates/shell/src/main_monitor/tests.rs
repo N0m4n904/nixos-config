@@ -38,6 +38,7 @@ fn windows(
         placements: vec![WindowPlacement { address, placement }],
         shown_workspace: Some(workspace(SHOWN)),
         clock_covered: false,
+        widgets_hidden: false,
     })
 }
 
@@ -86,5 +87,16 @@ fn a_covered_clock_opens_the_bar_up_to_the_clock_unless_a_window_is_maximized() 
         };
         assert_eq!(covering.bar_reach(), reach);
     }
+    Ok(())
+}
+
+#[test]
+fn hidden_widgets_open_the_whole_bar_without_moving_the_dock() -> TestResult {
+    let without_widgets = MainMonitorWindows {
+        widgets_hidden: true,
+        ..windows(SHOWN, Placement::Free, Fullscreen::Off)?
+    };
+    assert_eq!(without_widgets.bar_reach(), BarReach::Whole);
+    assert!(!without_widgets.has_window_beneath_dock());
     Ok(())
 }

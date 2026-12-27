@@ -4,6 +4,7 @@ resolver = "3"
 members = [
     "crates/app-tile",
     "crates/desktop",
+    "crates/desktop-visibility",
     "crates/frame",
     "crates/glass",
     "crates/glass-text",
@@ -31,6 +32,7 @@ publish = false
 lavashell = { git = "https://github.com/N0m4n904/lavashell", rev = "ee2d521d75919e03f8902ee7f069f96122590efe" }
 thiserror = "=2.0.21"
 hyprland-app-tile = { path = "crates/app-tile" }
+hyprland-desktop-visibility = { path = "crates/desktop-visibility" }
 hyprland-glass = { path = "crates/glass" }
 hyprland-glass-text = { path = "crates/glass-text" }
 hyprland-ipc = { path = "crates/hyprland-ipc" }

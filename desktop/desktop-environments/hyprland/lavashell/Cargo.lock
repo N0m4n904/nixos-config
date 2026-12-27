@@ -961,6 +961,7 @@ dependencies = [
  "env_logger",
  "futures-lite",
  "hyprland-app-tile",
+ "hyprland-desktop-visibility",
  "hyprland-glass",
  "hyprland-glass-text",
  "hyprland-ipc",
@@ -980,6 +981,16 @@ dependencies = [
  "thiserror 2.0.21",
  "url",
  "zbus",
+]
+
+[[package]]
+name = "hyprland-desktop-visibility"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -1098,6 +1109,7 @@ dependencies = [
  "env_logger",
  "futures-lite",
  "hyprland-app-tile",
+ "hyprland-desktop-visibility",
  "hyprland-glass",
  "hyprland-ipc",
  "hyprland-menu",

@@ -50,6 +50,10 @@ let
   quotedAssignments = map (assignment: ''"${assignment}"'');
   wallpaperAssignments = lib.mapAttrsToList (name: value: "${name}=${value}") wallpaperEnvironment;
 
+  desktopStateDirectory = "hyprland-desktop";
+  # %S is the state directory of the user.
+  visibilityAssignment = "HYPRLAND_DESKTOP_VISIBILITY=%S/${desktopStateDirectory}/visibility.json";
+
 in
 {
   imports = [
@@ -288,6 +292,7 @@ in
                 "HYPRLAND_SHELL_DOCK_APPS=${lib.concatStringsSep ":" (import ../../favourite-apps.nix)}"
                 # Started as systemd units, like everything else in the session.
                 "HYPRLAND_SHELL_APP_LAUNCH=${uwsm} app --"
+                visibilityAssignment
               ]
               ++ wallpaperAssignments
             );
@@ -303,11 +308,13 @@ in
           };
           Service = {
             ExecStart = lib.getExe' hyprland-lavashell "hyprland-desktop";
+            StateDirectory = desktopStateDirectory;
             Environment = quotedAssignments (
               [
                 "HYPRLAND_DESKTOP_ICON_MONITOR=${mainMonitor}"
                 # Handed to uwsm itself, a file name with a space shows a warning on every start.
                 "HYPRLAND_DESKTOP_SHORTCUT_LAUNCH=${uwsm} app -- ${gio} launch"
+                visibilityAssignment
               ]
               ++ wallpaperAssignments
             );
