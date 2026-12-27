@@ -154,7 +154,6 @@ in
           };
           mods = [
             "f4866f39-cfd6-4498-ab92-54213b8279dc" # Animations Plus
-            "d8b79d4a-6cba-4495-9ff6-d6d30b0e94fe" # Better Active Tab
             "a6335949-4465-4b71-926c-4a52d34bc9c0" # Better Find Bar
             "1e9f3101-210b-4ff5-8830-434e4919100d" # Better Letterboxing
             "664c54f9-d97d-410b-a479-23dd8a08a628" # Better Tab Indicators
