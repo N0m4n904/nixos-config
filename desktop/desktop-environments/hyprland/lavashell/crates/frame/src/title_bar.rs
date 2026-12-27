@@ -62,7 +62,7 @@ impl TitleBars {
             return;
         };
         let window = ui.local(&WINDOW);
-        let state = window.as_ref().map(WindowHandle::state).unwrap_or_default();
+        let state = window.as_ref().map_or_default(WindowHandle::state);
         let open = is_open(&self.windows, address, pointer);
         let top = if state.maximized {
             Dp::ZERO
