@@ -977,7 +977,6 @@ dependencies = [
  "num-traits",
  "serde",
  "serde_json",
- "shlex",
  "thiserror 2.0.21",
  "url",
  "zbus",
@@ -1055,6 +1054,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "shlex",
  "thiserror 2.0.21",
 ]
 

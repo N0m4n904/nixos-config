@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 mod desktop_id;
 mod icon;
+mod launch;
 pub mod search;
 pub mod shortcuts;
 
@@ -8,14 +9,17 @@ pub use desktop_id::{DesktopId, DesktopIdRefusal};
 use freedesktop_desktop_entry::unicase::Ascii;
 use freedesktop_desktop_entry::{DesktopEntry, desktop_entries, find_app_by_id};
 pub use icon::{AppIcon, IconFile};
+pub use launch::AppLaunch;
 use std::borrow::Cow;
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 
 const APPLICATION_TYPE: &str = "Application";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct App {
     pub id: DesktopId,
+    pub file: PathBuf,
     pub name: String,
     pub description: Option<String>,
     pub keywords: Vec<String>,
@@ -77,6 +81,7 @@ fn app_of(entry: &DesktopEntry) -> Option<App> {
     let icon = entry.icon().map(AppIcon::new);
     Some(App {
         id,
+        file: entry.path.clone(),
         name,
         description,
         keywords,

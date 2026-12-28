@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::*;
 use hyprland_ipc::WindowAddressRefusal;
-use hyprland_shell_data::apps::{App, DesktopId, DesktopIdRefusal};
+use hyprland_shell_data::apps::{App, AppLaunch, DesktopId, DesktopIdRefusal};
 use lavashell::prelude::{Dp, Size};
 
 #[derive(Debug, thiserror::Error)]
@@ -18,6 +18,7 @@ fn app(file_name: &str, name: &str) -> Result<ShownApp, DesktopIdRefusal> {
     Ok(ShownApp {
         app: App {
             id: DesktopId::from_file_name(file_name)?,
+            file: file_name.into(),
             name: name.to_owned(),
             description: None,
             keywords: Vec::new(),
@@ -147,9 +148,9 @@ fn a_selected_app_launches_and_a_selected_window_gets_focus() -> TestResult {
     let command = |section, index| found.command(Selection { section, index });
     assert_eq!(
         command(Section::Apps, 1),
-        Some(WindowCommand::Launch(DesktopId::from_file_name(
-            "org.telegram.desktop.desktop"
-        )?))
+        Some(WindowCommand::Launch(AppLaunch::ById(
+            DesktopId::from_file_name("org.telegram.desktop.desktop")?
+        )))
     );
     assert_eq!(
         command(Section::Windows, 1),

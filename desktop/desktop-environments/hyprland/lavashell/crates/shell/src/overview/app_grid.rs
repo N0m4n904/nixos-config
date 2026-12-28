@@ -41,7 +41,7 @@ pub fn compose(ui: &mut Ui, grid: &AppGrid<'_>, frame: Modifier, opener: &Opener
 }
 
 fn compose_tile(ui: &mut Ui, shown: &ShownApp, selected: bool, opener: &Opener) {
-    let (opening, command) = (opener.clone(), WindowCommand::Launch(shown.app.id.clone()));
+    let (opening, command) = (opener.clone(), WindowCommand::Launch(shown.app.launch()));
     let tile = AppTile {
         name: &shown.app.name,
         icon: shown.icon.as_ref(),

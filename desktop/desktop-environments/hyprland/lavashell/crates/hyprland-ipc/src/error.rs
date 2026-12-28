@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+use shlex::QuoteError;
 use std::io;
 use std::num::{ParseIntError, TryFromIntError};
 use std::path::PathBuf;
@@ -83,6 +84,14 @@ pub enum RequestError {
     Receive(#[source] io::Error),
     #[error("Hyprland refused the request: {0}")]
     Refused(String),
+    #[error("the path {} is no UTF-8", .0.display())]
+    PathNotText(PathBuf),
+    #[error("the path {} cannot be part of a command line", path.display())]
+    PathUnquotable {
+        path: PathBuf,
+        #[source]
+        source: QuoteError,
+    },
     #[error("the window list of Hyprland could not be read")]
     Clients(#[source] serde_json::Error),
     #[error("the monitor list of Hyprland could not be read")]

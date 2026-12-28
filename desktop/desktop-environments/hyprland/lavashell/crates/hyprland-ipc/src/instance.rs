@@ -83,6 +83,16 @@ impl Instance {
         self.dispatch(&format!("hl.dsp.exec_cmd({})", lua_string::quoted(command)))
     }
 
+    /// Runs `command` with the path of `file` as its last argument.
+    pub fn run_command_on_file(&self, command: &str, file: &Path) -> Result<(), RequestError> {
+        let path = (file.to_str()).ok_or_else(|| RequestError::PathNotText(file.to_owned()))?;
+        let quoted = shlex::try_quote(path).map_err(|source| RequestError::PathUnquotable {
+            path: file.to_owned(),
+            source,
+        })?;
+        self.run_command(&format!("{command} {quoted}"))
+    }
+
     pub fn announce_wallpaper_change(&self) -> Result<(), RequestError> {
         self.announce(WALLPAPER_CHANGED)
     }

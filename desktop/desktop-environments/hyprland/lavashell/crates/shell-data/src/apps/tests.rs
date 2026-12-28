@@ -55,6 +55,7 @@ fn a_pinned_id_names_the_entry_first_in_the_data_directory_order() -> Result<(),
         catalog()?.app(&spotify),
         Some(App {
             id: spotify,
+            file: "/home/noah/.local/share/applications/spotify.desktop".into(),
             name: "Spotify (patched)".to_owned(),
             description: None,
             keywords: Vec::new(),
@@ -125,11 +126,42 @@ fn a_favourite_must_be_a_desktop_file_name() {
 }
 
 #[test]
-fn a_desktop_id_with_characters_a_shell_would_read_is_refused() {
-    assert!(matches!(
-        DesktopId::from_file_name("spotify;reboot.desktop"),
-        Err(DesktopIdRefusal::Character { character: ';', .. })
-    ));
+fn an_app_is_started_by_its_file_unless_its_id_follows_the_specification()
+-> Result<(), AppTestFailure> {
+    for (file, launch) in [
+        (
+            "/run/current-system/sw/share/applications/org.gnome.Terminal.desktop",
+            AppLaunch::ById(DesktopId::from_file_name("org.gnome.Terminal.desktop")?),
+        ),
+        (
+            "/run/current-system/sw/share/applications/NoRisk Launcher.desktop",
+            AppLaunch::ByFile(
+                "/run/current-system/sw/share/applications/NoRisk Launcher.desktop".into(),
+            ),
+        ),
+        (
+            "/home/noah/.local/share/applications/Assassin's Creed Shadows.desktop",
+            AppLaunch::ByFile(
+                "/home/noah/.local/share/applications/Assassin's Creed Shadows.desktop".into(),
+            ),
+        ),
+        (
+            "/home/noah/.local/share/applications/wine/Programs/(Default)/Übung;1.desktop",
+            AppLaunch::ByFile(
+                "/home/noah/.local/share/applications/wine/Programs/(Default)/Übung;1.desktop"
+                    .into(),
+            ),
+        ),
+        (
+            "/home/noah/.local/share/applications/-game.desktop",
+            AppLaunch::ByFile("/home/noah/.local/share/applications/-game.desktop".into()),
+        ),
+    ] {
+        let catalog = AppCatalog::from_entries(vec![entry(file, "Name=Game")?]);
+        let launches: Vec<AppLaunch> = catalog.shown_apps().iter().map(App::launch).collect();
+        assert_eq!(launches, [launch]);
+    }
+    Ok(())
 }
 
 #[test]

@@ -1,20 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::LaunchRequested;
-use hyprland_ipc::{Instance, RequestError};
+use hyprland_ipc::Instance;
 use lavashell::errors::message_chain;
-use shlex::QuoteError;
-use std::path::{Path, PathBuf};
 use std::sync::mpsc::Receiver;
-
-#[derive(Debug, thiserror::Error)]
-enum LaunchFailed {
-    #[error("the path {} is no UTF-8", .0.display())]
-    NotText(PathBuf),
-    #[error("the path cannot be part of a command line")]
-    Unquotable(#[from] QuoteError),
-    #[error("Hyprland did not run the command")]
-    Hyprland(#[from] RequestError),
-}
 
 /// Has Hyprland start shortcuts, so they do not end with the desktop.
 pub struct ShortcutLauncher {
@@ -25,7 +13,7 @@ pub struct ShortcutLauncher {
 impl ShortcutLauncher {
     pub fn carry_out(&self, launches: Receiver<LaunchRequested>) {
         for LaunchRequested(file) in launches {
-            if let Err(failure) = self.launch(&file) {
+            if let Err(failure) = (self.instance).run_command_on_file(&self.command_line, &file) {
                 log::warn!(
                     "{} was not opened: {}",
                     file.display(),
@@ -33,12 +21,5 @@ impl ShortcutLauncher {
                 );
             }
         }
-    }
-
-    fn launch(&self, file: &Path) -> Result<(), LaunchFailed> {
-        let path = (file.to_str()).ok_or_else(|| LaunchFailed::NotText(file.to_owned()))?;
-        let quoted = shlex::try_quote(path)?;
-        (self.instance).run_command(&format!("{} {quoted}", self.command_line))?;
-        Ok(())
     }
 }

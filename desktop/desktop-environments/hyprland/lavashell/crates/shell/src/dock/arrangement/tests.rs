@@ -4,7 +4,7 @@ use hyprland_ipc::{
     Client, Fullscreen, LayoutPosition, MonitorId, NormalWorkspace, WindowAddressRefusal,
     WindowSize, Workspace,
 };
-use hyprland_shell_data::apps::{DesktopId, DesktopIdRefusal};
+use hyprland_shell_data::apps::{AppLaunch, DesktopId, DesktopIdRefusal};
 
 #[derive(Debug, thiserror::Error)]
 enum DockTestFailure {
@@ -19,6 +19,7 @@ type TestResult = Result<(), DockTestFailure>;
 fn app(file_name: &str, name: &str) -> Result<App, DesktopIdRefusal> {
     Ok(App {
         id: DesktopId::from_file_name(file_name)?,
+        file: file_name.into(),
         name: name.to_owned(),
         description: None,
         keywords: Vec::new(),
@@ -151,9 +152,9 @@ fn a_press_starts_focuses_or_cycles() -> TestResult {
     assert_eq!(
         commands,
         [
-            Some(WindowCommand::Launch(DesktopId::from_file_name(
-                "signal.desktop"
-            )?)),
+            Some(WindowCommand::Launch(AppLaunch::ById(
+                DesktopId::from_file_name("signal.desktop")?
+            ))),
             Some(WindowCommand::BringToFront("0x5d9cc9cf1200".parse()?)),
             Some(WindowCommand::BringToFront("0x5d9cc9e1b3c0".parse()?)),
             Some(WindowCommand::BringToFront("0x5d9cc9f0e300".parse()?)),

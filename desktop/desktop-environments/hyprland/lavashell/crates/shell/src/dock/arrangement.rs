@@ -79,7 +79,7 @@ impl DockTile {
             .map_or(0, |focused| focused + 1);
         let next = self.windows.iter().cycle().nth(after_focused);
         match next {
-            None => WindowCommand::Launch(self.app.id.clone()),
+            None => WindowCommand::Launch(self.app.launch()),
             Some(window) => WindowCommand::BringToFront(window.address),
         }
     }

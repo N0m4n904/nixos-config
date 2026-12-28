@@ -10,6 +10,7 @@ fn app(
 ) -> Result<App, DesktopIdRefusal> {
     Ok(App {
         id: DesktopId::from_file_name(file_name)?,
+        file: file_name.into(),
         name: name.to_owned(),
         description: (!description.is_empty()).then(|| description.to_owned()),
         keywords: keywords.iter().map(|&keyword| keyword.to_owned()).collect(),

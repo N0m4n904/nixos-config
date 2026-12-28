@@ -12,6 +12,7 @@ const CLIPHIST: &str = "HYPRLAND_SHELL_CLIPHIST";
 const WL_COPY: &str = "HYPRLAND_SHELL_WL_COPY";
 const DOCK_APPS: &str = "HYPRLAND_SHELL_DOCK_APPS";
 const APP_LAUNCH: &str = "HYPRLAND_SHELL_APP_LAUNCH";
+const FILE_LAUNCH: &str = "HYPRLAND_SHELL_FILE_LAUNCH";
 const DOCK_APPS_SEPARATOR: char = ':';
 
 pub struct Settings {
@@ -34,6 +35,7 @@ impl Settings {
             dock_apps: dock_apps(&read(DOCK_APPS)?)?,
             command_lines: CommandLines {
                 app_launch: read(APP_LAUNCH)?,
+                file_launch: read(FILE_LAUNCH)?,
             },
             wallpaper: WallpaperFiles::from_environment()?,
             desktop_visibility: VisibilityFile::from_environment()?,

@@ -12,10 +12,6 @@ pub enum DesktopIdRefusal {
     Unnamed,
     #[error("the desktop file name {0:?} does not end in .desktop")]
     NoExtension(String),
-    #[error(
-        "the desktop entry id {id:?} contains {character:?}, but only letters, digits, ., - and _"
-    )]
-    Character { id: String, character: char },
 }
 
 impl DesktopId {
@@ -31,6 +27,12 @@ impl DesktopId {
         &self.0
     }
 
+    /// Whether the id follows the specification, which programs that look an app up by it expect.
+    #[must_use]
+    pub fn is_well_formed(&self) -> bool {
+        !self.0.starts_with(['.', '-']) && self.0.chars().all(names_an_entry)
+    }
+
     #[must_use]
     pub fn file_name(&self) -> String {
         format!("{}{EXTENSION}", self.0)
@@ -44,13 +46,7 @@ impl FromStr for DesktopId {
         if stem.is_empty() {
             return Err(DesktopIdRefusal::Unnamed);
         }
-        match stem.chars().find(|&character| !names_an_entry(character)) {
-            Some(character) => Err(DesktopIdRefusal::Character {
-                id: stem.to_owned(),
-                character,
-            }),
-            None => Ok(Self(stem.to_owned())),
-        }
+        Ok(Self(stem.to_owned()))
     }
 }
 

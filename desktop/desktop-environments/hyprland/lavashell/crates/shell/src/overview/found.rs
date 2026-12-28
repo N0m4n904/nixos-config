@@ -44,7 +44,7 @@ impl<'a> Found<'a> {
             Section::Windows => (self.windows.get(selection.index))
                 .map(|window| WindowCommand::BringToFront(window.address)),
             Section::Apps => (self.apps.get(selection.index))
-                .map(|shown| WindowCommand::Launch(shown.app.id.clone())),
+                .map(|shown| WindowCommand::Launch(shown.app.launch())),
         }
     }
 }
