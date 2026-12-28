@@ -54,23 +54,14 @@
     # The Hyprland session's frames and shell are built on it. Only its sources and
     # build-time assets are used, so its own flake outputs are not evaluated. The
     # revision must match the one desktop/desktop-environments/hyprland/lavashell
-    # pins in Cargo.toml. It is a fork of github:xdevs23/lavashell carrying fifteen
-    # commits on top of upstream ff741040e2102401797e1401239d51a6905bdace: windows
-    # that open and close while the app runs, whether the compositor shows a
-    # window as active, window moves that start once the pointer leaves the
-    # double press reach, the description of each output, other layers admitted
-    # to the focus grab of a panel, icons and images drawn on whole device
-    # pixels, shrunk images that average the texels under each pixel, Backspace
-    # and Delete passed on when a text field has nothing to remove, ranges of a
-    # text painted in their own colours, layers that keep the keyboard while they
-    # are shown, the spans of a text set with a modifier, nodes shrunk by an
-    # animated factor, the shrink motion tagged on the hosting wire, Caps Lock
-    # changes passed through the input filter, and lock surfaces composed for the
-    # monitor of their output.
+    # pins in Cargo.toml. It is a fork of github:xdevs23/lavashell carrying thirteen
+    # commits on top of upstream ff741040e2102401797e1401239d51a6905bdace. Each
+    # one is described in an upstream issue, #41 to #53, and can be dropped once
+    # upstream covers it.
     # Upstream was reviewed at that revision on 2026-12-17: every commit is by one
     # author, with no third-party contributors.
     lavashell = {
-      url = "github:N0m4n904/lavashell/ee2d521d75919e03f8902ee7f069f96122590efe";
+      url = "github:N0m4n904/lavashell/8962cd4bce9105edf44c412d045d37cce5834c67";
       flake = false;
     };
     # Checked on 2026-12-17: v0.24.0 is the newest release, with no known

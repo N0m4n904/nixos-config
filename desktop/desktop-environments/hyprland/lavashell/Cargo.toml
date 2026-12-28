@@ -29,7 +29,7 @@ license = "GPL-3.0-only"
 publish = false
 
 [workspace.dependencies]
-lavashell = { git = "https://github.com/N0m4n904/lavashell", rev = "ee2d521d75919e03f8902ee7f069f96122590efe" }
+lavashell = { git = "https://github.com/N0m4n904/lavashell", rev = "8962cd4bce9105edf44c412d045d37cce5834c67" }
 thiserror = "=2.0.21"
 hyprland-app-tile = { path = "crates/app-tile" }
 hyprland-desktop-visibility = { path = "crates/desktop-visibility" }
@@ -38,11 +38,11 @@ hyprland-glass-text = { path = "crates/glass-text" }
 hyprland-ipc = { path = "crates/hyprland-ipc" }
 hyprland-menu = { path = "crates/menu" }
 hyprland-pictures = { path = "crates/pictures" }
-lavashell-core = { git = "https://github.com/N0m4n904/lavashell", rev = "ee2d521d75919e03f8902ee7f069f96122590efe" }
-lavashell-draw-fonts = { git = "https://github.com/N0m4n904/lavashell", rev = "ee2d521d75919e03f8902ee7f069f96122590efe" }
-lavashell-draw-image = { git = "https://github.com/N0m4n904/lavashell", rev = "ee2d521d75919e03f8902ee7f069f96122590efe" }
-lavashell-error-chain = { git = "https://github.com/N0m4n904/lavashell", rev = "ee2d521d75919e03f8902ee7f069f96122590efe" }
-lavashell-lucide = { git = "https://github.com/N0m4n904/lavashell", rev = "ee2d521d75919e03f8902ee7f069f96122590efe" }
+lavashell-core = { git = "https://github.com/N0m4n904/lavashell", rev = "8962cd4bce9105edf44c412d045d37cce5834c67" }
+lavashell-draw-fonts = { git = "https://github.com/N0m4n904/lavashell", rev = "8962cd4bce9105edf44c412d045d37cce5834c67" }
+lavashell-draw-image = { git = "https://github.com/N0m4n904/lavashell", rev = "8962cd4bce9105edf44c412d045d37cce5834c67" }
+lavashell-error-chain = { git = "https://github.com/N0m4n904/lavashell", rev = "8962cd4bce9105edf44c412d045d37cce5834c67" }
+lavashell-lucide = { git = "https://github.com/N0m4n904/lavashell", rev = "8962cd4bce9105edf44c412d045d37cce5834c67" }
 log = "=0.4.34"
 zeroize = "=1.9.1"
 # Checked on 2026-12-20: 0.1.2 is the newest release, with no known security advisory.
