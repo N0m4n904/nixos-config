@@ -38,11 +38,11 @@
         "ultra-vm": "ultra-vm"
       },
       "locked": {
-        "lastModified": 1797110179,
-        "narHash": "sha256-pKvvSLcmTQwl/bi/VHuf39UujmHGGOh0j1lLVBUhzao=",
+        "lastModified": 1797946595,
+        "narHash": "sha256-cIKU+9gL5u+zFzKbCzyh/i1Zb4HyyZFLKLoY54VHusA=",
         "owner": "xdevs23",
         "repo": "agentic-vm",
-        "rev": "4cb9cf81ac503d8bc59f9b20c20ec4779d885e38",
+        "rev": "aeeebf3f62d0e1348b0f2770f686643065eb4223",
         "type": "github"
       },
       "original": {
@@ -80,17 +80,17 @@
         "sherpa-onnx-src": "sherpa-onnx-src"
       },
       "locked": {
-        "lastModified": 1797177551,
-        "narHash": "sha256-N1cORsPYT9RTe4VkezPsnMnvAnsaJgAZFmSHN9nu3W0=",
+        "lastModified": 1798368925,
+        "narHash": "sha256-RQ3sK2Ikc8L4FRRfMfhbTHTpI5CRWXZ9tbnbGaL4C0Y=",
         "owner": "xdevs23",
         "repo": "beamshift",
-        "rev": "59c3a6f67378902a943929c8d0e41933b9be402c",
+        "rev": "2a8994dd693f854b5e4a30c2d4481779bf3e16b4",
         "type": "github"
       },
       "original": {
         "owner": "xdevs23",
         "repo": "beamshift",
-        "rev": "59c3a6f67378902a943929c8d0e41933b9be402c",
+        "rev": "2a8994dd693f854b5e4a30c2d4481779bf3e16b4",
         "type": "github"
       }
     },
@@ -108,11 +108,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797030388,
-        "narHash": "sha256-Hw4LZTWIxJFWxHE5e+3qo5y5zA1qEfN6vQbSF1594p4=",
+        "lastModified": 1797937637,
+        "narHash": "sha256-KJEVqTS9dN5WiGhqBTbAJ5wuD7npOJhX37AXTcoxha4=",
         "owner": "xdevs23",
         "repo": "claude-code-10x",
-        "rev": "5c9e8009d3a2989b02892c2bb85bb70e722166b7",
+        "rev": "5641cfcc6d92eb263f58d01e30dd6522c43d8467",
         "type": "gitlab"
       },
       "original": {
@@ -239,11 +239,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797104092,
-        "narHash": "sha256-QtT91+5q69xdch4TbRjV5M5HLLbnBbZbaADlDWH9M6E=",
+        "lastModified": 1797331626,
+        "narHash": "sha256-buF7xng3yqjaB6SQD4EeRXZqrT8Agsanbpsba6yI864=",
         "owner": "xdevs23",
         "repo": "ftlproxy",
-        "rev": "1193935c5385dda6a578a940eeae428542bc1ce3",
+        "rev": "94f3000232bf506f75a8e80e2d3bb21c622c92db",
         "type": "github"
       },
       "original": {
@@ -343,17 +343,17 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1797174613,
-        "narHash": "sha256-GXm1XY/PH0D54FT52hA/XJneeccSWb0q88XIk0MGYXw=",
+        "lastModified": 1797880248,
+        "narHash": "sha256-caV8NxOLXKFI1TML1ucrxl9K4rcXpoPkL/cIADiU86Q=",
         "owner": "xdevs23",
         "repo": "lavashell",
-        "rev": "9809df0d92f2f4c37a9f934bd542c69fa12e1267",
+        "rev": "61a7dc768258263a2db59d5d5fdcd95337368d44",
         "type": "github"
       },
       "original": {
         "owner": "xdevs23",
         "repo": "lavashell",
-        "rev": "9809df0d92f2f4c37a9f934bd542c69fa12e1267",
+        "rev": "61a7dc768258263a2db59d5d5fdcd95337368d44",
         "type": "github"
       }
     },
@@ -439,11 +439,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798305821,
-        "narHash": "sha256-WdIq+7ukX1RcpnUYxKyePE2R4jNyJeGCyE/85FaxUIE=",
+        "lastModified": 1798549343,
+        "narHash": "sha256-Smcdqf0sp7YSuvi50615H3mB6dGfODFX3EpcT8LgO/I=",
         "ref": "refs/heads/main",
-        "rev": "cd150ac7a22fbe05b5705168464795b2bd3b2d7d",
-        "revCount": 1063,
+        "rev": "cbc9628b9a98276dbdb36bedc7d852267a5e69e8",
+        "revCount": 1096,
         "type": "git",
         "url": "ssh://git@github.com/N0m4n904/nebula.git"
       },
@@ -753,11 +753,11 @@
         "voidport": "voidport"
       },
       "locked": {
-        "lastModified": 1797109267,
-        "narHash": "sha256-J+KgW3HknfQLo36+NGq4NLByJepQAHOUjh3Dar7jcps=",
+        "lastModified": 1797881976,
+        "narHash": "sha256-Wrf60o1NVYlVbQCYr5HDZBCoHWj3DAHsg8jVBXdaFFs=",
         "owner": "xdevs23",
         "repo": "ultra-vm",
-        "rev": "308c6d630e2bdc73851f6e4bc50cc17c1b8862da",
+        "rev": "85b6723071c0ab1082a24246e8d066ffce7cde2e",
         "type": "github"
       },
       "original": {
@@ -777,16 +777,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1797092632,
-        "narHash": "sha256-TJn1e2YbbJACwGizeRBbq3oA4fA+bli5r1lDPoY1jzo=",
+        "lastModified": 1797807106,
+        "narHash": "sha256-DfgGZiK4/1vWaWUSseV9h9xYK9Wr+sYLpUf+piXi4Sw=",
         "owner": "xdevs23",
         "repo": "voidport",
-        "rev": "8c70781fd4803bc75ce8c72e68ba144f59e2c99d",
+        "rev": "fea171b8209383c7485a8449523246098fb4b2b1",
         "type": "github"
       },
       "original": {
         "owner": "xdevs23",
-        "ref": "v2.0.0-beta19",
+        "ref": "v2.0.0-beta26",
         "repo": "voidport",
         "type": "github"
       }

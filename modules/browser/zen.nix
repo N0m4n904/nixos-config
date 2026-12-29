@@ -276,14 +276,6 @@ in
                         url = "https://github.com/NothingOSS/android_kernel_msm-5.10_nothing_sm8475";
                       }
                       {
-                        name = "Pong - Development";
-                        url = "https://github.com/Pong-Development";
-                      }
-                      {
-                        name = "Nothing Phone 2 Development";
-                        url = "https://github.com/Nothing-phone-2-Development";
-                      }
-                      {
                         name = "Nothing LineageOS";
                         url = "https://github.com/lineageos?q=nothing&type=all&language=&sort=";
                       }
@@ -292,16 +284,8 @@ in
                         url = "https://github.com/TheMuppets?q=nothing&type=all&language=&sort=";
                       }
                       {
-                        name = "Flashable Firmware";
-                        url = "https://github.com/spike0en/pong_flashable_firmware";
-                      }
-                      {
                         name = "Nothing Archive";
                         url = "https://github.com/spike0en/nothing_archive/releases";
-                      }
-                      {
-                        name = "android12-5.10-lts";
-                        url = "https://android-review.googlesource.com/q/project:kernel/common+branch:android12-5.10-lts";
                       }
                       {
                         name = "android15-6.6-lts";
