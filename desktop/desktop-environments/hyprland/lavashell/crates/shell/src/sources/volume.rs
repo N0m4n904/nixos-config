@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::{Reading, send};
 use crate::volume_popup::PopupChange;
-use async_channel::Receiver;
+use async_channel::{Receiver, Sender};
 use async_io::Timer;
 use futures_lite::{StreamExt, future};
 use hyprland_shell_data::audio::{AudioCommand, DefaultOutput};
 use hyprland_shell_data::volume::{self, VolumeCommand, VolumeReading};
 use lavashell::prelude::MessageSender;
-use std::sync::mpsc;
 use std::time::Duration;
 
 const POPUP_STAYS: Duration = Duration::from_millis(1500);
@@ -15,7 +14,7 @@ const POPUP_STAYS: Duration = Duration::from_millis(1500);
 pub struct VolumeInputs {
     pub commands: Receiver<VolumeCommand>,
     pub default_outputs: Receiver<Option<DefaultOutput>>,
-    pub audio: mpsc::Sender<AudioCommand>,
+    pub audio: Sender<AudioCommand>,
 }
 
 pub fn follow_volume(

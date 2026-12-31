@@ -5,6 +5,9 @@ pub use outputs::{App, AppId, Output, OutputId};
 
 use crate::quantity::Fraction;
 use crate::volume::Volume;
+use async_channel::{Receiver, Sender};
+use async_io::Timer;
+use futures_lite::future;
 use libpulse_binding::callbacks::ListResult;
 use libpulse_binding::context::introspect::SinkInfo;
 use libpulse_binding::context::subscribe::InterestMaskSet;
@@ -14,12 +17,14 @@ use libpulse_binding::mainloop::threaded::Mainloop;
 use libpulse_binding::volume::{ChannelVolumes, Volume as PulseVolume};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-use std::sync::mpsc::Receiver;
+use std::time::Duration;
 
 const CLIENT_NAME: &str = "hyprland-shell";
 // The pulse protocol resolves this name to whatever output is the default right now.
 // https://www.freedesktop.org/wiki/Software/PulseAudio/Documentation/User/CLI/ (checked 2026-12-17)
 const DEFAULT_OUTPUT: &str = "@DEFAULT_SINK@";
+// Keeps a server that ends every connection from being connected to without a break.
+const CONNECTION_PAUSE: Duration = Duration::from_secs(1);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AudioCommand {
@@ -53,29 +58,96 @@ pub enum AudioError {
     Connect(#[source] PAErr),
 }
 
-pub fn follow(
+pub async fn follow(
     commands: &Receiver<AudioCommand>,
     report: impl Fn(AudioReading) + 'static,
 ) -> Result<(), AudioError> {
-    let mut mainloop = Mainloop::new().ok_or(AudioError::CreateMainloop)?;
-    let context = Rc::new(RefCell::new(
-        Context::new(&mainloop, CLIENT_NAME).ok_or(AudioError::CreateContext)?,
-    ));
-    let volumes = Rc::new(Cell::new(None));
     let report = Rc::new(report);
-    watch(&context, &volumes, &report);
-    context
-        .borrow_mut()
-        .connect(None, FlagSet::NOFAIL, None)
-        .map_err(AudioError::Connect)?;
-    mainloop.start().map_err(AudioError::StartMainloop)?;
-    for command in commands {
-        mainloop.lock();
-        obey(&context.borrow(), volumes.get(), command);
-        mainloop.unlock();
+    loop {
+        let (ended, connection_ended) = async_channel::bounded(1);
+        match Connection::open(&report, ended) {
+            Ok(mut connection) => {
+                let commanded = async {
+                    while let Ok(command) = commands.recv().await {
+                        connection.obey(command);
+                    }
+                    Followed::UntilUnneeded
+                };
+                let lost = async {
+                    if let Err(closed) = connection_ended.recv().await {
+                        log::debug!("the connection to PipeWire is gone: {closed}");
+                    }
+                    Followed::UntilLost
+                };
+                if let Followed::UntilUnneeded = future::or(commanded, lost).await {
+                    return Ok(());
+                }
+            }
+            Err(AudioError::Connect(failure)) => {
+                log::debug!("PipeWire's PulseAudio server cannot be reached: {failure}");
+            }
+            Err(failure) => return Err(failure),
+        }
+        let paused_until = Timer::after(CONNECTION_PAUSE).await;
+        log::trace!("PipeWire is connected to again at {paused_until:?}");
     }
-    mainloop.stop();
-    Ok(())
+}
+
+enum Followed {
+    UntilLost,
+    UntilUnneeded,
+}
+
+struct Connection {
+    context: Rc<RefCell<Context>>,
+    volumes: Rc<Cell<Option<ChannelVolumes>>>,
+    mainloop: Mainloop,
+}
+
+impl Connection {
+    fn open(
+        report: &Rc<impl Fn(AudioReading) + 'static>,
+        ended: Sender<()>,
+    ) -> Result<Self, AudioError> {
+        let mainloop = Mainloop::new().ok_or(AudioError::CreateMainloop)?;
+        let context = Context::new(&mainloop, CLIENT_NAME).ok_or(AudioError::CreateContext)?;
+        let mut connection = Self {
+            context: Rc::new(RefCell::new(context)),
+            volumes: Rc::new(Cell::new(None)),
+            mainloop,
+        };
+        watch(&connection.context, &connection.volumes, report, ended);
+        (connection.context.borrow_mut())
+            .connect(None, FlagSet::NOAUTOSPAWN, None)
+            .map_err(AudioError::Connect)?;
+        (connection.mainloop.start()).map_err(AudioError::StartMainloop)?;
+        Ok(connection)
+    }
+
+    fn obey(&mut self, command: AudioCommand) {
+        self.mainloop.lock();
+        let context = self.context.borrow();
+        if context.get_state() == State::Ready {
+            obey(&context, self.volumes.get(), command);
+        } else {
+            log::warn!("{command:?} is dropped, as PipeWire is not connected");
+        }
+        drop(context);
+        self.mainloop.unlock();
+    }
+}
+
+impl Drop for Connection {
+    fn drop(&mut self) {
+        self.mainloop.lock();
+        let mut context = self.context.borrow_mut();
+        context.set_state_callback(None);
+        context.set_subscribe_callback(None);
+        context.disconnect();
+        drop(context);
+        self.mainloop.unlock();
+        self.mainloop.stop();
+    }
 }
 
 fn obey(context: &Context, volumes: Option<ChannelVolumes>, command: AudioCommand) {
@@ -111,6 +183,7 @@ fn watch(
     context: &Rc<RefCell<Context>>,
     volumes: &Rc<Cell<Option<ChannelVolumes>>>,
     report: &Rc<impl Fn(AudioReading) + 'static>,
+    ended: Sender<()>,
 ) {
     let report_outputs = {
         let report = Rc::clone(report);
@@ -153,6 +226,9 @@ fn watch(
                     log::warn!("the connection to PipeWire's PulseAudio server ended");
                     lost(AudioReading::DefaultOutput(None));
                     lost(AudioReading::Outputs(None));
+                    if let Err(refusal) = ended.try_send(()) {
+                        log::debug!("the connection is already given up: {refusal}");
+                    }
                 }
                 State::Unconnected
                 | State::Connecting

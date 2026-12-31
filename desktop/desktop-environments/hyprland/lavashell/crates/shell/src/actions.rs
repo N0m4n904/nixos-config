@@ -23,7 +23,7 @@ pub struct Actions(Rc<Senders>);
 
 pub struct Senders {
     pub bus: BusSenders,
-    pub audio: mpsc::Sender<AudioCommand>,
+    pub audio: Sender<AudioCommand>,
     pub volume: Sender<VolumeCommand>,
     pub clipboard: mpsc::Sender<ClipboardCommand>,
     pub notifications: Sender<NotificationCommand>,
@@ -71,7 +71,7 @@ impl Actions {
     }
 
     pub fn audio(&self, command: AudioCommand) {
-        report_refusal(self.0.audio.send(command), command);
+        report_refusal(self.0.audio.try_send(command), command);
     }
 
     pub fn volume(&self, command: VolumeCommand) {

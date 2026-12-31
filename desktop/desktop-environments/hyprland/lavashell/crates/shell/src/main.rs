@@ -226,8 +226,8 @@ fn spawn_volume<'scope>(
     app: &mut App,
     readings: &MessageSender<Reading>,
     popup: &VolumePopup,
-) -> Result<(mpsc::Sender<AudioCommand>, Sender<VolumeCommand>), ShellError> {
-    let (audio, audio_commands) = mpsc::channel();
+) -> Result<(Sender<AudioCommand>, Sender<VolumeCommand>), ShellError> {
+    let (audio, audio_commands) = async_channel::unbounded();
     let (volume, commands) = async_channel::unbounded();
     let (output_changed, default_outputs) = async_channel::unbounded();
     let popup = popup.clone();

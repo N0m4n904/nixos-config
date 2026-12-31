@@ -201,7 +201,7 @@ pub fn serve_notifications(
 pub fn follow_audio(
     readings: &MessageSender<Reading>,
     default_outputs: Sender<Option<DefaultOutput>>,
-    commands: &mpsc::Receiver<AudioCommand>,
+    commands: &Receiver<AudioCommand>,
 ) {
     let readings = readings.clone();
     let report = move |reading| match reading {
@@ -212,7 +212,7 @@ pub fn follow_audio(
         }
         AudioReading::Outputs(outputs) => send(&readings, Reading::AudioOutputs(outputs)),
     };
-    if let Err(failure) = audio::follow(commands, report) {
+    if let Err(failure) = async_io::block_on(audio::follow(commands, report)) {
         log::warn!("audio cannot be shown: {}", message_chain(failure));
     }
 }

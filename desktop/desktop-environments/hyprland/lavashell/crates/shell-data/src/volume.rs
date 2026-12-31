@@ -4,10 +4,9 @@ mod control;
 use crate::audio::{AudioCommand, DefaultOutput};
 use crate::goxlr::{MixerConnection, MixerReading};
 use crate::quantity::Fraction;
-use async_channel::Receiver;
+use async_channel::{Receiver, Sender};
 use control::{Effect, VolumeControl};
 use futures_lite::future;
-use std::sync::mpsc;
 
 const FULL_PERCENT: f64 = 100.0;
 
@@ -83,7 +82,7 @@ enum Input {
 pub async fn follow(
     commands: Receiver<VolumeCommand>,
     default_outputs: Receiver<Option<DefaultOutput>>,
-    audio: &mpsc::Sender<AudioCommand>,
+    audio: &Sender<AudioCommand>,
     report: impl Fn(VolumeReading),
 ) {
     let mut control = VolumeControl::default();
@@ -122,7 +121,7 @@ pub async fn follow(
         for effect in effects {
             match effect {
                 Effect::Computer(command) => {
-                    if let Err(refusal) = audio.send(command) {
+                    if let Err(refusal) = audio.try_send(command) {
                         log::error!("the volume cannot be changed: {refusal}");
                     }
                 }
