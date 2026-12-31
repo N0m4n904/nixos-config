@@ -10,7 +10,7 @@
 # Mouse: Angry Miao Infinity 8k mouse
 # Keyboard: Carolina Mech Fossil SE & Lemokey L5 HE 8k
 # Headphones: beyerdynamic DT 770 Pro 80 Ohm
-# Sound interface: TC Helicon GoXLR MINI
+# Sound interface: TC Helicon GoXLR
 # Microphone: Shure SM7B
 {
   applyHomeManagerShared,
