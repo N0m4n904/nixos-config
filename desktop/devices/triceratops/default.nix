@@ -21,6 +21,9 @@
   pkgsUnstable,
   ...
 }:
+let
+  goxlr = import ./goxlr-nodes.nix;
+in
 {
   imports =
     let
@@ -36,6 +39,7 @@
       foundrixModules.hardware.security.keystore.tpm2
       foundrixModules.config.gamescope-session
       ./filesystems.nix
+      ./sound-routing.nix
       inputs.ammaster-bridge.nixosModules.default
       ../../../modules/gaming/game-mode-audio.nix
       ../../../modules/teamviewer.nix
@@ -96,9 +100,8 @@
 
   gameModeAudio = {
     user = "noah";
-    # The GoXLR's System channel and its Chat Mic.
-    output = "alsa_output.usb-TC-Helicon_GoXLR-00.HiFi__Speaker__sink";
-    microphone = "alsa_input.usb-TC-Helicon_GoXLR-00.HiFi__Headset__source";
+    output = goxlr.outputs.system;
+    microphone = goxlr.chatMicrophone;
   };
 
   hardware = {
