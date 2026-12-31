@@ -2,8 +2,8 @@
 use crate::actions::Actions;
 use crate::icons;
 use hyprland_glass::{self as glass, tint};
-use hyprland_shell_data::audio::{AudioCommand, Volume};
 use hyprland_shell_data::quantity::Fraction;
+use hyprland_shell_data::volume::{DefaultVolume, Volume, VolumeCommand};
 use lavashell::prelude::*;
 
 const HEIGHT: Dp = Dp::new(40.0);
@@ -14,16 +14,17 @@ const NAME: &str = "Volume";
 const LEFT_ICON_LIT_FROM: f64 = 0.08;
 const RIGHT_ICON_LIT_FROM: f64 = 0.92;
 
-pub fn compose(ui: &mut Ui, volume: &State<Option<Volume>>, actions: &Actions) {
-    let Some(shown) = volume.get() else {
+pub fn compose(ui: &mut Ui, volume: &State<Option<DefaultVolume>>, actions: &Actions) {
+    let Some(shown) = volume.with(|volume| output_volume(volume.as_ref())) else {
         return;
     };
     let track_width = ui.state("volume-track-width", || Dp::ZERO);
     let reader = volume.clone();
-    let value = move || reader.peek_with(|volume| volume.map_or(0.0, slider_share));
+    let value =
+        move || reader.peek_with(|volume| output_volume(volume.as_ref()).map_or(0.0, slider_share));
     let setting = actions.clone();
     let change = move |unit| match Fraction::from_unit(unit) {
-        Some(share) => setting.audio(AudioCommand::SetVolume(share)),
+        Some(share) => setting.volume(VolumeCommand::Set(share)),
         None => log::warn!("the volume slider reported {unit}, which is no share of full volume"),
     };
     let muting = actions.clone();
@@ -32,7 +33,7 @@ pub fn compose(ui: &mut Ui, volume: &State<Option<Volume>>, actions: &Actions) {
         .height(HEIGHT)
         .material(glass::card(HEIGHT), Corners::all(ROUNDING))
         .accessible_name(NAME)
-        .on_context(move |_| muting.audio(AudioCommand::ToggleMute));
+        .on_context(move |_| muting.volume(VolumeCommand::ToggleMute));
     ui.slider(value, None, track, change, |ui, _| {
         compose_fill(ui, shown, &track_width);
     });
@@ -90,4 +91,8 @@ fn compose_end(ui: &mut Ui, icon: &'static Icon, on_fill: bool) {
 
 fn slider_share(volume: Volume) -> f64 {
     (volume.percent() / 100.0).min(1.0)
+}
+
+fn output_volume(volume: Option<&DefaultVolume>) -> Option<Volume> {
+    volume.and_then(DefaultVolume::volume)
 }

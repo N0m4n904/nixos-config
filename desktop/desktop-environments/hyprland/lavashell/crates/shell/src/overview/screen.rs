@@ -1,20 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use super::Overview;
+use crate::opening::OpeningMotion;
 use crate::readings::Readings;
 use hyprland_wallpaper::draw_backdrop;
 use lavashell::prelude::*;
-use std::time::Duration;
 
 const NAMESPACE: &str = "hyprland-shell-overview";
-const OPENING: Duration = Duration::from_millis(200);
 const CLOSED_SIZE: f64 = 0.96;
 
 pub fn surface(overview: &Overview) -> LayerSurface {
-    let shown = overview.clone();
+    let opening = overview.opening.clone();
     LayerSurface::new(NAMESPACE)
         .placement(AxisPlacement::Fill, AxisPlacement::Fill)
         .exclusive_zone(ExclusiveZone::IgnoreOthers)
-        .shown_when(move || shown.is_on_screen())
+        .shown_when(move || opening.is_on_screen())
 }
 
 pub fn output_name(output: &State<MonitorInfo>) -> Option<String> {
@@ -34,7 +33,7 @@ pub fn compose(
     content: impl FnOnce(&mut Ui, OpeningMotion),
 ) {
     let closing = overview.clone();
-    let motion = OpeningMotion::of(ui, overview);
+    let motion = OpeningMotion::of(ui, &overview.opening, CLOSED_SIZE);
     let screen = screen
         .fill_max_width()
         .fill_max_height()
@@ -43,41 +42,4 @@ pub fn compose(
         draw_backdrop(ui, backdrop, motion.fade.clone());
         content(ui, motion);
     });
-}
-
-pub struct OpeningMotion {
-    pub fade: Modifier,
-    pub growth: Modifier,
-    pub has_opened: bool,
-}
-
-impl OpeningMotion {
-    fn of(ui: &mut Ui, overview: &Overview) -> Self {
-        let open = overview.is_open();
-        let shown = |closed| if open { 1.0 } else { closed };
-        let spec = Tween::new(OPENING).easing(Easing::QuartOut);
-        let fade = ui.animate_presence("fade", shown(0.0), 0.0, spec);
-        let growth = ui.animate_presence("growth", shown(CLOSED_SIZE), CLOSED_SIZE, spec);
-        match fade.and_then(|fade| Ok((fade, growth?))) {
-            Ok((fade, growth)) => {
-                if fade.is_finished() {
-                    overview.finish_closing();
-                }
-                Self {
-                    has_opened: open && fade.is_finished(),
-                    fade: Modifier::new().animated_opacity(fade),
-                    growth: Modifier::new().animated_shrink(growth),
-                }
-            }
-            Err(failure) => {
-                log::warn!("the overview cannot fade: {failure}");
-                overview.finish_closing();
-                Self {
-                    fade: Modifier::new(),
-                    growth: Modifier::new(),
-                    has_opened: open,
-                }
-            }
-        }
-    }
 }

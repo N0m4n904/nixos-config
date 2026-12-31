@@ -8,6 +8,7 @@ mod hyprland_watch;
 mod icons;
 mod main_monitor;
 mod notifications;
+mod opening;
 mod overview;
 mod panels;
 mod readings;
@@ -15,13 +16,17 @@ mod settings;
 mod sources;
 mod tints;
 mod tray_menu;
+mod volume_popup;
 mod window_commands;
 
 use actions::{Actions, Senders};
+use async_channel::Sender;
 use dock::shown::DockSources;
 use hyprland_ipc::{Instance, InstanceError, MonitorDescription, RequestError};
 use hyprland_shell_data::apps::{self, AppCatalog, DesktopId};
+use hyprland_shell_data::audio::AudioCommand;
 use hyprland_shell_data::clipboard::{ClipboardCommand, ClipboardPrograms};
+use hyprland_shell_data::volume::VolumeCommand;
 use hyprland_wallpaper::WallpaperFiles;
 use hyprland_watch::{FocusMoved, HyprlandLost, WatchReports};
 use lavashell::errors::message_chain;
@@ -33,6 +38,7 @@ use panels::{OpenPanels, Panel};
 use readings::Readings;
 use settings::{Settings, SettingsError};
 use sources::overview::OverviewRequest;
+use sources::volume::VolumeInputs;
 use sources::window_pictures::{self, WantedPicture};
 use sources::{ClipboardCopied, Reading};
 use std::convert::Infallible;
@@ -40,6 +46,7 @@ use std::io;
 use std::process::ExitCode;
 use std::sync::mpsc::{self, SyncSender};
 use std::thread::{self, Scope};
+use volume_popup::VolumePopup;
 use window_commands::{WindowCommand, WindowCommands};
 
 fn main() -> ExitCode {
@@ -74,11 +81,11 @@ fn run_shell() -> Result<(), ShellError> {
         let closing = open_panels.clone();
         let clipboard_copied =
             app.on_message(move |ClipboardCopied| closing.close(Panel::Clipboard));
+        let volume_popup = VolumePopup::new();
         let (bus, bus_commands) = sources::bus_channels();
-        let (audio, audio_commands) = mpsc::channel();
+        let (audio, volume) = spawn_volume(scope, &mut app, &reported, &volume_popup)?;
         let (notification_commands, notification_requests) = async_channel::unbounded();
-        let (on_bus, on_audio, on_clipboard, on_notifications, on_hyprland) = (
-            reported.clone(),
+        let (on_bus, on_clipboard, on_notifications, on_hyprland) = (
             reported.clone(),
             reported.clone(),
             reported.clone(),
@@ -96,14 +103,11 @@ fn run_shell() -> Result<(), ShellError> {
         spawn(scope, "notifications", move || {
             sources::serve_notifications(&on_notifications, notification_requests, stopped);
         })?;
-        spawn(scope, "shell-audio", move || {
-            sources::follow_audio(&on_audio, &audio_commands);
-        })?;
         let programs = &settings.clipboard_programs;
         let clipboard = spawn_clipboard(scope, programs, on_clipboard, clipboard_copied)?;
         let wanted_pictures = spawn_window_pictures(scope, reported.clone())?;
         let overview_requests = spawn_overview(scope, &instance, &settings.wallpaper, reported)?;
-        let watched_changes = overview_requests.clone();
+        let (watched_changes, volume_keys) = (overview_requests.clone(), volume.clone());
         let dock_sources = DockSources {
             catalog: &catalog,
             pinned: &pinned,
@@ -115,6 +119,7 @@ fn run_shell() -> Result<(), ShellError> {
                 focus_moved: &focus_moved,
                 overview_toggled: &overview_toggled,
                 overview_requests: &watched_changes,
+                volume_commands: &volume_keys,
             };
             hyprland_watch::follow(&dock_sources, events, &reports);
         })?;
@@ -126,6 +131,7 @@ fn run_shell() -> Result<(), ShellError> {
         let actions = Actions::new(Senders {
             bus,
             audio,
+            volume,
             clipboard,
             notifications: notification_commands,
             panels: open_panels.clone(),
@@ -140,6 +146,7 @@ fn run_shell() -> Result<(), ShellError> {
             actions,
             open_panels,
             overview,
+            volume_popup,
         };
         add_layers(&mut app, settings.bar_monitor.clone(), shown)?;
         let watched = lost.clone();
@@ -157,6 +164,7 @@ struct ShownLayers {
     actions: Actions,
     open_panels: OpenPanels,
     overview: Overview,
+    volume_popup: VolumePopup,
 }
 
 fn add_layers(
@@ -169,9 +177,13 @@ fn add_layers(
         actions,
         open_panels,
         overview,
+        volume_popup,
     } = shown;
     app.layers_per_output(move |output| {
-        let mut layers = vec![notifications::layer(&readings, &actions, &output)];
+        let mut layers = vec![
+            notifications::layer(&readings, &actions, &output),
+            volume_popup::layer(&volume_popup, &readings, &output),
+        ];
         let is_main = output.peek_with(|output| {
             (output.description.as_deref()).is_some_and(|shown| monitor.matches(shown))
         });
@@ -207,6 +219,35 @@ fn pinned_apps(catalog: &AppCatalog, dock_apps: &[DesktopId]) -> Vec<apps::App> 
             app
         })
         .collect()
+}
+
+fn spawn_volume<'scope>(
+    scope: &'scope Scope<'scope, '_>,
+    app: &mut App,
+    readings: &MessageSender<Reading>,
+    popup: &VolumePopup,
+) -> Result<(mpsc::Sender<AudioCommand>, Sender<VolumeCommand>), ShellError> {
+    let (audio, audio_commands) = mpsc::channel();
+    let (volume, commands) = async_channel::unbounded();
+    let (output_changed, default_outputs) = async_channel::unbounded();
+    let popup = popup.clone();
+    let popup_changed = app.on_message(move |change| popup.take(change));
+    let on_audio = readings.clone();
+    spawn(scope, "shell-audio", move || {
+        sources::follow_audio(&on_audio, output_changed, &audio_commands);
+    })?;
+    let (on_volume, inputs) = (
+        readings.clone(),
+        VolumeInputs {
+            commands,
+            default_outputs,
+            audio: audio.clone(),
+        },
+    );
+    spawn(scope, "shell-volume", move || {
+        sources::volume::follow_volume(inputs, &on_volume, &popup_changed);
+    })?;
+    Ok((audio, volume))
 }
 
 fn spawn_overview<'scope>(

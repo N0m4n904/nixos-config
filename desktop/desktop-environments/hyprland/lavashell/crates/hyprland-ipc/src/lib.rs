@@ -12,6 +12,7 @@ mod lua_string;
 mod monitor;
 mod monitor_description;
 mod placement;
+mod volume_key;
 mod window_address;
 mod workspace;
 
@@ -27,5 +28,6 @@ pub use instance::{Events, EventsStopper, Instance};
 pub use monitor::{LayoutPosition, LayoutSize, Monitor, MonitorId, MonitorLayout};
 pub use monitor_description::MonitorDescription;
 pub use placement::{Placement, WindowPlacement};
+pub use volume_key::VolumeKey;
 pub use window_address::WindowAddress;
 pub use workspace::{NormalWorkspace, Workspace};

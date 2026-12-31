@@ -231,3 +231,18 @@ fn an_announced_desktop_visibility_change_is_read() -> Result<(), EventRefusal> 
     );
     Ok(())
 }
+
+#[test]
+fn a_pressed_volume_key_is_read() -> Result<(), EventRefusal> {
+    for (event, key) in [
+        (env!("HYPRLAND_VOLUME_RAISE_EVENT"), VolumeKey::Raise),
+        (env!("HYPRLAND_VOLUME_LOWER_EVENT"), VolumeKey::Lower),
+        (env!("HYPRLAND_VOLUME_MUTE_EVENT"), VolumeKey::Mute),
+    ] {
+        assert_eq!(
+            WindowEvent::parse(&format!("custom>>{event}"))?,
+            Some(WindowEvent::VolumeKeyPressed(key))
+        );
+    }
+    Ok(())
+}

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use crate::{BarOpening, EventRefusal, FrameMode, Placement, WindowAddress};
+use crate::{BarOpening, EventRefusal, FrameMode, Placement, VolumeKey, WindowAddress};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum WindowEvent {
@@ -28,6 +28,7 @@ pub enum WindowEvent {
     FullscreenChanged,
     WorkspaceShown,
     OverviewToggled,
+    VolumeKeyPressed(VolumeKey),
     WallpaperChanged,
     DesktopVisibilityChanged,
 }
@@ -112,6 +113,7 @@ impl WindowEvent {
             CUSTOM if data == MONITOR_LAYOUT_CHANGED => Self::MonitorsChanged,
             CUSTOM if data == WALLPAPER_CHANGED => Self::WallpaperChanged,
             CUSTOM if data == DESKTOP_VISIBILITY_CHANGED => Self::DesktopVisibilityChanged,
+            CUSTOM => return Ok(VolumeKey::of_event(data).map(Self::VolumeKeyPressed)),
             _ => return Ok(None),
         };
         Ok(Some(event))

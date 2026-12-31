@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
-use hyprland_shell_data::audio::Volume;
 use hyprland_shell_data::battery::Battery;
 use hyprland_shell_data::bluetooth::{BluetoothSummary, DeviceKind};
 use hyprland_shell_data::media::{LoopStatus, Playback};
 use hyprland_shell_data::quantity::Percent;
+use hyprland_shell_data::volume::Volume;
 use lavashell::prelude::Icon;
 use lavashell_lucide as lucide;
 

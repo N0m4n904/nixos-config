@@ -80,7 +80,8 @@ fn report_changes(
                 | WindowEvent::WorkspaceShown
                 | WindowEvent::OverviewToggled
                 | WindowEvent::WallpaperChanged
-                | WindowEvent::DesktopVisibilityChanged,
+                | WindowEvent::DesktopVisibilityChanged
+                | WindowEvent::VolumeKeyPressed(_),
             ) => {}
             Err(refusal) => log::warn!("{}", message_chain(refusal)),
         }

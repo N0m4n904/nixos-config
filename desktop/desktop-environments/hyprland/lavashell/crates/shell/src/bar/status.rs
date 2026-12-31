@@ -5,9 +5,9 @@ use crate::icons;
 use crate::panels::Panel;
 use crate::readings::Readings;
 use hyprland_glass::tint;
-use hyprland_shell_data::audio::AudioCommand;
 use hyprland_shell_data::bluetooth::{Bluetooth, BluetoothSummary};
 use hyprland_shell_data::network::Network;
+use hyprland_shell_data::volume::{DefaultVolume, VolumeCommand};
 use lavashell::prelude::*;
 
 pub fn compose(ui: &mut Ui, readings: &Readings, actions: &Actions) {
@@ -35,14 +35,15 @@ pub fn compose(ui: &mut Ui, readings: &Readings, actions: &Actions) {
         let opener = status(icons::network(connected), "Network", tint);
         compose_opener(ui, opener, Modifier::new(), actions, Panel::Network);
 
-        let volume = readings.volume.get();
+        let volume =
+            (readings.volume).with(|volume| volume.as_ref().and_then(DefaultVolume::volume));
         let tint = if volume.is_some_and(|volume| volume.muted) {
             tint::MUTED
         } else {
             tint::BLUE
         };
         let muting = actions.clone();
-        let mute = Modifier::new().on_context(move |_| muting.audio(AudioCommand::ToggleMute));
+        let mute = Modifier::new().on_context(move |_| muting.volume(VolumeCommand::ToggleMute));
         let opener = status(icons::volume(volume), "Volume", tint);
         compose_opener(ui, opener, mute, actions, Panel::Audio);
 

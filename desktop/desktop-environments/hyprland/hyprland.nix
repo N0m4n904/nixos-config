@@ -22,6 +22,7 @@ let
 
   monitors = import ./monitors.nix;
   monitorLayoutEvent = import ./monitor-layout-event.nix;
+  volumeKeys = import ./volume-keys.nix;
   mainMonitor = monitors.main;
 
   wallpaperEnvironment = config.hyprlandWallpaper.environment;
@@ -112,6 +113,7 @@ in
         -- redundant. Resize stays: window edges are draggable too, but the shortcut
         -- is far easier to hit on a floating layout.
         hl.unbind(${toLua "${hyprlandCfg.mainMod} + mouse:272"})
+        ${volumeKeys.bindings}
       '';
     };
 

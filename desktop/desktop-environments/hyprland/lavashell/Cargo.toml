@@ -59,6 +59,9 @@ hyprland-unlock-screens = { path = "crates/unlock-screens" }
 hyprland-shell-data = { path = "crates/shell-data" }
 hyprland-wallpaper = { path = "crates/wallpaper" }
 hyprland-widget-cover = { path = "crates/widget-cover" }
+# Checked on 2026-12-31: 0.35.0 and 6.0.0 are the newest releases, with no known security advisory.
+async-tungstenite = { version = "=0.35.0", default-features = false, features = ["handshake"] }
+json-patch = { version = "=6.0.0", default-features = false }
 async-channel = "=2.5.0"
 async-executor = "=1.14.0"
 async-io = "=2.6.0"

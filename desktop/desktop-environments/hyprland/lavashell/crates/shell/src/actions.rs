@@ -13,6 +13,7 @@ use hyprland_shell_data::network::NetworkCommand;
 use hyprland_shell_data::notifications::NotificationCommand;
 use hyprland_shell_data::power::PowerCommand;
 use hyprland_shell_data::tray::TrayCommand;
+use hyprland_shell_data::volume::VolumeCommand;
 use std::fmt::Debug;
 use std::rc::Rc;
 use std::sync::mpsc::{self, SyncSender};
@@ -23,6 +24,7 @@ pub struct Actions(Rc<Senders>);
 pub struct Senders {
     pub bus: BusSenders,
     pub audio: mpsc::Sender<AudioCommand>,
+    pub volume: Sender<VolumeCommand>,
     pub clipboard: mpsc::Sender<ClipboardCommand>,
     pub notifications: Sender<NotificationCommand>,
     pub panels: OpenPanels,
@@ -70,6 +72,10 @@ impl Actions {
 
     pub fn audio(&self, command: AudioCommand) {
         report_refusal(self.0.audio.send(command), command);
+    }
+
+    pub fn volume(&self, command: VolumeCommand) {
+        report_refusal(self.0.volume.try_send(command), command);
     }
 
     pub fn notification(&self, command: NotificationCommand) {

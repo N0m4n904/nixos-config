@@ -93,6 +93,7 @@ let
     env =
       let
         frameGeometry = import ../frame-geometry.nix;
+        volumeEvents = (import ../volume-keys.nix).events;
       in
       removeAttrs lavashellAssets.environment [ "LAVASHELL_EXAMPLE_NODE_MODULES" ]
       // {
@@ -100,6 +101,9 @@ let
         HYPRLAND_FRAME_APP_ID = import ../frame-app-id.nix;
         HYPRLAND_OVERVIEW_EVENT = import ../overview-event.nix;
         HYPRLAND_MONITOR_LAYOUT_EVENT = (import ../monitor-layout-event.nix).event;
+        HYPRLAND_VOLUME_RAISE_EVENT = volumeEvents.raise;
+        HYPRLAND_VOLUME_LOWER_EVENT = volumeEvents.lower;
+        HYPRLAND_VOLUME_MUTE_EVENT = volumeEvents.mute;
         HYPRLAND_FRAME_LENS_HEIGHT = toString frameGeometry.lensHeight;
         HYPRLAND_FRAME_BAR_HEIGHT = toString frameGeometry.barHeight;
       };

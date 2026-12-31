@@ -3,7 +3,9 @@ use crate::dock::shown::{DockSources, IconCache};
 use crate::overview::OverviewToggled;
 use crate::sources::Reading;
 use crate::sources::overview::OverviewRequest;
-use hyprland_ipc::{Events, RequestError, WindowEvent};
+use async_channel::{Sender, TrySendError};
+use hyprland_ipc::{Events, RequestError, VolumeKey, WindowEvent};
+use hyprland_shell_data::volume::{VolumeCommand, VolumeStep};
 use lavashell::errors::message_chain;
 use lavashell::prelude::{MessageError, MessageSender};
 use std::convert::Infallible;
@@ -16,6 +18,7 @@ pub struct WatchReports<'a> {
     pub focus_moved: &'a MessageSender<FocusMoved>,
     pub overview_toggled: &'a MessageSender<OverviewToggled>,
     pub overview_requests: &'a mpsc::Sender<OverviewRequest>,
+    pub volume_commands: &'a Sender<VolumeCommand>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -30,6 +33,7 @@ enum WatchStop {
     Lost(HyprlandLost),
     ShellEnded(MessageError),
     OverviewEnded(SendError<OverviewRequest>),
+    VolumeEnded(TrySendError<VolumeCommand>),
 }
 
 pub fn follow(dock: &DockSources<'_>, events: Events, reports: &WatchReports<'_>) {
@@ -42,6 +46,9 @@ pub fn follow(dock: &DockSources<'_>, events: Events, reports: &WatchReports<'_>
         }
         WatchStop::ShellEnded(refusal) => log::debug!("{refusal}"),
         WatchStop::OverviewEnded(refusal) => log::debug!("the overview stopped reading: {refusal}"),
+        WatchStop::VolumeEnded(refusal) => {
+            log::debug!("nobody sets the volume any more: {refusal}");
+        }
     }
 }
 
@@ -76,6 +83,9 @@ fn report_changes(
                 reports.focus_moved.send(FocusMoved)?;
             }
             Ok(WindowEvent::OverviewToggled) => reports.overview_toggled.send(OverviewToggled)?,
+            Ok(WindowEvent::VolumeKeyPressed(key)) => {
+                reports.volume_commands.try_send(command_of(key))?;
+            }
             Ok(WindowEvent::MonitorFocused(name)) => {
                 reports.readings.send(Reading::FocusedMonitor(name))?;
             }
@@ -107,6 +117,14 @@ fn report_changes(
     Err(HyprlandLost::EventsEnded.into())
 }
 
+const fn command_of(key: VolumeKey) -> VolumeCommand {
+    match key {
+        VolumeKey::Raise => VolumeCommand::Step(VolumeStep::Up),
+        VolumeKey::Lower => VolumeCommand::Step(VolumeStep::Down),
+        VolumeKey::Mute => VolumeCommand::ToggleMute,
+    }
+}
+
 impl From<HyprlandLost> for WatchStop {
     fn from(lost: HyprlandLost) -> Self {
         Self::Lost(lost)
@@ -122,6 +140,12 @@ impl From<RequestError> for WatchStop {
 impl From<SendError<OverviewRequest>> for WatchStop {
     fn from(refusal: SendError<OverviewRequest>) -> Self {
         Self::OverviewEnded(refusal)
+    }
+}
+
+impl From<TrySendError<VolumeCommand>> for WatchStop {
+    fn from(refusal: TrySendError<VolumeCommand>) -> Self {
+        Self::VolumeEnded(refusal)
     }
 }
 

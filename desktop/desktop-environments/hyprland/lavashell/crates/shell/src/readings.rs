@@ -4,15 +4,16 @@ use crate::dock::shown::ShownDock;
 use crate::hyprland_watch::HyprlandLost;
 use crate::overview::shown::{self, ShownApp, ShownWindow};
 use crate::sources::{Reading, ShownClipboardEntry, ShownMedia, ShownNotification, ShownTrayItem};
-use hyprland_shell_data::audio::{Output, Volume};
+use hyprland_shell_data::audio::Output;
 use hyprland_shell_data::battery::Battery;
 use hyprland_shell_data::bluetooth::Bluetooth;
 use hyprland_shell_data::clipboard::CopyOutcome;
 use hyprland_shell_data::network::{JoinAttempt, Network};
 use hyprland_shell_data::tray::TrayMenu;
 use hyprland_shell_data::vitals::Vitals;
+use hyprland_shell_data::volume::DefaultVolume;
 use jiff::ZonedDateTime;
-use lavashell::prelude::{Image, State};
+use lavashell::prelude::{Image, MonitorInfo, State};
 use std::collections::HashMap;
 
 #[derive(Clone)]
@@ -26,7 +27,7 @@ pub struct Readings {
     pub clipboard: State<Option<Vec<ShownClipboardEntry>>>,
     pub clipboard_copy: State<Option<CopyOutcome>>,
     pub media: State<Option<ShownMedia>>,
-    pub volume: State<Option<Volume>>,
+    pub volume: State<Option<DefaultVolume>>,
     pub audio_outputs: State<Option<Vec<Output>>>,
     pub tray: State<Vec<ShownTrayItem>>,
     pub tray_menu: State<Option<TrayMenu>>,
@@ -67,6 +68,14 @@ impl Readings {
         }
     }
 
+    pub fn has_focus(&self, output: &State<MonitorInfo>) -> bool {
+        self.focused_monitor.with(|focused| {
+            output.with(|output| {
+                (focused.as_ref()).is_some_and(|name| output.name.as_ref() == Some(name))
+            })
+        })
+    }
+
     pub fn take(&self, reading: Reading) {
         match reading {
             Reading::Vitals(vitals) => self.vitals.set(Some(vitals)),
@@ -78,7 +87,7 @@ impl Readings {
             Reading::ClipboardHistory(entries) => self.clipboard.set(entries),
             Reading::ClipboardCopy(outcome) => self.clipboard_copy.set(Some(outcome)),
             Reading::Media(media) => self.media.set(media),
-            Reading::Volume(volume) => self.volume.set(volume),
+            Reading::Volume(volume) => self.volume.set_if_changed(volume),
             Reading::AudioOutputs(outputs) => self.audio_outputs.set(outputs),
             Reading::Tray(items) => self.tray.set(items),
             Reading::TrayMenu(menu) => self.tray_menu.set(Some(menu)),

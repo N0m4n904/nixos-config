@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 pub mod overview;
 pub mod pictures;
+pub mod volume;
 pub mod window_pictures;
 
 use crate::actions::BusSenders;
@@ -9,11 +10,11 @@ use crate::dock::shown::ShownDock;
 use crate::hyprland_watch::HyprlandLost;
 use crate::main_monitor::MainMonitor;
 use crate::overview::shown::{ShownApp, ShownWindow};
-use async_channel::Receiver;
+use async_channel::{Receiver, Sender};
 use async_executor::{LocalExecutor, Task};
 use futures_lite::future;
 use hyprland_ipc::WindowAddress;
-use hyprland_shell_data::audio::{self, AudioCommand, AudioReading, Output, Volume};
+use hyprland_shell_data::audio::{self, AudioCommand, AudioReading, DefaultOutput, Output};
 use hyprland_shell_data::battery::{self, Battery};
 use hyprland_shell_data::bluetooth::{self, Bluetooth, BluetoothCommand};
 use hyprland_shell_data::clipboard::{
@@ -27,6 +28,7 @@ use hyprland_shell_data::notifications::{self, Notification, NotificationCommand
 use hyprland_shell_data::power::{self, PowerCommand};
 use hyprland_shell_data::tray::{self, TrayCommand, TrayItem, TrayMenu};
 use hyprland_shell_data::vitals::{self, Vitals};
+use hyprland_shell_data::volume::DefaultVolume;
 use jiff::ZonedDateTime;
 use lavashell::errors::message_chain;
 use lavashell::prelude::{Image, MessageSender};
@@ -45,7 +47,7 @@ pub enum Reading {
     ClipboardHistory(Option<Vec<ShownClipboardEntry>>),
     ClipboardCopy(CopyOutcome),
     Media(Option<ShownMedia>),
-    Volume(Option<Volume>),
+    Volume(Option<DefaultVolume>),
     AudioOutputs(Option<Vec<Output>>),
     Tray(Vec<ShownTrayItem>),
     TrayMenu(TrayMenu),
@@ -196,14 +198,19 @@ pub fn serve_notifications(
     async_io::block_on(future::or(serving, stopping));
 }
 
-pub fn follow_audio(readings: &MessageSender<Reading>, commands: &mpsc::Receiver<AudioCommand>) {
+pub fn follow_audio(
+    readings: &MessageSender<Reading>,
+    default_outputs: Sender<Option<DefaultOutput>>,
+    commands: &mpsc::Receiver<AudioCommand>,
+) {
     let readings = readings.clone();
-    let report = move |reading| {
-        let reading = match reading {
-            AudioReading::Volume(volume) => Reading::Volume(volume),
-            AudioReading::Outputs(outputs) => Reading::AudioOutputs(outputs),
-        };
-        send(&readings, reading);
+    let report = move |reading| match reading {
+        AudioReading::DefaultOutput(output) => {
+            if let Err(refusal) = default_outputs.try_send(output) {
+                log::debug!("nobody follows the volume any more: {refusal}");
+            }
+        }
+        AudioReading::Outputs(outputs) => send(&readings, Reading::AudioOutputs(outputs)),
     };
     if let Err(failure) = audio::follow(commands, report) {
         log::warn!("audio cannot be shown: {}", message_chain(failure));

@@ -4,7 +4,9 @@ mod outputs;
 pub use outputs::{App, AppId, Output, OutputId};
 
 use crate::quantity::Fraction;
+use crate::volume::Volume;
 use libpulse_binding::callbacks::ListResult;
+use libpulse_binding::context::introspect::SinkInfo;
 use libpulse_binding::context::subscribe::InterestMaskSet;
 use libpulse_binding::context::{Context, FlagSet, State};
 use libpulse_binding::error::PAErr;
@@ -19,36 +21,24 @@ const CLIENT_NAME: &str = "hyprland-shell";
 // https://www.freedesktop.org/wiki/Software/PulseAudio/Documentation/User/CLI/ (checked 2026-12-17)
 const DEFAULT_OUTPUT: &str = "@DEFAULT_SINK@";
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Volume {
-    level: u32,
-    pub muted: bool,
-}
-
-impl Volume {
-    #[must_use]
-    pub fn percent(self) -> f64 {
-        f64::from(self.level) * 100.0 / f64::from(PulseVolume::NORMAL.0)
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AudioCommand {
-    ToggleMute,
+    SetMuted(bool),
     SetVolume(Fraction),
     MoveApp { app: AppId, output: OutputId },
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum AudioReading {
-    Volume(Option<Volume>),
+    DefaultOutput(Option<DefaultOutput>),
     Outputs(Option<Vec<Output>>),
 }
 
-#[derive(Clone, Copy)]
-struct DefaultOutput {
-    muted: bool,
-    volumes: ChannelVolumes,
+#[derive(Clone, Debug, PartialEq)]
+pub struct DefaultOutput {
+    pub sink: Option<String>,
+    pub description: Option<String>,
+    pub volume: Volume,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -71,9 +61,9 @@ pub fn follow(
     let context = Rc::new(RefCell::new(
         Context::new(&mainloop, CLIENT_NAME).ok_or(AudioError::CreateContext)?,
     ));
-    let output = Rc::new(Cell::new(None));
+    let volumes = Rc::new(Cell::new(None));
     let report = Rc::new(report);
-    watch(&context, &output, &report);
+    watch(&context, &volumes, &report);
     context
         .borrow_mut()
         .connect(None, FlagSet::NOFAIL, None)
@@ -81,33 +71,32 @@ pub fn follow(
     mainloop.start().map_err(AudioError::StartMainloop)?;
     for command in commands {
         mainloop.lock();
-        obey(&context.borrow(), output.get(), command);
+        obey(&context.borrow(), volumes.get(), command);
         mainloop.unlock();
     }
     mainloop.stop();
     Ok(())
 }
 
-fn obey(context: &Context, output: Option<DefaultOutput>, command: AudioCommand) {
+fn obey(context: &Context, volumes: Option<ChannelVolumes>, command: AudioCommand) {
     let mut introspector = context.introspect();
-    match (command, output) {
+    match (command, volumes) {
         (AudioCommand::MoveApp { app, output }, _) => {
             let move_app = introspector.move_sink_input_by_index(app.0, output.0, None);
             drop(move_app);
         }
-        (AudioCommand::ToggleMute | AudioCommand::SetVolume(_), None) => {
+        (AudioCommand::SetMuted(muted), _) => {
+            let mute = introspector.set_sink_mute_by_name(DEFAULT_OUTPUT, muted, None);
+            drop(mute);
+        }
+        (AudioCommand::SetVolume(_), None) => {
             log::warn!("{command:?} has no default output to act on");
         }
-        (AudioCommand::ToggleMute, Some(output)) => {
-            let toggle = introspector.set_sink_mute_by_name(DEFAULT_OUTPUT, !output.muted, None);
-            drop(toggle);
-        }
-        (AudioCommand::SetVolume(share), Some(output)) => {
+        (AudioCommand::SetVolume(share), Some(mut volumes)) => {
             let Some(level) = share.part_of(PulseVolume::NORMAL.0) else {
                 log::warn!("the volume {share:?} has no PulseAudio level");
                 return;
             };
-            let mut volumes = output.volumes;
             let Some(scaled) = volumes.scale(PulseVolume(level)) else {
                 log::warn!("the volume of the default output cannot be scaled to {share:?}");
                 return;
@@ -120,7 +109,7 @@ fn obey(context: &Context, output: Option<DefaultOutput>, command: AudioCommand)
 
 fn watch(
     context: &Rc<RefCell<Context>>,
-    output: &Rc<Cell<Option<DefaultOutput>>>,
+    volumes: &Rc<Cell<Option<ChannelVolumes>>>,
     report: &Rc<impl Fn(AudioReading) + 'static>,
 ) {
     let report_outputs = {
@@ -128,9 +117,10 @@ fn watch(
         Rc::new(move |outputs| report(AudioReading::Outputs(outputs)))
     };
     let read = {
-        let (context, output, report) = (Rc::clone(context), Rc::clone(output), Rc::clone(report));
+        let (context, volumes, report) =
+            (Rc::clone(context), Rc::clone(volumes), Rc::clone(report));
         move || {
-            read_default_output(&context, &output, &report);
+            read_default_output(&context, &volumes, &report);
             if let Ok(context) = context.try_borrow() {
                 outputs::read(&context, &report_outputs);
             }
@@ -161,7 +151,7 @@ fn watch(
                 }
                 State::Failed | State::Terminated => {
                     log::warn!("the connection to PipeWire's PulseAudio server ended");
-                    lost(AudioReading::Volume(None));
+                    lost(AudioReading::DefaultOutput(None));
                     lost(AudioReading::Outputs(None));
                 }
                 State::Unconnected
@@ -174,31 +164,35 @@ fn watch(
 
 fn read_default_output(
     context: &Rc<RefCell<Context>>,
-    output: &Rc<Cell<Option<DefaultOutput>>>,
+    volumes: &Rc<Cell<Option<ChannelVolumes>>>,
     report: &Rc<impl Fn(AudioReading) + 'static>,
 ) {
     let Ok(context) = context.try_borrow() else {
         return;
     };
-    let (output, report) = (Rc::clone(output), Rc::clone(report));
+    let (volumes, report) = (Rc::clone(volumes), Rc::clone(report));
     let query = context
         .introspect()
         .get_sink_info_by_name(DEFAULT_OUTPUT, move |result| match result {
             ListResult::Item(sink) => {
-                output.set(Some(DefaultOutput {
-                    muted: sink.mute,
-                    volumes: sink.volume,
-                }));
-                report(AudioReading::Volume(Some(Volume {
-                    level: sink.volume.avg().0,
-                    muted: sink.mute,
-                })));
+                volumes.set(Some(sink.volume));
+                report(AudioReading::DefaultOutput(Some(DefaultOutput::from(sink))));
             }
             ListResult::Error => {
-                output.set(None);
-                report(AudioReading::Volume(None));
+                volumes.set(None);
+                report(AudioReading::DefaultOutput(None));
             }
             ListResult::End => {}
         });
     drop(query);
+}
+
+impl From<&SinkInfo<'_>> for DefaultOutput {
+    fn from(sink: &SinkInfo<'_>) -> Self {
+        Self {
+            sink: sink.name.as_deref().map(str::to_owned),
+            description: sink.description.as_deref().map(str::to_owned),
+            volume: Volume::of(sink.volume.avg().0, PulseVolume::NORMAL.0, sink.mute),
+        }
+    }
 }

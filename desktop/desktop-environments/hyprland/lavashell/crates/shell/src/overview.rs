@@ -15,6 +15,7 @@ mod window_spread;
 mod windows_layer;
 
 use crate::actions::Actions;
+use crate::opening::Opening;
 use crate::readings::Readings;
 use crate::window_commands::WindowCommand;
 use crate::{bar, dock};
@@ -48,65 +49,34 @@ const NO_MATCHES: &str = "No matching apps or windows";
 
 pub struct OverviewToggled;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Stage {
-    Closed,
-    Open,
-    Closing,
-}
-
 #[derive(Clone)]
 pub struct Overview {
-    stage: State<Stage>,
+    opening: Opening,
     grab: FocusGrab,
 }
 
 impl Overview {
     pub fn new() -> Self {
-        let stage = State::new(Stage::Closed);
-        let (grabbed, cleared) = (stage.clone(), stage.clone());
-        let grab = FocusGrab::new(
-            move || grabbed.peek() == Stage::Open,
-            move || close(&cleared),
-        );
-        Self { stage, grab }
+        let opening = Opening::new();
+        let (grabbed, cleared) = (opening.clone(), opening.clone());
+        let grab = FocusGrab::new(move || grabbed.peek_open(), move || cleared.close());
+        Self { opening, grab }
     }
 
     pub fn toggle(&self) {
-        self.stage.update(|stage| {
-            *stage = match stage {
-                Stage::Closed | Stage::Closing => Stage::Open,
-                Stage::Open => Stage::Closing,
-            }
-        });
+        self.opening.toggle();
     }
 
     pub fn close(&self) {
-        close(&self.stage);
+        self.opening.close();
     }
 
     pub fn is_open(&self) -> bool {
-        self.stage.get() == Stage::Open
-    }
-
-    fn is_on_screen(&self) -> bool {
-        self.stage.get() != Stage::Closed
-    }
-
-    fn finish_closing(&self) {
-        if self.stage.peek() == Stage::Closing {
-            self.stage.set(Stage::Closed);
-        }
+        self.opening.is_open()
     }
 
     pub fn focus_grab(&self) -> FocusGrab {
         self.grab.clone()
-    }
-}
-
-fn close(stage: &State<Stage>) {
-    if stage.peek() == Stage::Open {
-        stage.set(Stage::Closing);
     }
 }
 
