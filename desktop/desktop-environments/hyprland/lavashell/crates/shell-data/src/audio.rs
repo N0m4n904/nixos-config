@@ -30,6 +30,7 @@ const CONNECTION_PAUSE: Duration = Duration::from_secs(1);
 pub enum AudioCommand {
     SetMuted(bool),
     SetVolume(Fraction),
+    SetDefaultOutput(OutputId),
     MoveApp { app: AppId, output: OutputId },
 }
 
@@ -126,13 +127,12 @@ impl Connection {
 
     fn obey(&mut self, command: AudioCommand) {
         self.mainloop.lock();
-        let context = self.context.borrow();
-        if context.get_state() == State::Ready {
-            obey(&context, self.volumes.get(), command);
+        let state = self.context.borrow().get_state();
+        if state == State::Ready {
+            obey(&self.context, self.volumes.get(), command);
         } else {
             log::warn!("{command:?} is dropped, as PipeWire is not connected");
         }
-        drop(context);
         self.mainloop.unlock();
     }
 }
@@ -150,13 +150,14 @@ impl Drop for Connection {
     }
 }
 
-fn obey(context: &Context, volumes: Option<ChannelVolumes>, command: AudioCommand) {
-    let mut introspector = context.introspect();
+fn obey(context: &Rc<RefCell<Context>>, volumes: Option<ChannelVolumes>, command: AudioCommand) {
+    let mut introspector = context.borrow().introspect();
     match (command, volumes) {
         (AudioCommand::MoveApp { app, output }, _) => {
             let move_app = introspector.move_sink_input_by_index(app.0, output.0, None);
             drop(move_app);
         }
+        (AudioCommand::SetDefaultOutput(output), _) => set_default_output(context, output),
         (AudioCommand::SetMuted(muted), _) => {
             let mute = introspector.set_sink_mute_by_name(DEFAULT_OUTPUT, muted, None);
             drop(mute);
@@ -177,6 +178,28 @@ fn obey(context: &Context, volumes: Option<ChannelVolumes>, command: AudioComman
             drop(change);
         }
     }
+}
+
+fn set_default_output(context: &Rc<RefCell<Context>>, output: OutputId) {
+    let introspector = context.borrow().introspect();
+    let context = Rc::clone(context);
+    let query = introspector.get_sink_info_by_index(output.0, move |result| match result {
+        ListResult::Item(sink) => {
+            let (Some(name), Ok(mut context)) = (&sink.name, context.try_borrow_mut()) else {
+                log::warn!("{output:?} cannot become the default output");
+                return;
+            };
+            let change = context.set_default_sink(name, move |accepted| {
+                if !accepted {
+                    log::warn!("PipeWire refused {output:?} as the default output");
+                }
+            });
+            drop(change);
+        }
+        ListResult::Error => log::warn!("{output:?} is gone and cannot become the default output"),
+        ListResult::End => {}
+    });
+    drop(query);
 }
 
 fn watch(

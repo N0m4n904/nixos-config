@@ -26,7 +26,10 @@ const PICKER_TITLE_LEFT: Dp = Dp::new(14.0);
 const CARD_TOP: Dp = Dp::new(4.0);
 const CARD_BOTTOM: Dp = Dp::new(6.0);
 const DIVIDER_INSET: Dp = Dp::new(8.0);
+const NAME_LINES: usize = 2;
+const SET_DEFAULT_HEIGHT: Dp = Dp::new(22.0);
 const DEFAULT_BADGE: &str = "default";
+const SET_DEFAULT: &str = "Set default";
 const UNKNOWN: &str = "Unknown";
 const NO_APPS: &str = "No streams assigned";
 const PICKER_TITLE: &str = "Assign stream";
@@ -55,7 +58,7 @@ pub fn compose(ui: &mut Ui, card: &OutputCard<'_>, actions: &Actions) {
         .on_measure(move |size| measured.set_if_changed(size.height));
     let expanded = card.expanded.with(|expanded| expanded.contains(&output.id));
     ui.column(frame, |ui| {
-        compose_header(ui, output, expanded, card.expanded);
+        compose_header(ui, output, expanded, card.expanded, actions);
         compose_apps(ui, card, actions);
         if expanded {
             compose_picker(ui, card, actions);
@@ -68,6 +71,7 @@ fn compose_header(
     output: &Output,
     expanded: bool,
     every_expanded: &State<BTreeSet<OutputId>>,
+    actions: &Actions,
 ) {
     let toggling = every_expanded.clone();
     let id = output.id;
@@ -96,12 +100,14 @@ fn compose_header(
             compose_output_icon(ui, output.default);
             let name = Modifier::new()
                 .weight(1.0)
-                .max_lines(1)
+                .max_lines(NAME_LINES)
                 .font_size(type_size::BODY)
                 .color(tint::TEXT);
             ui.text(output.name.as_deref().unwrap_or(UNKNOWN), name);
             if output.default {
                 compose_default_badge(ui);
+            } else {
+                compose_set_default(ui, id, actions);
             }
             let ink = if expanded {
                 tint::ACCENT
@@ -142,6 +148,29 @@ fn compose_default_badge(ui: &mut Ui) {
             .font_weight(FontWeight::SEMI_BOLD)
             .color(tint::ON_LIT);
         ui.text(DEFAULT_BADGE, text);
+    });
+}
+
+fn compose_set_default(ui: &mut Ui, output: OutputId, actions: &Actions) {
+    let choosing = actions.clone();
+    let button = Modifier::new()
+        .height(SET_DEFAULT_HEIGHT)
+        .material(
+            glass::button(SET_DEFAULT_HEIGHT),
+            Corners::all(SET_DEFAULT_HEIGHT / 2.0),
+        )
+        .padding_xy(Dp::new(9.0), Dp::ZERO)
+        .accessible_name(SET_DEFAULT);
+    let press = move || choosing.audio(AudioCommand::SetDefaultOutput(output));
+    ui.button(button, press, |ui| {
+        let line = Modifier::new().fill_max_height().align_items(Align::Center);
+        ui.row(line, |ui| {
+            let text = Modifier::new()
+                .max_lines(1)
+                .font_size(type_size::CAPTION)
+                .color(tint::TEXT);
+            ui.text(SET_DEFAULT, text);
+        });
     });
 }
 
